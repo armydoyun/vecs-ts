@@ -1,0 +1,251 @@
+import { Mat2Array } from "./mat.js";
+
+export default class Mat2 {
+    private readonly values: Mat2Array = new Float64Array(4).fill(0) as unknown as Mat2Array;
+
+    public constructor(
+        a: number, b: number,
+        c: number, d: number
+    ) {
+        this.values[0] = a;
+        this.values[1] = b;
+        this.values[2] = c;
+        this.values[3] = d;
+    }
+
+    public static get identity(): Mat2 {
+        return new Mat2(
+            1, 0,
+            0, 1
+        );
+    }
+
+    public static get zero(): Mat2 {
+        return new Mat2(
+            0, 0,
+            0, 0
+        );
+    }
+
+    public static get one(): Mat2 {
+        return new Mat2(
+            1, 1,
+            1, 1
+        );
+    }
+
+    public static scalar(scalar: number): Mat2 {
+        return new Mat2(
+            scalar, 0,
+            0, scalar
+        );
+    }
+
+    public static add(a: Mat2, b: Mat2): Mat2 {
+        return new Mat2(
+            a.values[0] + b.values[0], a.values[1] + b.values[1],
+            a.values[2] + b.values[2], a.values[3] + b.values[3]
+        );
+    }
+
+    public static sub(a: Mat2, b: Mat2): Mat2 {
+        return new Mat2(
+            a.values[0] - b.values[0], a.values[1] - b.values[1],
+            a.values[2] - b.values[2], a.values[3] - b.values[3]
+        );
+    }
+
+    public static mul(a: Mat2, b: Mat2): Mat2 {
+        return new Mat2(
+            a.values[0] * b.values[0] + a.values[1] * b.values[2], a.values[0] * b.values[1] + a.values[1] * b.values[3],
+            a.values[2] * b.values[0] + a.values[3] * b.values[2], a.values[2] * b.values[1] + a.values[3] * b.values[3]
+        );
+    }
+
+    public *getRows(): Generator<number[]> {
+        yield [this.values[0], this.values[1]];
+        yield [this.values[2], this.values[3]];
+    }
+
+    public *getColumns(): Generator<number[]> {
+        yield [this.values[0], this.values[2]];
+        yield [this.values[1], this.values[3]];
+    }
+
+    public *[Symbol.iterator](): Generator<number> {
+        for (const e of this.values) {
+            yield e;
+        }
+    }
+
+    public getRow(row: number): number[] {
+        return [this.values[row * 2], this.values[row * 2 + 1]];
+    }
+
+    public getColumn(col: number): number[] {
+        return [this.values[col], this.values[col + 2]];
+    }
+
+    public get(i: number, j: number): number {
+        return this.values[i * 2 + j];
+    }
+
+    public set(i: number, j: number, value: number): void {
+        this.values[i * 2 + j] = value;
+    }
+
+    public get diagonal(): number[] {
+        return [this.values[0], this.values[3]];
+    }
+
+    public get antiDiagonal(): number[] {
+        return [this.values[1], this.values[2]];
+    }
+
+    public get trace(): number {
+        return this.values[0] + this.values[3];
+    }
+
+    public get frobeniusNorm(): number {
+        return Math.sqrt(this.values[0] ** 2 + this.values[1] ** 2 + this.values[2] ** 2 + this.values[3] ** 2);
+    }
+
+    public get norm(): number {
+        return Math.sqrt(this.values[0] ** 2 + this.values[1] ** 2);
+    }
+
+    public get norm1(): number {
+        return Math.abs(this.values[0]) + Math.abs(this.values[1]) + Math.abs(this.values[2]) + Math.abs(this.values[3]);
+    }
+
+    public get normInf(): number {
+        return Math.max(
+            Math.abs(this.values[0]), Math.abs(this.values[1]),
+            Math.abs(this.values[2]), Math.abs(this.values[3])
+        );
+    }
+
+    public get clone(): Mat2 {
+        return new Mat2(
+            this.values[0], this.values[1],
+            this.values[2], this.values[3]
+        );
+    }
+
+    public get determinant(): number {
+        return this.values[0] * this.values[3] - this.values[1] * this.values[2];
+    }
+
+    public get inversed(): Mat2 {
+        const det = this.determinant;
+        if (det === 0) {
+            throw new Error("This matrix is singular and cannot be inversed.");
+        }
+        return new Mat2(
+            this.values[3] / det, -this.values[1] / det,
+            -this.values[2] / det, this.values[0] / det
+        );
+    }
+
+    public get transposed(): Mat2 {
+        return new Mat2(
+            this.values[0], this.values[2],
+            this.values[1], this.values[3]
+        );
+    }
+
+    public invert(): Mat2 {
+        const det = this.determinant;
+        if (det === 0) {
+            throw new Error("This matrix is singular and cannot be inversed.");
+        }
+        [
+            this.values[0], this.values[1],
+            this.values[2], this.values[3]
+        ] = [
+            this.values[3] / det, -this.values[1] / det,
+            -this.values[2] / det, this.values[0] / det
+        ]
+        return this;
+    }
+
+    public transpose(): Mat2 {
+        const temp = this.values[1];
+        this.values[1] = this.values[2];
+        this.values[2] = temp;
+        return this;
+    }
+
+    public addScalar(scalar: number): Mat2 {
+        this.values[0] += scalar;
+        this.values[1] += scalar;
+        this.values[2] += scalar;
+        this.values[3] += scalar;
+        return this;
+    }
+
+    public subScalar(scalar: number): Mat2 {
+        this.values[0] -= scalar;
+        this.values[1] -= scalar;
+        this.values[2] -= scalar;
+        this.values[3] -= scalar;
+        return this;
+    }
+
+    public mulScalar(scalar: number): Mat2 {
+        this.values[0] *= scalar;
+        this.values[1] *= scalar;
+        this.values[2] *= scalar;
+        this.values[3] *= scalar;
+        return this;
+    }
+
+    public divScalar(scalar: number): Mat2 {
+        if (scalar === 0) {
+            throw new Error("Division by zero");
+        }
+        this.values[0] /= scalar;
+        this.values[1] /= scalar;
+        this.values[2] /= scalar;
+        this.values[3] /= scalar;
+        return this;
+    }
+
+    public add(matrix: Mat2): Mat2 {
+        this.values[0] += matrix.values[0];
+        this.values[1] += matrix.values[1];
+        this.values[2] += matrix.values[2];
+        this.values[3] += matrix.values[3];
+        return this;
+    }
+
+    public sub(matrix: Mat2): Mat2 {
+        this.values[0] -= matrix.values[0];
+        this.values[1] -= matrix.values[1];
+        this.values[2] -= matrix.values[2];
+        this.values[3] -= matrix.values[3];
+        return this;
+    }
+
+    public mul(matrix: Mat2): Mat2 {
+        [
+            this.values[0], this.values[1],
+            this.values[2], this.values[3]
+        ] = [
+            this.values[0] * matrix.values[0] + this.values[1] * matrix.values[2], this.values[0] * matrix.values[1] + this.values[1] * matrix.values[3],
+            this.values[2] * matrix.values[0] + this.values[3] * matrix.values[2], this.values[2] * matrix.values[1] + this.values[3] * matrix.values[3]
+        ]
+
+        return this;
+    }
+
+    public toString(): string {
+        const columnWidth1 = Math.max(this.values[0].toString().length, this.values[2].toString().length);
+        const columnWidth2 = Math.max(this.values[1].toString().length, this.values[3].toString().length);
+        return `┌ ${this.values[0].toString().padStart(columnWidth1, " ")} ${this.values[1].toString().padStart(columnWidth2)} ┐\n└ ${this.values[2].toString().padStart(columnWidth1, " ")} ${this.values[3].toString().padStart(columnWidth2, " ")} ┘`;
+    }
+
+    public get [Symbol.toStringTag](): string {
+        return this.constructor.name;
+    }
+}

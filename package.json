@@ -1,0 +1,13 @@
+{
+  "name": "vecs-ts",
+  "type": "module",
+  "version": "1.6.0",
+  "description": "Vector library for Typescript or Javascript",
+  "types": "dist/vec.d.ts",
+  "main": "dist/vec.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "author": "typidoyun",
+  "license": "ISC"
+}

@@ -1,0 +1,364 @@
+import { RotationPriority, Vec3, Vec3Like, Vec4Array } from "./vec.js";
+
+export default class Quat {
+    private readonly values: Vec4Array = new Float64Array(4).fill(0) as unknown as Vec4Array;
+    constructor(x: number, y: number, z: number, w: number) {
+        this.values[0] = x;
+        this.values[1] = y;
+        this.values[2] = z;
+        this.values[3] = w;
+    }
+
+    /**
+     * 지정된 축과 각도로부터 쿼터니언을 생성합니다.
+     * @param axis 회전 축 (단위 벡터)
+     * @param angle 회전 각 (라디안)
+     */
+    public static fromAxisAngle(axis: Vec3Like, angle: number): Quat {
+        const halfAngle = angle / 2;
+        const s = Math.sin(halfAngle);
+        return new Quat(
+            axis.x * s,
+            axis.y * s,
+            axis.z * s,
+            Math.cos(halfAngle)
+        );
+    }
+
+    /**
+     * 오일러 각으로부터 쿼터니언을 생성합니다.
+     * @param x x축 회전 (라디안)
+     * @param y y축 회전 (라디안)
+     * @param z z축 회전 (라디안)
+     * @param priority 회전 적용 순서 (기본값: XYZ)
+     * @returns 생성된 쿼터니언
+     */
+    public static fromEuler(x: number, y: number, z: number, priority: RotationPriority = RotationPriority.XYZ): Quat {
+        const halfX = x * 0.5;
+        const halfY = y * 0.5;
+        const halfZ = z * 0.5;
+
+        const sx = Math.sin(halfX);
+        const cx = Math.cos(halfX);
+        const sy = Math.sin(halfY);
+        const cy = Math.cos(halfY);
+        const sz = Math.sin(halfZ);
+        const cz = Math.cos(halfZ);
+
+        // 각 축에 대한 회전 쿼터니언을 미리 생성합니다.
+        const qx = new Quat(sx, 0, 0, cx);
+        const qy = new Quat(0, sy, 0, cy);
+        const qz = new Quat(0, 0, sz, cz);
+
+        // RotationPriority 값에 따라 올바른 순서로 쿼터니언을 곱합니다.
+        // 참고: 오일러 각의 적용 순서는 오른쪽에서 왼쪽으로 곱하는 순서입니다.
+        // 예를 들어 'XYZ' 순서는 실제로는 Z, Y, X 순으로 회전 변환을 적용하는 것과 같습니다.
+        switch (priority) {
+            case RotationPriority.XYZ:
+                return qz.mul(qy).mul(qx);
+            case RotationPriority.XZY:
+                return qy.mul(qz).mul(qx);
+            case RotationPriority.YXZ:
+                return qz.mul(qx).mul(qy);
+            case RotationPriority.YZX:
+                return qx.mul(qz).mul(qy);
+            case RotationPriority.ZXY:
+                return qy.mul(qx).mul(qz);
+            case RotationPriority.ZYX:
+                return qx.mul(qy).mul(qz);
+            default:
+                // 혹시 모를 예외 상황 처리
+                throw new Error("Invalid rotation priority");
+        }
+    }
+
+    public static rotationTo(a: Vec3Like, b: Vec3Like): Quat {
+        const ax = a.x, ay = a.y, az = a.z;
+        const bx = b.x, by = b.y, bz = b.z;
+
+        const dot = ax * bx + ay * by + az * bz;
+        if (dot < -0.999999) {
+            // 180 degrees rotation
+            return new Quat(1, 0, 0, 0);
+        } else if (dot > 0.999999) {
+            // No rotation
+            return new Quat(0, 0, 0, 1);
+        }
+
+        const crossX = ay * bz - az * by;
+        const crossY = az * bx - ax * bz;
+        const crossZ = ax * by - ay * bx;
+
+        return new Quat(crossX, crossY, crossZ, Math.sqrt(1 + dot));
+    }
+
+    /**
+     * 두 쿼터니언 사이를 구면 선형 보간한 새로운 쿼터니언을 반환합니다.
+     * @param start 시작 쿼터니언
+     * @param end 끝 쿼터니언
+     * @param t 보간 계수 (0.0 ~ 1.0)
+     */
+    public static slerp(start: Quat, end: Quat, t: number): Quat {
+        // t가 0이면 시작값, 1이면 끝값을 바로 반환
+        if (t === 0) return start.clone;
+        if (t === 1) return end.clone;
+
+        let cosTheta = start.dot(end);
+
+        // 두 쿼터니언이 표현하는 회전각이 180도를 넘을 경우,
+        // 더 짧은 경로로 회전하도록 끝 쿼터니언의 부호를 바꾼다.
+        let endQuat = end;
+        if (cosTheta < 0) {
+            endQuat = new Quat(-end.x, -end.y, -end.z, -end.w);
+            cosTheta = -cosTheta;
+        }
+        
+        // 두 쿼터니언이 거의 같아서 각도가 매우 작을 경우,
+        // sin(theta)가 0이 되어버리는 것을 방지하기 위해 선형 보간(Lerp)을 사용한다.
+        if (cosTheta > 0.999999) {
+            const result = start.clone.lerp(endQuat, t);
+            return result.normalize();
+        }
+
+        // 핵심 Slerp 계산
+        const theta = Math.acos(cosTheta);
+        const sinTheta = Math.sin(theta);
+        
+        const scaleStart = Math.sin((1 - t) * theta) / sinTheta;
+        const scaleEnd = Math.sin(t * theta) / sinTheta;
+        
+        const newX = start.x * scaleStart + endQuat.x * scaleEnd;
+        const newY = start.y * scaleStart + endQuat.y * scaleEnd;
+        const newZ = start.z * scaleStart + endQuat.z * scaleEnd;
+        const newW = start.w * scaleStart + endQuat.w * scaleEnd;
+
+        return new Quat(newX, newY, newZ, newW);
+    }
+
+    public *[Symbol.iterator]() {
+        yield* this.values;
+    }
+
+    public get [Symbol.toStringTag](): string {
+        return this.constructor.name;
+    }
+
+    public [Symbol.toPrimitive](hint: "number" | "string" | "default") {
+        switch (hint) {
+            case "number":
+                return this.length;
+            case "string":
+            default:
+                return this.toString();
+        }
+    }
+
+    public static get zero() {
+        return new Quat(0, 0, 0, 0);
+    }
+
+    public static get identity() {
+        return new Quat(0, 0, 0, 1);
+    }
+
+    public get x() {
+        return this.values[0];
+    }
+    public set x(value: number) {
+        this.values[0] = value;
+    }
+    public get [0]() {
+        return this.values[0];
+    }
+    public set [0](value: number) {
+        this.values[0] = value;
+    }
+    public get y() {
+        return this.values[1];
+    }
+    public set y(value: number) {
+        this.values[1] = value;
+    }
+    public get [1]() {
+        return this.values[1];
+    }
+    public set [1](value: number) {
+        this.values[1] = value;
+    }
+    public get z() {
+        return this.values[2];
+    }
+    public set z(value: number) {
+        this.values[2] = value;
+    }
+    public get [2]() {
+        return this.values[2];
+    }
+    public set [2](value: number) {
+        this.values[2] = value;
+    }
+    public get w() {
+        return this.values[3];
+    }
+    public set w(value: number) {
+        this.values[3] = value;
+    }
+    public get [3]() {
+        return this.values[3];
+    }
+    public set [3](value: number) {
+        this.values[3] = value;
+    }
+
+    public get lengthSquared() {
+        return this.values[0] * this.values[0] + this.values[1] * this.values[1] + this.values[2] * this.values[2] + this.values[3] * this.values[3];
+    }
+
+    public get length() {
+        return Math.hypot(this.values[0], this.values[1], this.values[2], this.values[3]);
+    }
+
+    public get clone() {
+        return new Quat(this.values[0], this.values[1], this.values[2], this.values[3]);
+    }
+
+    public get conjugated() {
+        return new Quat(-this.values[0], -this.values[1], -this.values[2], this.values[3]);
+    }
+
+    public get normalized() {
+        const length = this.length;
+        if (length === 0) return Quat.zero;
+        return new Quat(
+            this.values[0] / length,
+            this.values[1] / length,
+            this.values[2] / length,
+            this.values[3] / length
+        );
+    }
+
+    public add(quaternion: Quat) {
+        this.values[0] += quaternion.values[0];
+        this.values[1] += quaternion.values[1];
+        this.values[2] += quaternion.values[2];
+        this.values[3] += quaternion.values[3];
+        return this;
+    }
+
+    public sub(quaternion: Quat) {
+        this.values[0] -= quaternion.values[0];
+        this.values[1] -= quaternion.values[1];
+        this.values[2] -= quaternion.values[2];
+        this.values[3] -= quaternion.values[3];
+        return this;
+    }
+
+    public mul(quaternion: Quat) {
+        const { x, y, z, w } = this;
+        const { x: qx, y: qy, z: qz, w: qw } = quaternion;
+        this.x = w * qx + qw * x + y * qz - z * qy;
+        this.y = w * qy + qw * y + z * qx - x * qz;
+        this.z = w * qz + qw * z + x * qy - y * qx;
+        this.w = w * qw - x * qx - y * qy - z * qz;
+        return this;
+    }
+
+    public rotateVec3(vec: Vec3Like) {
+        const { x, y, z } = vec;
+        const { x: qx, y: qy, z: qz, w: qw } = this;
+
+        const ix = qw * x + qy * z - qz * y;
+        const iy = qw * y + qz * x - qx * z;
+        const iz = qw * z + qx * y - qy * x;
+        const iw = -qx * x - qy * y - qz * z;
+
+        vec.x = ix * qw + iw * -qx + iy * -qz - iz * -qy;
+        vec.y = iy * qw + iw * -qy + iz * -qx - ix * -qz;
+        vec.z = iz * qw + iw * -qz + ix * -qy - iy * -qx;
+
+        return vec;
+    }
+
+    /**
+     * 다른 쿼터니언과의 내적을 계산합니다.
+     */
+    public dot(other: Quat): number {
+        return this.x * other.x + this.y * other.y + this.z * other.z + this.w * other.w;
+    }
+
+    /**
+     * 쿼터니언을 정규화합니다.
+     */
+    public normalize(): this {
+        const length = this.length;
+        if (length > 0) {
+            this.x /= length;
+            this.y /= length;
+            this.z /= length;
+            this.w /= length;
+        }
+        return this;
+    }
+
+    /**
+     * 다른 쿼터니언을 향해 선형 보간(Lerp)합니다.
+     */
+    public lerp(other: Quat, t: number): this {
+        this.x += (other.x - this.x) * t;
+        this.y += (other.y - this.y) * t;
+        this.z += (other.z - this.z) * t;
+        this.w += (other.w - this.w) * t;
+        return this;
+    }
+
+    /**
+     * 다른 쿼터니언을 향해 구면 선형 보간(Slerp)합니다. (원본 수정)
+     * @param other 목표 쿼터니언
+     * @param t 보간 계수 (0.0 ~ 1.0)
+     */
+    public slerp(other: Quat, t: number): this {
+        const result = Quat.slerp(this, other, t);
+        this.x = result.x;
+        this.y = result.y;
+        this.z = result.z;
+        this.w = result.w;
+        return this;
+    }
+
+    /**
+     * 원본 쿼터니언을 역전시킵니다.
+     */
+    public conjugate(): this {
+        const dot = this.lengthSquared;
+        if (dot > 0) {
+            const invDot = 1 / dot;
+            this.x *= -invDot;
+            this.y *= -invDot;
+            this.z *= -invDot;
+            this.w *= invDot;
+        }
+        return this;
+    }
+
+    /**
+     * 쿼터니언의 회전 각만 반환합니다.
+     */
+    public getAngle(): number {
+        return 2 * Math.acos(this.w > 1 ? 1 : this.w);
+    }
+
+    /**
+     * 쿼터니언의 회전 축만 반환합니다.
+     */
+    public getAxis(): Vec3 {
+        const s = Math.sqrt(1 - this.w * this.w);
+        if (s < 0.001) {
+            return new Vec3(1, 0, 0);
+        }
+        return new Vec3(this.x / s, this.y / s, this.z / s);
+    }
+    
+    public toString() {
+        return `(${this.values[0]}, ${this.values[1]}, ${this.values[2]}, ${this.values[3]})`;
+    }
+}

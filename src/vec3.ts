@@ -1,0 +1,1192 @@
+import Quat from "./quat.js";
+import { RotationPriority, Vec2, Vec3Array, Vec3Like, Vec4Array, Vec4Like, VecArray, VecLike } from "./vec.js";
+
+export default class Vec3 {
+    private readonly values: Vec3Array = new Float64Array(3).fill(0) as unknown as Vec3Array;
+
+    public constructor(x: number, y: number, z: number) {
+        this.values[0] = x;
+        this.values[1] = y;
+        this.values[2] = z;
+    }
+
+    public static from(vec: VecLike): Vec3 {
+        return new Vec3(vec.x, vec.y, vec.z ?? 0);
+    }
+
+    public static fromScalar(scalar: number): Vec3 {
+        return new Vec3(scalar, scalar, scalar);
+    }
+
+    public static fromArray(arr: VecArray): Vec3 {
+        return new Vec3(arr[0], arr[1], arr[2] ?? 0);
+    }
+
+    public static fromString(str: string): Vec3 {
+        const [ x, y, z ] = str.slice(1, -1).split(", ").map(parseFloat);
+        return new Vec3(x, y, z);
+    }
+
+    /**
+     * 두 벡터를 더한 새로운 Vec3 객체를 반환합니다.
+     * @param a 더할 벡터
+     * @param b 더할 벡터
+     * @returns 두 벡터를 더한 새로운 Vec3 객체
+     */
+    public static add(a: Vec3Like, b: Vec3Like): Vec3 {
+        return new Vec3(a.x + b.x, a.y + b.y, a.z + b.z);
+    }
+
+    /**
+     * 두 벡터를 뺀 새로운 Vec3 객체를 반환합니다.
+     * @param a 벡터
+     * @param b 빼는 벡터
+     * @returns 두 벡터를 뺀 새로운 Vec3 객체
+     */
+    public static sub(a: Vec3Like, b: Vec3Like): Vec3 {
+        return new Vec3(a.x - b.x, a.y - b.y, a.z - b.z);
+    }
+
+    /**
+     * 두 벡터를 곱한 새로운 Vec3 객체를 반환합니다.
+     * @param a 곱할 벡터
+     * @param b 곱할 벡터
+     * @returns 두 벡터를 곱한 새로운 Vec3 객체
+     */
+    public static mul(a: Vec3Like, b: Vec3Like): Vec3 {
+        return new Vec3(a.x * b.x, a.y * b.y, a.z * b.z);
+    }
+
+    /**
+     * 두 벡터를 나눈 새로운 Vec3 객체를 반환합니다.
+     * @param a 나눌 벡터
+     * @param b 나눌 벡터
+     * @returns 두 벡터를 나눈 새로운 Vec3 객체
+     */
+    public static div(a: Vec3Like, b: Vec3Like): Vec3 {
+        return new Vec3(a.x / b.x, a.y / b.y, a.z / b.z);
+    }
+
+    /**
+     * 두 벡터의 나머지를 구한 새로운 Vec3 객체를 반환합니다.
+     * @param a 나머지를 구할 벡터
+     * @param b 나머지를 구할 벡터
+     * @returns 두 벡터의 나머지를 구한 새로운 Vec3 객체
+     */
+    public static mod(a: Vec3Like, b: Vec3Like): Vec3 {
+        return new Vec3(a.x % b.x, a.y % b.y, a.z % b.z);
+    }
+
+    /**
+     * 두 벡터의 내적을 반환합니다.
+     * @param a 내적할 벡터
+     * @param b 내적할 벡터
+     * @returns 두 벡터의 내적
+     */
+    public static dot(a: Vec3Like, b: Vec3Like): number {
+        return a.x * b.x + a.y * b.y + a.z * b.z;
+    }
+
+    /**
+     * 두 벡터의 외적을 구한 새로운 Vec3 객체를 반환합니다.
+     * @param a 외적할 벡터
+     * @param b 외적할 벡터
+     * @returns 두 벡터의 외적을 구한 새로운 Vec3 객체
+     */
+    public static cross(a: Vec3Like, b: Vec3Like): Vec3 {
+        return new Vec3(
+            a.y * b.z - a.z * b.y,
+            a.z * b.x - a.x * b.z,
+            a.x * b.y - a.y * b.x
+        );
+    }
+
+    /**
+     * 두 벡터의 최소값을 반환합니다.
+     * @param a 최소값 구할 벡터
+     * @param b 최소값 구할 벡터
+     * @returns 두 벡터의 최소값을 가진 새로운 Vec3 객체
+     */
+    public static min(a: Vec3Like, b: Vec3Like): Vec3 {
+        return new Vec3(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.min(a.z, b.z));
+    }
+    /**
+     * 두 벡터의 최대값을 반환합니다.
+     * @param a 최대값 구할 벡터
+     * @param b 최대값 구할 벡터
+     * @returns 두 벡터의 최대값을 가진 새로운 Vec3 객체
+     */
+    public static max(a: Vec3Like, b: Vec3Like): Vec3 {
+        return new Vec3(Math.max(a.x, b.x), Math.max(a.y, b.y), Math.max(a.z, b.z));
+    }
+
+    /**
+     * 두 벡터의 평균값을 반환합니다.
+     * @param a 평균값 구할 벡터
+     * @param b 평균값 구할 벡터
+     * @returns 두 벡터의 평균값을 가진 새로운 Vec3 객체
+     */
+    public static average(a: Vec3Like, b: Vec3Like): Vec3 {
+        return new Vec3(
+            (a.x + b.x) / 2,
+            (a.y + b.y) / 2,
+            (a.z + b.z) / 2
+        );
+    }
+
+    /**
+     * 두 벡터를 선형 보간한 새로운 Vec3 객체를 반환합니다.
+     * @param a 시작 벡터
+     * @param b 끝 벡터
+     * @param t 진행도 (0에서 1 사이)
+     * @returns 두 벡터를 선형 보간한 새로운 Vec3 객체
+     */
+    public static lerp(a: Vec3Like, b: Vec3Like, t: number): Vec3 {
+        return new Vec3(
+            a.x + (b.x - a.x) * t,
+            a.y + (b.y - a.y) * t,
+            a.z + (b.z - a.z) * t
+        );
+    }
+
+    /**
+     * 두 벡터를 구면 선형 보간한 새로운 Vec3 객체를 반환합니다.
+     * @param a 시작 벡터
+     * @param b 끝 벡터
+     * @param t 진행도 (0에서 1 사이)
+     * @returns 두 벡터를 구면 선형 보간한 새로운 Vec3 객체
+     */
+    public static slerp(a: Vec3Like, b: Vec3Like, t: number): Vec3 {
+        const start = Vec3.from(a).normalize();
+        const end = Vec3.from(b).normalize();
+
+        let dot = start.dot(end);
+
+        dot = Math.max(-1, Math.min(1, dot));
+
+        if (Math.abs(dot) >= 1.0) {
+            return new Vec3(
+                start.x + (end.x - start.x) * t,
+                start.y + (end.y - start.y) * t,
+                start.z + (end.z - start.z) * t
+            ).normalize();
+        }
+
+        const theta = Math.acos(dot) * t;
+        const sinTheta = Math.sin(theta);
+
+        const scaleA = Math.sin((1 - t) * theta) / sinTheta;
+        const scaleB = Math.sin(t * theta) / sinTheta;
+
+        return new Vec3(
+            start.x * scaleA + end.x * scaleB,
+            start.y * scaleA + end.y * scaleB,
+            start.z * scaleA + end.z * scaleB
+        ).normalize();
+    }
+
+    /**
+     * 두 벡터 사이의 거리를 반환합니다.
+     * @param a 거리 구할 벡터
+     * @param b 거리 구할 벡터
+     * @returns 두 벡터 사이의 거리
+     */
+    public static distance(a: Vec3Like, b: Vec3Like): number {
+        return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+    }
+
+    /**
+     * 두 벡터 사이의 거리 제곱을 반환합니다.
+     * @param a 거리 제곱 구할 벡터
+     * @param b 거리 제곱 구할 벡터
+     * @returns 두 벡터 사이의 거리 제곱
+     */
+    public static distanceSquared(a: Vec3Like, b: Vec3Like): number {
+        const dx = a.x - b.x;
+        const dy = a.y - b.y;
+        const dz = a.z - b.z;
+        return dx * dx + dy * dy + dz * dz;
+    }
+
+    /**
+     * 두 벡터 사이의 맨해튼 거리를 반환합니다.
+     * @param a 맨해튼 거리 구할 벡터
+     * @param b 맨해튼 거리 구할 벡터
+     * @returns 두 벡터 사이의 맨해튼 거리
+     */
+    public static distanceManhattan(a: Vec3Like, b: Vec3Like): number {
+        return Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z);
+    }
+
+    /**
+     * 두 벡터 사이의 택시캡 거리를 반환합니다.
+     * @param a 택시캡 거리 구할 벡터
+     * @param b 택시캡 거리 구할 벡터
+     * @returns 두 벡터 사이의 택시캡 거리
+     */
+    public static distanceTaxicab(a: Vec3Like, b: Vec3Like): number {
+        return Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z);
+    }
+
+    public *[Symbol.iterator]() {
+        yield* this.values;
+    }
+
+    public get [Symbol.toStringTag](): string {
+        return this.constructor.name;
+    }
+
+    public [Symbol.toPrimitive](hint: "number" | "string" | "default") {
+        switch (hint) {
+            case "number":
+                return this.length;
+            case "string":
+            default:
+                return this.toString();
+        }
+    }
+
+    /**
+     * @returns 영벡터를 반환합니다.
+     */
+    public static get zero(): Vec3 {
+        return new Vec3(0, 0, 0);
+    }
+    /**
+     * @returns 모든 요소가 1인 벡터를 반환합니다.
+     */
+    public static get one(): Vec3 {
+        return new Vec3(1, 1, 1);
+    }
+    /**
+     * @returns x요소가 1인 벡터를 반환합니다.
+     */
+    public static get east(): Vec3 {
+        return new Vec3(1, 0, 0);
+    }
+    /**
+     * @returns x요소가 -1인 벡터를 반환합니다.
+     */
+    public static get west(): Vec3 {
+        return new Vec3(-1, 0, 0);
+    }
+    /**
+     * @returns y요소가 1인 벡터를 반환합니다.
+     */
+    public static get above(): Vec3 {
+        return new Vec3(0, 1, 0);
+    }
+    /**
+     * @returns y요소가 -1인 벡터를 반환합니다.
+     */
+    public static get below(): Vec3 {
+        return new Vec3(0, -1, 0);
+    }
+    /**
+     * @returns z요소가 1인 벡터를 반환합니다.
+     */
+    public static get north(): Vec3 {
+        return new Vec3(0, 0, 1);
+    }
+    /**
+     * @returns z요소가 -1인 벡터를 반환합니다.
+     */
+    public static get south(): Vec3 {
+        return new Vec3(0, 0, -1);
+    }
+
+    /**
+     * @returns 벡터의 길이의 제곱을 반환합니다.
+     */
+    public get lengthSquared(): number {
+        return this.values[0] * this.values[0] + this.values[1] * this.values[1] + this.values[2] * this.values[2];
+    }
+    /**
+     * @alias magnitude
+     * @returns 벡터의 크기를 반환합니다.
+     */
+    public get length(): number {
+        return Math.hypot(this.values[0], this.values[1], this.values[2]);
+    }
+    /**
+     * @alias magnitude
+     * @param value 벡터의 크기
+     */
+    public set length(value: number) {
+        const currentLength = this.length;
+        if (currentLength === 0) return;
+        const scale = value / currentLength;
+        this.values[0] *= scale;
+        this.values[1] *= scale;
+        this.values[2] *= scale;
+    }
+    /**
+     * @alias length
+     * @returns 벡터의 크기를 반환합니다.
+     */
+    public get magnitude(): number {
+        return Math.hypot(this.values[0], this.values[1], this.values[2]);
+    }
+    /**
+     * @alias length
+     * @param value 벡터의 크기
+     */
+    public set magnitude(value: number) {
+        const currentLength = this.magnitude;
+        if (currentLength === 0) return;
+        const scale = value / currentLength;
+        this.values[0] *= scale;
+        this.values[1] *= scale;
+        this.values[2] *= scale;
+    }
+
+    /**
+     * @alias taxicabLength
+     * @returns 벡터의 맨해튼 거리를 반환합니다.
+     */
+    public get manhattanLength(): number {
+        return Math.abs(this.values[0]) + Math.abs(this.values[1]) + Math.abs(this.values[2]);
+    }
+    /**
+     * @alias manhattanLength
+     * @returns 벡터의 택시캡 거리를 반환합니다.
+     */
+    public get taxicabLength(): number {
+        return Math.abs(this.values[0]) + Math.abs(this.values[1]) + Math.abs(this.values[2]);
+    }
+
+    /**
+     * @returns 벡터를 복사한 새로운 Vec3 객체를 반환합니다.
+     */
+    public get clone(): Vec3 {
+        return new Vec3(this.values[0], this.values[1], this.values[2]);
+    }
+
+    /**
+     * @returns 벡터의 소수점 이하 부분을 가진 새로운 Vec3 객체를 반환합니다.
+     */
+    public fracted(): Vec3 {
+        return new Vec3(
+            this.values[0] - Math.floor(this.values[0]),
+            this.values[1] - Math.floor(this.values[1]),
+            this.values[2] - Math.floor(this.values[2])
+        );
+    }
+
+    /**
+     * @returns 벡터를 정규화한 새로운 Vec3 객체를 반환합니다.
+     */
+    public get normalized(): Vec3 {
+        const length = this.length;
+        if (length === 0) return Vec3.zero;
+        return new Vec3(this.values[0] / length, this.values[1] / length, this.values[2] / length);
+    }
+
+    /**
+     * @returns 벡터의 x값을 반환합니다.
+     */
+    public get x(): number {
+        return this.values[0];
+    }
+    /**
+     * @param value 벡터의 x값
+     */
+    public set x(value: number) {
+        this.values[0] = value;
+    }
+    /**
+     * @returns 벡터의 x값을 반환합니다.
+     */
+    public get [0](): number {
+        return this.values[0];
+    }
+    /**
+     * @param value 벡터의 x값
+     */
+    public set [0](value: number) {
+        this.values[0] = value;
+    }
+
+    /**
+     * @returns 벡터의 y값을 반환합니다.
+    */
+    public get y(): number {
+        return this.values[1];
+    }
+    /**
+     * @param value 벡터의 y값
+    */
+    public set y(value: number) {
+        this.values[1] = value;
+    }
+    /**
+     * @returns 벡터의 y값을 반환합니다.
+    */
+    public get [1](): number {
+        return this.values[1];
+    }
+    /**
+     * @param value 벡터의 y값
+    */
+    public set [1](value: number) {
+        this.values[1] = value;
+    }
+
+    /**
+     * @returns 벡터의 z값을 반환합니다.
+    */
+    public get z(): number {
+        return this.values[2];
+    }
+    /**
+     * @param value 벡터의 z값
+    */
+    public set z(value: number) {
+        this.values[2] = value;
+    }
+    /**
+     * @returns 벡터의 z값을 반환합니다.
+    */
+    public get [2](): number {
+        return this.values[2];
+    }
+    /**
+     * @param value 벡터의 z값
+    */
+    public set [2](value: number) {
+        this.values[2] = value;
+    }
+
+    /**
+     * @returns 기존 벡터의 x와 y값을 가진 Vec2 객체를 반환합니다.
+     */
+    public get xy(): Vec2 {
+        return new Vec2(this.values[0], this.values[1]);
+    }
+    /**
+     * @param value 벡터의 x와 y값을 가진 Vec2 객체
+     * @returns 기존 벡터의 x와 y값을 설정합니다.
+     */
+    public set xy(value: VecLike) {
+        this.values[0] = value.x;
+        this.values[1] = value.y;
+    }
+
+    /**
+     * @returns 기존 벡터의 y와 x값을 가진 Vec2 객체를 반환합니다.
+     */
+    public get yx(): Vec2 {
+        return new Vec2(this.values[1], this.values[0]);
+    }
+    /**
+     * @param value 벡터의 y와 x값을 가진 Vec2 객체
+     * @returns 기존 벡터의 y와 x값을 설정합니다.
+     */
+    public set yx(value: VecLike) {
+        this.values[0] = value.y;
+        this.values[1] = value.x;
+    }
+
+    /**
+     * @returns 기존 벡터의 x, y, z값을 가진 Vec3 객체를 반환합니다.
+     */
+    public get xyz(): Vec3 {
+        return new Vec3(this.values[0], this.values[1], this.values[2]);
+    }
+    /**
+     * @param value 벡터의 x, y, z값을 가진 Vec3 객체
+     * @returns 기존 벡터의 x, y, z값을 설정합니다.
+     */
+    public set xyz(value: Vec3Like | Vec4Like) {
+        this.values[0] = value.x;
+        this.values[1] = value.y;
+        this.values[2] = value.z;
+    }
+
+    /**
+     * @returns 기존 벡터의 z, y, x값을 가진 Vec3 객체를 반환합니다.
+     */
+    public get zyx(): Vec3 {
+        return new Vec3(this.values[2], this.values[1], this.values[0]);
+    }
+    /**
+     * @param value 벡터의 z, y, x값을 가진 Vec3 객체
+     * @returns 기존 벡터의 z, y, x값을 설정합니다.
+     */
+    public set zyx(value: Vec3Like | Vec4Like) {
+        this.values[0] = value.z;
+        this.values[1] = value.y;
+        this.values[2] = value.x;
+    }
+
+    /**
+     * @returns 원본 벡터의 요소를 설정한 후 반환합니다.
+     * @param x x값
+     * @param y y값
+     * @param z z값
+     */
+    public set(x: number, y: number, z: number): Vec3 {
+        this.values[0] = x;
+        this.values[1] = y;
+        this.values[2] = z;
+        return this;
+    }
+
+    /**
+     * @param vec 더할 벡터
+     * @returns 원본 벡터에 값을 더한 후 반환합니다.
+     */
+    public add(vec: VecLike): Vec3 {
+        this.values[0] += vec.x;
+        this.values[1] += vec.y;
+        this.values[2] += vec.z ?? 0;
+        return this;
+    }
+    /**
+     * @param scalar 더할 스칼라
+     * @returns 원본 벡터에 값을 더한 후 반환합니다.
+     */
+    public addScalar(scalar: number): Vec3 {
+        this.values[0] += scalar;
+        this.values[1] += scalar;
+        this.values[2] += scalar;
+        return this;
+    }
+    /**
+     * @param arr 더할 배열
+     * @returns 원본 벡터에 값을 더한 후 반환합니다.
+     */
+    public addArray(arr: VecArray): Vec3 {
+        this.values[0] += arr[0];
+        this.values[1] += arr[1];
+        this.values[2] += arr[2] ?? 0;
+        return this;
+    }
+
+    /**
+     * @param vec 뺄 벡터
+     * @returns 원본 벡터에서 값을 뺀 후 반환합니다.
+     */
+    public sub(vec: VecLike): Vec3 {
+        this.values[0] -= vec.x;
+        this.values[1] -= vec.y;
+        this.values[2] -= vec.z ?? 0;
+        return this;
+    }
+    /**
+     * @param scalar 뺄 스칼라
+     * @returns 원본 벡터에서 값을 뺀 후 반환합니다.
+     */
+    public subScalar(scalar: number): Vec3 {
+        this.values[0] -= scalar;
+        this.values[1] -= scalar;
+        this.values[2] -= scalar;
+        return this;
+    }
+    /**
+     * @param arr 뺄 배열
+     * @returns 원본 벡터에서 값을 뺀 후 반환합니다.
+     */
+    public subArray(arr: VecArray): Vec3 {
+        this.values[0] -= arr[0];
+        this.values[1] -= arr[1];
+        this.values[2] -= arr[2] ?? 0;
+        return this;
+    }
+
+    /**
+     * @param vec 곱할 벡터
+     * @returns 원본 벡터에 값을 곱한 후 반환합니다.
+     */
+    public mul(vec: VecLike): Vec3 {
+        this.values[0] *= vec.x;
+        this.values[1] *= vec.y;
+        this.values[2] *= vec.z ?? 1;
+        return this;
+    }
+    /**
+     * @param scalar 곱할 스칼라
+     * @returns 원본 벡터에 값을 곱한 후 반환합니다.
+     */
+    public mulScalar(scalar: number): Vec3 {
+        this.values[0] *= scalar;
+        this.values[1] *= scalar;
+        this.values[2] *= scalar;
+        return this;
+    }
+    /**
+     * @param arr 곱할 배열
+     * @returns 원본 벡터에 값을 곱한 후 반환합니다.
+     */
+    public mulArray(arr: VecArray): Vec3 {
+        this.values[0] *= arr[0];
+        this.values[1] *= arr[1];
+        this.values[2] *= arr[2] ?? 1;
+        return this;
+    }
+
+    /**
+     * @param vec 나눌 벡터
+     * @returns 원본 벡터를 값으로 나눈 후 반환합니다.
+     */
+    public div(vec: VecLike): Vec3 {
+        this.values[0] /= vec.x;
+        this.values[1] /= vec.y;
+        this.values[2] /= vec.z ?? 1;
+        return this;
+    }
+    /**
+     * @param scalar 나눌 스칼라
+     * @returns 원본 벡터를 값으로 나눈 후 반환합니다.
+     */
+    public divScalar(scalar: number): Vec3 {
+        this.values[0] /= scalar;
+        this.values[1] /= scalar;
+        this.values[2] /= scalar;
+        return this;
+    }
+    /**
+     * @param arr 나눌 배열
+     * @returns 원본 벡터를 값으로 나눈 후 반환합니다.
+     */
+    public divArray(arr: VecArray): Vec3 {
+        this.values[0] /= arr[0];
+        this.values[1] /= arr[1];
+        this.values[2] /= arr[2] ?? 1;
+        return this;
+    }
+
+    /**
+     * @param vec 나머지를 구할 벡터
+     * @returns 원본 벡터에서 벡터와의 나머지를 구한 후 반환합니다.
+     */
+    public mod(vec: VecLike): Vec3 {
+        this.values[0] %= vec.x;
+        this.values[1] %= vec.y;
+        this.values[2] %= vec.z ?? 1;
+        return this;
+    }
+    /**
+     * @param scalar 나머지를 구할 스칼라
+     * @returns 원본 벡터에서 스칼라와의 나머지를 구한 후 반환합니다.
+     */
+    public modScalar(scalar: number): Vec3 {
+        this.values[0] %= scalar;
+        this.values[1] %= scalar;
+        this.values[2] %= scalar;
+        return this;
+    }
+    /**
+     * @param arr 나머지를 구할 배열
+     * @returns 원본 벡터에서 배열과의 나머지를 구한 후 반환합니다.
+     */
+    public modArray(arr: VecArray): Vec3 {
+        this.values[0] %= arr[0];
+        this.values[1] %= arr[1];
+        this.values[2] %= arr[2] ?? 1;
+        return this;
+    }
+
+    /**
+     * @param scalar 스칼라 값
+     * @returns 원본 벡터에 스칼라 값을 곱한 후 반환합니다.
+     */
+    public scale(scalar: number): Vec3 {
+        this.values[0] *= scalar;
+        this.values[1] *= scalar;
+        this.values[2] *= scalar;
+        return this;
+    }
+
+    /**
+     * @param vec 내적할 벡터
+     * @returns 두 벡터의 내적을 반환합니다.
+     */
+    public dot(vec: VecLike): number {
+        return this.values[0] * vec.x + this.values[1] * vec.y + this.values[2] * (vec.z ?? 0);
+    }
+
+    /**
+     * @param vec 외적할 벡터
+     * @returns 두 벡터의 외적을 반환합니다.
+     */
+    public cross(vec: VecLike): Vec3 {
+        const { x, y, z } = this;
+        const vx = vec.x;
+        const vy = vec.y;
+        const vz = vec.z ?? 0;
+        this.x = y * vz - z * vy;
+        this.y = z * vx - x * vz;
+        this.z = x * vy - y * vx;
+        return this;
+    }
+
+    /**
+     * @param u 회전 축
+     * @param radians 회전 각도
+     * @returns 원본 벡터를 주어진 축으로 주어진 각도만큼 회전한 후 반환합니다.
+     */
+    public rotationFromQuaternion(u: Vec3Like | Vec4Like, radians: number) {
+        const v = new Quat(this.values[0], this.values[1], this.values[2], 0);
+        const radianHalf = radians / 2;
+        const sin = Math.sin(radianHalf);
+        const cos = Math.cos(radianHalf);
+        const q = new Quat(
+            u.x * sin,
+            u.y * sin,
+            u.z * sin,
+            cos
+        ).normalized;
+        const qConjugate = q.conjugated;
+        const rotated = q.mul(v).mul(qConjugate);
+        this.values[0] = rotated.x;
+        this.values[1] = rotated.y;
+        this.values[2] = rotated.z;
+        return this;
+    }
+
+    /**
+     * @param euler 각 축의 회전 각도
+     * @param priority 회전 우선순위
+     * @returns 원본 벡터를 주어진 각도만큼 회전한 후 반환합니다.
+     */
+    public rotationFromEuler(euler: Vec3 | Vec4Like, priority: RotationPriority) {
+        const { x, y, z } = euler;
+        const cx = Math.cos(x / 2);
+        const cy = Math.cos(y / 2);
+        const cz = Math.cos(z / 2);
+        const sx = Math.sin(x / 2);
+        const sy = Math.sin(y / 2);
+        const sz = Math.sin(z / 2);
+        const qx = new Quat(sx, 0, 0, cx);
+        const qy = new Quat(0, sy, 0, cy);
+        const qz = new Quat(0, 0, sz, cz);
+        let q: Quat;
+        switch (priority) {
+            case RotationPriority.XYZ:
+                q = qz.mul(qy).mul(qx);
+                break;
+            case RotationPriority.XZY:
+                q = qy.mul(qz).mul(qx);
+                break;
+            case RotationPriority.YXZ:
+                q = qz.mul(qx).mul(qy);
+                break;
+            case RotationPriority.YZX:
+                q = qx.mul(qz).mul(qy);
+                break;
+            case RotationPriority.ZXY:
+                q = qy.mul(qx).mul(qz);
+                break;
+            case RotationPriority.ZYX:
+                q = qx.mul(qy).mul(qz);
+                break;
+            default:
+                throw new Error("Invalid rotation priority");
+        }
+        const v = new Quat(this.values[0], this.values[1], this.values[2], 0);
+        const qConjugate = q.conjugated;
+        const rotated = q.mul(v).mul(qConjugate);
+        this.values[0] = rotated.x;
+        this.values[1] = rotated.y;
+        this.values[2] = rotated.z;
+        return this;
+    }
+
+    /**
+     * @param radians x축 회전 각도
+     * @returns 원본 벡터를 x축으로 주어진 각도만큼 회전한 후 반환합니다.
+     */
+    public rotateX(radians: number) {
+        const { y, z } = this;
+        const cos = Math.cos(radians);
+        const sin = Math.sin(radians);
+        this.y = y * cos - z * sin;
+        this.z = y * sin + z * cos;
+        return this;
+    }
+    /**
+     * @param radians y축 회전 각도
+     * @returns 원본 벡터를 y축으로 주어진 각도만큼 회전한 후 반환합니다.
+     */
+    public rotateY(radians: number) {
+        const { x, z } = this;
+        const cos = Math.cos(radians);
+        const sin = Math.sin(radians);
+        this.x = x * cos - z * sin;
+        this.z = x * sin + z * cos;
+        return this;
+    }
+    /**
+     * @param radians z축 회전 각도
+     * @returns 원본 벡터를 z축으로 주어진 각도만큼 회전한 후 반환합니다.
+     */
+    public rotateZ(radians: number) {
+        const { x, y } = this;
+        const cos = Math.cos(radians);
+        const sin = Math.sin(radians);
+        this.x = x * cos - y * sin;
+        this.y = x * sin + y * cos;
+        return this;
+    }
+
+    /**
+     * @param digits 반올림할 자릿수
+     * @returns 원본 벡터를 반올림한 후 반환합니다.
+     */
+    public round(digits: number = 0): Vec3 {
+        const pow = Math.pow(10, digits);
+        this.values[0] = Math.round(this.values[0] * pow) / pow;
+        this.values[1] = Math.round(this.values[1] * pow) / pow;
+        this.values[2] = Math.round(this.values[2] * pow) / pow;
+        return this;
+    }
+    /**
+     * @param digits 내림할 자릿수
+     * @returns 원본 벡터를 내림한 후 반환합니다.
+     */
+    public floor(digits: number = 0): Vec3 {
+        const pow = Math.pow(10, digits);
+        this.values[0] = Math.floor(this.values[0] * pow) / pow;
+        this.values[1] = Math.floor(this.values[1] * pow) / pow;
+        this.values[2] = Math.floor(this.values[2] * pow) / pow;
+        return this;
+    }
+    /**
+     * @param digits 올림할 자릿수
+     * @returns 원본 벡터를 올림한 후 반환합니다.
+     */
+    public ceil(digits: number = 0): Vec3 {
+        const pow = Math.pow(10, digits);
+        this.values[0] = Math.ceil(this.values[0] * pow) / pow;
+        this.values[1] = Math.ceil(this.values[1] * pow) / pow;
+        this.values[2] = Math.ceil(this.values[2] * pow) / pow;
+        return this;
+    }
+    /**
+     * @param digits 버릴 자릿수
+     * @returns 원본 벡터를 버린 후 반환합니다.
+     */
+    public trunc(digits: number = 0): Vec3 {
+        const pow = Math.pow(10, digits);
+        this.values[0] = Math.trunc(this.values[0] * pow) / pow;
+        this.values[1] = Math.trunc(this.values[1] * pow) / pow;
+        this.values[2] = Math.trunc(this.values[2] * pow) / pow;
+        return this;
+    }
+    
+    /**
+     * @returns 원본 벡터의 요소를 절댓값으로 변경한 후 반환합니다.
+     */
+    public abs(): Vec3 {
+        this.values[0] = Math.abs(this.values[0]);
+        this.values[1] = Math.abs(this.values[1]);
+        this.values[2] = Math.abs(this.values[2]);
+        return this;
+    }
+    /**
+     * @param func 적용할 함수
+     * @returns 원본 벡터의 요소에 함수를 적용한 후 반환합니다.
+     */
+    public do(func: (value: number) => number): Vec3 {
+        this.values[0] = func(this.values[0]);
+        this.values[1] = func(this.values[1]);
+        this.values[2] = func(this.values[2]);
+        return this;
+    }
+
+    /**
+     * @param vec 비교할 벡터
+     * @returns 원본 벡터의 요소와 비교할 벡터에 대해서 min연산을 수행합니다.
+     */
+    public min(vec: Vec3Like | Vec4Like): Vec3 {
+        this.values[0] = Math.min(this.values[0], vec.x);
+        this.values[1] = Math.min(this.values[1], vec.y);
+        this.values[2] = Math.min(this.values[2], vec.z);
+        return this;
+    }
+    /**
+     * @param scalar 비교할 스칼라
+     * @returns 원본 벡터의 요소와 비교할 스칼라에 대해서 min연산을 수행합니다.
+     */
+    public minScalar(scalar: number): Vec3 {
+        this.values[0] = Math.min(this.values[0], scalar);
+        this.values[1] = Math.min(this.values[1], scalar);
+        this.values[2] = Math.min(this.values[2], scalar);
+        return this;
+    }
+    /**
+     * @param arr 비교할 배열
+     * @returns 원본 벡터의 요소와 비교할 배열에 대해서 min연산을 수행합니다.
+     */
+    public minArr(arr: Vec3Array | Vec4Array): Vec3 {
+        this.values[0] = Math.min(this.values[0], arr[0]);
+        this.values[1] = Math.min(this.values[1], arr[1]);
+        this.values[2] = Math.min(this.values[2], arr[2]);
+        return this;
+    }
+
+    /**
+     * @param vec 비교할 벡터
+     * @returns 원본 벡터의 요소와 비교할 벡터에 대해서 max연산을 수행합니다.
+     */
+    public max(vec: Vec3Like | Vec4Like): Vec3 {
+        this.values[0] = Math.max(this.values[0], vec.x);
+        this.values[1] = Math.max(this.values[1], vec.y);
+        this.values[2] = Math.max(this.values[2], vec.z);
+        return this;
+    }
+    /**
+     * @param scalar 비교할 스칼라
+     * @returns 원본 벡터의 요소와 비교할 스칼라에 대해서 max연산을 수행합니다.
+     */
+    public maxScalar(scalar: number): Vec3 {
+        this.values[0] = Math.max(this.values[0], scalar);
+        this.values[1] = Math.max(this.values[1], scalar);
+        this.values[2] = Math.max(this.values[2], scalar);
+        return this;
+    }
+    /**
+     * @param arr 비교할 배열
+     * @returns 원본 벡터의 요소와 비교할 배열에 대해서 max연산을 수행합니다.
+     */
+    public maxArr(arr: Vec3Array | Vec4Array): Vec3 {
+        this.values[0] = Math.max(this.values[0], arr[0]);
+        this.values[1] = Math.max(this.values[1], arr[1]);
+        this.values[2] = Math.max(this.values[2], arr[2]);
+        return this;
+    }
+
+    /**
+     * @param min 최소 벡터
+     * @param max 최대 벡터
+     * @returns 원본 벡터의 요소를 최소 벡터와 최대 벡터 사이의 값으로 클램프한 후 반환합니다.
+     */
+    public clamp(min: Vec3Like | Vec4Like, max: Vec3Like | Vec4Like): Vec3 {
+        this.values[0] = Math.max(min.x, Math.min(max.x, this.values[0]));
+        this.values[1] = Math.max(min.y, Math.min(max.y, this.values[1]));
+        this.values[2] = Math.max(min.z, Math.min(max.z, this.values[2]));
+        return this;
+    }
+    /**
+     * @param min 최소 스칼라
+     * @param max 최대 스칼라
+     * @returns 원본 벡터의 요소를 최소 스칼라와 최대 스칼라 사이의 값으로 클램프한 후 반환합니다.
+     */
+    public clampScalar(min: number, max: number): Vec3 {
+        this.values[0] = Math.max(min, Math.min(max, this.values[0]));
+        this.values[1] = Math.max(min, Math.min(max, this.values[1]));
+        this.values[2] = Math.max(min, Math.min(max, this.values[2]));
+        return this;
+    }
+    /**
+     * @param min 최소 배열
+     * @param max 최대 배열
+     * @returns 원본 벡터의 요소를 최소 배열과 최대 배열 사이의 값으로 클램프한 후 반환합니다.
+     */
+    public clampArr(min: Vec3Array | Vec4Array, max: Vec3Array | Vec4Array): Vec3 {
+        this.values[0] = Math.max(min[0], Math.min(max[0], this.values[0]));
+        this.values[1] = Math.max(min[1], Math.min(max[1], this.values[1]));
+        this.values[2] = Math.max(min[2], Math.min(max[2], this.values[2]));
+        return this;
+    }
+
+    /**
+     * @param vec 벡터
+     * @returns 두 벡터 사이의 거리의 제곱을 반환합니다.
+     */
+    public distanceSquared(vec: Vec3Like | Vec4Like): number {
+        const dx = this.values[0] - vec.x;
+        const dy = this.values[1] - vec.y;
+        const dz = this.values[2] - vec.z;
+        return dx * dx + dy * dy + dz * dz;
+    }
+    /**
+     * @param vec 벡터
+     * @returns 두 벡터 사이의 거리를 반환합니다.
+     */
+    public distance(vec: Vec3Like | Vec4Like): number {
+        return Math.hypot(this.values[0] - vec.x, this.values[1] - vec.y, this.values[2] - vec.z);
+    }
+    /**
+     * @alias taxicabDistance
+     * @param vec 벡터
+     * @returns 두 벡터 사이의 맨해튼 거리를 반환합니다.
+     */
+    public manhattanDistance(vec: Vec3Like | Vec4Like): number {
+        return Math.abs(this.values[0] - vec.x) + Math.abs(this.values[1] - vec.y) + Math.abs(this.values[2] - vec.z);
+    }
+    /**
+     * @alias manhattanDistance
+     * @param vec 벡터
+     * @returns 두 벡터 사이의 택시캡 거리를 반환합니다.
+     */
+    public taxicabDistance(vec: Vec3Like | Vec4Like): number {
+        return Math.abs(this.values[0] - vec.x) + Math.abs(this.values[1] - vec.y) + Math.abs(this.values[2] - vec.z);
+    }
+
+    /**
+     * @param vec 벡터
+     * @returns 두 벡터 사이의 각도를 반환합니다.
+     */
+    public angleTo(vec: Vec3Like | Vec4Like): Vec3 {
+        const dot = this.dot(vec);
+        const lengthA = this.length;
+        const lengthB = Math.hypot(vec.x, vec.y, vec.z);
+        if (lengthA === 0 || lengthB === 0) return new Vec3(0, 0, 0);
+        const cosTheta = dot / (lengthA * lengthB);
+        const angle = Math.acos(Math.max(-1, Math.min(1, cosTheta)));
+        return new Vec3(angle, angle, angle); // 모든 축에 동일한 각도를 반환
+    }
+
+    /**
+     * @param vec 벡터
+     * @returns 원본 벡터를 벡터에 투영한 후 반환합니다.
+     */
+    public project(vec: Vec3Like | Vec4Like): Vec3 {
+        const dot = this.dot(vec);
+        const lengthSquared = vec.x * vec.x + vec.y * vec.y + vec.z * vec.z;
+        if (lengthSquared === 0) {
+            this.values[0] = 0;
+            this.values[1] = 0;
+            this.values[2] = 0;
+            return this;
+        }
+        const scale = dot / lengthSquared;
+        this.values[0] = vec.x * scale;
+        this.values[1] = vec.y * scale;
+        this.values[2] = vec.z * scale;
+        return this;
+    }
+
+    /**
+     * @returns 원본 벡터의 요소를 소수점 이하로 변경한 후 반환합니다.
+     */
+    public fract(): Vec3 {
+        this.values[0] = this.values[0] - Math.floor(this.values[0]);
+        this.values[1] = this.values[1] - Math.floor(this.values[1]);
+        this.values[2] = this.values[2] - Math.floor(this.values[2]);
+        return this;
+    }
+
+    /**
+     * @returns 원본 벡터를 정규화한 후 반환합니다.
+     */
+    public normalize(): Vec3 {
+        const length = this.length;
+        if (length === 0) return this;
+        this.values[0] /= length;
+        this.values[1] /= length;
+        this.values[2] /= length;
+        return this;
+    }
+
+    /**
+     * @returns 원본 벡터의 요소를 반대로 변경한 후 반환합니다.
+     */
+    public negate(): Vec3 {
+        this.values[0] = -this.values[0];
+        this.values[1] = -this.values[1];
+        this.values[2] = -this.values[2];
+        return this;
+    }
+
+    /**
+     * @param vec 목표 벡터
+     * @param t 진행도
+     * @returns 원본 벡터를 목표 벡터로 선형 보간한 후 반환합니다.
+     */
+    public lerp(vec: Vec3Like, t: number): Vec3 {
+        this.values[0] += (vec.x - this.values[0]) * t;
+        this.values[1] += (vec.y - this.values[1]) * t;
+        this.values[2] += (vec.z - this.values[2]) * t;
+        return this;
+    }
+
+    /**
+     * @param vec 목표 벡터
+     * @param t 진행도
+     * @returns 원본 벡터를 목표 벡터로 구형 보간한 후 반환합니다.
+     */
+    public slerp(v: Vec3Like, t: number) {
+        const start = this.normalized;
+        const end = Vec3.from(v).normalized;
+
+        let dot = start.dot(end);
+
+        dot = Math.max(-1, Math.min(1, dot));
+
+        if (Math.abs(dot) >= 1.0) {
+            this[0] = start.x + (end.x - start.x) * t;
+            this[1] = start.y + (end.y - start.y) * t;
+            this[2] = start.z + (end.z - start.z) * t;
+            this.normalize();
+            return this;
+        }
+
+        const theta = Math.acos(dot);
+        const ssinTheta = Math.sin(theta);
+
+        const scaleA = Math.sin((1 - t) * theta) / ssinTheta;
+        const scaleB = Math.sin(t * theta) / ssinTheta;
+
+        this.values[0] = start.x * scaleA + end.x * scaleB;
+        this.values[1] = start.y * scaleA + end.y * scaleB;
+        this.values[2] = start.z * scaleA + end.z * scaleB;
+        this.normalize();
+
+        return this;
+    }
+
+    /**
+     * @param normal 반사할 법선 벡터
+     * @returns 원본 벡터를 주어진 법선 벡터에 대해 반사한 후 반환합니다.
+     */
+    public reflect(normal: Vec3Like): Vec3 {
+        const dot = this.dot(normal);
+        this.values[0] -= 2 * dot * normal.x;
+        this.values[1] -= 2 * dot * normal.y;
+        this.values[2] -= 2 * dot * normal.z;
+        return this;
+    }
+
+    /**
+     * @param vec 비교할 벡터
+     * @returns 두 벡터가 같은지 비교합니다.
+     */
+    public equals(vec: Vec3Like, epsilon: number = 1e-6): boolean {
+        return (
+            Math.abs(this.values[0] - vec.x) < epsilon &&
+            Math.abs(this.values[1] - vec.y) < epsilon &&
+            Math.abs(this.values[2] - vec.z) < epsilon
+        );
+    }
+
+    /**
+     * @returns 벡터를 문자열 형태로 반환합니다.
+     */
+    public toString(fractionDigits: number = 2): string {
+        return `(${this.values[0].toFixed(fractionDigits)}, ${this.values[1].toFixed(fractionDigits)}, ${this.values[2].toFixed(fractionDigits)})`;
+    }
+
+    /**
+     * @returns 벡터를 객체 형태로 반환합니다.
+     */
+    public toObject(): Vec3Like {
+        return { x: this.values[0], y: this.values[1], z: this.values[2] };
+    }
+
+    /**
+     * @returns 벡터를 배열 형태로 반환합니다.
+     */
+    public toArray(): Vec3Array {
+        return [this.values[0], this.values[1], this.values[2]];
+    }
+
+    /**
+     * @returns 벡터를 JSON 형태로 변환합니다.
+     */
+    public toJSON(): Vec3Like {
+        return { x: this.values[0], y: this.values[1], z: this.values[2] };
+    }
+}
