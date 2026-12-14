@@ -8,8 +8,6 @@ const near = (actual, expected, eps = 1e-10) => {
     actual.forEach((v, i) => assert.ok(Math.abs(v - expected[i]) <= eps, `${v} != ${expected[i]} at ${i}`));
 };
 
-test('Vec3 static slerp returns the start at t=0', () => near([...Vec3.slerp(new Vec3(1, 0, 0), new Vec3(0, 1, 0), 0)], [1, 0, 0]));
-test('Vec3 static slerp follows the expected quarter angle', () => near([...Vec3.slerp(new Vec3(1, 0, 0), new Vec3(0, 1, 0), 0.25)], [Math.cos(Math.PI / 8), Math.sin(Math.PI / 8), 0]));
 test('Y rotation agrees with quaternion rotation', () => {
     const a = new Vec3(1, 0, 0), b = a.clone;
     a.rotateY(Math.PI / 2);

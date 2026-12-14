@@ -150,39 +150,18 @@ export default class Vec3 {
     }
 
     /**
-     * 두 벡터를 구면 선형 보간한 새로운 Vec3 객체를 반환합니다.
+     * 두 벡터의 단위 방향을 최단 구면 경로로 보간합니다.
+     * 반평행이면 시작 방향의 절댓값이 가장 작은 성분의 좌표축을 직교 사영합니다(동률은 x, y, z 순).
+     * 영벡터가 포함되면 정규화한 입력의 선형 보간을 다시 정규화합니다.
      * @param a 시작 벡터
      * @param b 끝 벡터
      * @param t 진행도 (0에서 1 사이)
-     * @returns 두 벡터를 구면 선형 보간한 새로운 Vec3 객체
+     * @returns 보간한 방향을 가진 새로운 Vec3 객체
      */
     public static slerp(a: Vec3Like, b: Vec3Like, t: number): Vec3 {
-        const start = Vec3.from(a).normalize();
-        const end = Vec3.from(b).normalize();
-
-        let dot = start.dot(end);
-
-        dot = Math.max(-1, Math.min(1, dot));
-
-        if (Math.abs(dot) >= 1.0) {
-            return new Vec3(
-                start.x + (end.x - start.x) * t,
-                start.y + (end.y - start.y) * t,
-                start.z + (end.z - start.z) * t
-            ).normalize();
-        }
-
-        const theta = Math.acos(dot) * t;
-        const sinTheta = Math.sin(theta);
-
-        const scaleA = Math.sin((1 - t) * theta) / sinTheta;
-        const scaleB = Math.sin(t * theta) / sinTheta;
-
-        return new Vec3(
-            start.x * scaleA + end.x * scaleB,
-            start.y * scaleA + end.y * scaleB,
-            start.z * scaleA + end.z * scaleB
-        ).normalize();
+        const result = new Vec3(0, 0, 0);
+        slerpInto(result.values, a, b, t);
+        return result;
     }
 
     /**
@@ -1108,37 +1087,14 @@ export default class Vec3 {
     }
 
     /**
-     * @param vec 목표 벡터
-     * @param t 진행도
-     * @returns 원본 벡터를 목표 벡터로 구형 보간한 후 반환합니다.
+     * 원본 벡터에 두 벡터의 단위 방향을 구면 보간한 값을 저장합니다.
+     * 반평행 경로와 영벡터 처리는 정적 slerp와 같습니다.
+     * @param v 끝 벡터
+     * @param t 진행도 (0에서 1 사이)
+     * @returns 보간 결과를 저장한 this
      */
-    public slerp(v: Vec3Like, t: number) {
-        const start = this.normalized;
-        const end = Vec3.from(v).normalized;
-
-        let dot = start.dot(end);
-
-        dot = Math.max(-1, Math.min(1, dot));
-
-        if (Math.abs(dot) >= 1.0) {
-            this[0] = start.x + (end.x - start.x) * t;
-            this[1] = start.y + (end.y - start.y) * t;
-            this[2] = start.z + (end.z - start.z) * t;
-            this.normalize();
-            return this;
-        }
-
-        const theta = Math.acos(dot);
-        const ssinTheta = Math.sin(theta);
-
-        const scaleA = Math.sin((1 - t) * theta) / ssinTheta;
-        const scaleB = Math.sin(t * theta) / ssinTheta;
-
-        this.values[0] = start.x * scaleA + end.x * scaleB;
-        this.values[1] = start.y * scaleA + end.y * scaleB;
-        this.values[2] = start.z * scaleA + end.z * scaleB;
-        this.normalize();
-
+    public slerp(v: Vec3Like, t: number): this {
+        slerpInto(this.values, this, v, t);
         return this;
     }
 
@@ -1193,4 +1149,78 @@ export default class Vec3 {
     public toJSON(): Vec3Like {
         return { x: this.values[0], y: this.values[1], z: this.values[2] };
     }
+}
+
+function slerpInto(out: Vec3Array, a: Vec3Like, b: Vec3Like, t: number): void {
+    const { x: ax, y: ay, z: az } = a;
+    const { x: bx, y: by, z: bz } = b;
+
+    // Scale before taking lengths so directions survive extreme finite magnitudes.
+    const aMax = Math.max(Math.abs(ax), Math.abs(ay), Math.abs(az));
+    const bMax = Math.max(Math.abs(bx), Math.abs(by), Math.abs(bz));
+    const sx = ax / (aMax || 1), sy = ay / (aMax || 1), sz = az / (aMax || 1);
+    const ex = bx / (bMax || 1), ey = by / (bMax || 1), ez = bz / (bMax || 1);
+    const startLength = Math.hypot(sx, sy, sz) || 1;
+    const endLength = Math.hypot(ex, ey, ez) || 1;
+    const ux = sx / startLength, uy = sy / startLength, uz = sz / startLength;
+    const vx = ex / endLength, vy = ey / endLength, vz = ez / endLength;
+
+    let x = ux, y = uy, z = uz;
+    if (t === 1) {
+        x = vx;
+        y = vy;
+        z = vz;
+    } else if (t !== 0) {
+        if (aMax === 0 || bMax === 0) {
+            // With a zero input, normalizing the weighted sum retains only the weight's sign.
+            const startSign = Math.sign(1 - t);
+            const endSign = Math.sign(t);
+            x = startSign * ux + endSign * vx;
+            y = startSign * uy + endSign * vy;
+            z = startSign * uz + endSign * vz;
+        } else {
+            // The shared positive factor in the scaled cross and dot cancels in atan2.
+            const cx = sy * ez - sz * ey;
+            const cy = sz * ex - sx * ez;
+            const cz = sx * ey - sy * ex;
+            const crossMax = Math.max(Math.abs(cx), Math.abs(cy), Math.abs(cz));
+            const dot = sx * ex + sy * ey + sz * ez;
+
+            if (crossMax !== 0 || dot < 0) {
+                let px: number, py: number, pz: number;
+                let theta = Math.PI;
+                if (crossMax !== 0) {
+                    const nx = cx / crossMax, ny = cy / crossMax, nz = cz / crossMax;
+                    theta = Math.atan2(crossMax * Math.hypot(nx, ny, nz), dot);
+                    // n × u points from the start towards the end in the input plane.
+                    px = ny * uz - nz * uy;
+                    py = nz * ux - nx * uz;
+                    pz = nx * uy - ny * ux;
+                } else {
+                    const absX = Math.abs(ux), absY = Math.abs(uy), absZ = Math.abs(uz);
+                    const axis = absX <= absY && absX <= absZ ? 0 : absY <= absZ ? 1 : 2;
+                    const projection = axis === 0 ? ux : axis === 1 ? uy : uz;
+                    px = Number(axis === 0) - projection * ux;
+                    py = Number(axis === 1) - projection * uy;
+                    pz = Number(axis === 2) - projection * uz;
+                }
+
+                const tangentLength = Math.hypot(px, py, pz);
+                const angle = t * theta;
+                const alongStart = Math.cos(angle);
+                const alongTangent = Math.sin(angle);
+                x = alongStart * ux + alongTangent * (px / tangentLength);
+                y = alongStart * uy + alongTangent * (py / tangentLength);
+                z = alongStart * uz + alongTangent * (pz / tangentLength);
+                const length = Math.hypot(x, y, z);
+                x /= length;
+                y /= length;
+                z /= length;
+            }
+        }
+    }
+
+    out[0] = x;
+    out[1] = y;
+    out[2] = z;
 }

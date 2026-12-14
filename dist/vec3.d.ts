@@ -85,11 +85,13 @@ export default class Vec3 {
      */
     static lerp(a: Vec3Like, b: Vec3Like, t: number): Vec3;
     /**
-     * 두 벡터를 구면 선형 보간한 새로운 Vec3 객체를 반환합니다.
+     * 두 벡터의 단위 방향을 최단 구면 경로로 보간합니다.
+     * 반평행이면 시작 방향의 절댓값이 가장 작은 성분의 좌표축을 직교 사영합니다(동률은 x, y, z 순).
+     * 영벡터가 포함되면 정규화한 입력의 선형 보간을 다시 정규화합니다.
      * @param a 시작 벡터
      * @param b 끝 벡터
      * @param t 진행도 (0에서 1 사이)
-     * @returns 두 벡터를 구면 선형 보간한 새로운 Vec3 객체
+     * @returns 보간한 방향을 가진 새로운 Vec3 객체
      */
     static slerp(a: Vec3Like, b: Vec3Like, t: number): Vec3;
     /**
@@ -537,9 +539,11 @@ export default class Vec3 {
      */
     lerp(vec: Vec3Like, t: number): Vec3;
     /**
-     * @param vec 목표 벡터
-     * @param t 진행도
-     * @returns 원본 벡터를 목표 벡터로 구형 보간한 후 반환합니다.
+     * 원본 벡터에 두 벡터의 단위 방향을 구면 보간한 값을 저장합니다.
+     * 반평행 경로와 영벡터 처리는 정적 slerp와 같습니다.
+     * @param v 끝 벡터
+     * @param t 진행도 (0에서 1 사이)
+     * @returns 보간 결과를 저장한 this
      */
     slerp(v: Vec3Like, t: number): this;
     /**
