@@ -324,7 +324,7 @@ export default class IntVec4 {
      * @returns 벡터의 w값을 반환합니다.
     */
     public get w(): number {
-        return this.values[2];
+        return this.values[3];
     }
     /**
      * @param value 벡터의 w값

@@ -341,13 +341,13 @@ export default class Vec4 {
      * @returns 벡터의 w값을 반환합니다.
     */
     get w() {
-        return this.values[2];
+        return this.values[3];
     }
     /**
      * @param value 벡터의 w값
     */
     set w(value) {
-        this.values[2] = value;
+        this.values[3] = value;
     }
     /**
      * @returns 벡터의 w값을 반환합니다.
@@ -372,8 +372,9 @@ export default class Vec4 {
      * @returns 기존 벡터의 x와 y값을 설정합니다.
      */
     set xy(vec) {
-        this.values[0] = vec.x;
-        this.values[1] = vec.y;
+        const { x, y } = vec;
+        this.values[0] = x;
+        this.values[1] = y;
     }
     /**
      * @returns 기존 벡터의 y와 x값을 가진 Vec2 객체를 반환합니다.
@@ -386,8 +387,9 @@ export default class Vec4 {
      * @returns 기존 벡터의 y와 x값을 설정합니다.
      */
     set yx(vec) {
-        this.values[0] = vec.y;
-        this.values[1] = vec.x;
+        const { y, x } = vec;
+        this.values[0] = y;
+        this.values[1] = x;
     }
     /**
      * @returns 기존 벡터의 x, y, z값을 가진 Vec3 객체를 반환합니다.
@@ -400,9 +402,10 @@ export default class Vec4 {
      * @returns 기존 벡터의 x, y, z값을 설정합니다.
      */
     set xyz(vec) {
-        this.values[0] = vec.x;
-        this.values[1] = vec.y;
-        this.values[2] = vec.z;
+        const { x, y, z } = vec;
+        this.values[0] = x;
+        this.values[1] = y;
+        this.values[2] = z;
     }
     /**
      * @returns 기존 벡터의 z, y, x값을 가진 Vec2 객체를 반환합니다.
@@ -415,9 +418,10 @@ export default class Vec4 {
      * @returns 기존 벡터의 z, y, x값을 설정합니다.
      */
     set zyx(vec) {
-        this.values[0] = vec.z;
-        this.values[1] = vec.y;
-        this.values[2] = vec.x;
+        const { z, y, x } = vec;
+        this.values[0] = z;
+        this.values[1] = y;
+        this.values[2] = x;
     }
     /**
      * @returns 기존 벡터의 x, y, z, w값을 가진 Vec4 객체를 반환합니다.
@@ -430,10 +434,11 @@ export default class Vec4 {
      * @returns 기존 벡터의 x, y, z, w값을 설정합니다.
      */
     set xyzw(vec) {
-        this.values[0] = vec.x;
-        this.values[1] = vec.y;
-        this.values[2] = vec.z;
-        this.values[3] = vec.w;
+        const { x, y, z, w } = vec;
+        this.values[0] = x;
+        this.values[1] = y;
+        this.values[2] = z;
+        this.values[3] = w;
     }
     /**
      * @returns 기존 벡터의 w, x, y, z값을 가진 Vec4 객체를 반환합니다.
@@ -446,10 +451,11 @@ export default class Vec4 {
      * @returns 기존 벡터의 w, x, y, z값을 설정합니다.
      */
     set wxyz(vec) {
-        this.values[0] = vec.w;
-        this.values[1] = vec.x;
-        this.values[2] = vec.y;
-        this.values[3] = vec.z;
+        const { w, x, y, z } = vec;
+        this.values[0] = w;
+        this.values[1] = x;
+        this.values[2] = y;
+        this.values[3] = z;
     }
     /**
      * 원본 벡터의 요소를 설정한 후 반환합니다.
