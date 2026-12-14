@@ -2,18 +2,6 @@
 // mismatches reported by near(), which all have the same Boolean operands.
 export const knownDefects = [
     {
-        id: 'VEC-001',
-        name: 'Vec4.w accesses its own component',
-        scenario: 'Read w from Vec4(1, 2, 3, 4) before trying to set it.',
-        assertion: { operator: 'strictEqual', actual: 3, expected: 4 },
-    },
-    {
-        id: 'VEC-002',
-        name: 'IntVec4.w accesses its own component',
-        scenario: 'Read w from IntVec4(1, 2, 3, 4).',
-        assertion: { operator: 'strictEqual', actual: 3, expected: 4 },
-    },
-    {
         id: 'VEC-003',
         name: 'Vec3 static slerp returns the start at t=0',
         scenario: 'Interpolate +X to +Y at t=0 and compare with +X.',
@@ -48,11 +36,5 @@ export const knownDefects = [
         name: 'conjugate agrees with conjugated for a non-unit quaternion',
         scenario: 'Compare both conjugate APIs for Quat(1, 2, 3, 4).',
         assertion: { operator: '==', actual: false, expected: true, message: '-0.03333333333333333 != -1 at 0' },
-    },
-    {
-        id: 'VEC-009',
-        name: 'self-aliasing swizzle preserves source components',
-        scenario: 'Assign v.zyx = v for Vec3(1, 2, 3).',
-        assertion: { operator: 'deepStrictEqual', actual: [3, 2, 3], expected: [3, 2, 1] },
     },
 ];

@@ -468,8 +468,9 @@ export default class Vec3 {
      * @returns 기존 벡터의 x와 y값을 설정합니다.
      */
     public set xy(value: VecLike) {
-        this.values[0] = value.x;
-        this.values[1] = value.y;
+        const { x, y } = value;
+        this.values[0] = x;
+        this.values[1] = y;
     }
 
     /**
@@ -483,8 +484,9 @@ export default class Vec3 {
      * @returns 기존 벡터의 y와 x값을 설정합니다.
      */
     public set yx(value: VecLike) {
-        this.values[0] = value.y;
-        this.values[1] = value.x;
+        const { y, x } = value;
+        this.values[0] = y;
+        this.values[1] = x;
     }
 
     /**
@@ -498,9 +500,10 @@ export default class Vec3 {
      * @returns 기존 벡터의 x, y, z값을 설정합니다.
      */
     public set xyz(value: Vec3Like | Vec4Like) {
-        this.values[0] = value.x;
-        this.values[1] = value.y;
-        this.values[2] = value.z;
+        const { x, y, z } = value;
+        this.values[0] = x;
+        this.values[1] = y;
+        this.values[2] = z;
     }
 
     /**
@@ -514,9 +517,10 @@ export default class Vec3 {
      * @returns 기존 벡터의 z, y, x값을 설정합니다.
      */
     public set zyx(value: Vec3Like | Vec4Like) {
-        this.values[0] = value.z;
-        this.values[1] = value.y;
-        this.values[2] = value.x;
+        const { z, y, x } = value;
+        this.values[0] = z;
+        this.values[1] = y;
+        this.values[2] = x;
     }
 
     /**

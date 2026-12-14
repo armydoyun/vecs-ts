@@ -381,8 +381,9 @@ export default class Vec2 {
      * console.log(vec.toString()); // (3, 4)
      */
     set xy(vec) {
-        this.values[0] = vec.x;
-        this.values[1] = vec.y;
+        const { x, y } = vec;
+        this.values[0] = x;
+        this.values[1] = y;
     }
     /**
      * @returns 기존 벡터의 y와 x값을 가진 Vec2 객체를 반환합니다.
@@ -399,8 +400,9 @@ export default class Vec2 {
      * console.log(vec.toString()); // (4, 3)
      */
     set yx(vec) {
-        this.values[0] = vec.y;
-        this.values[1] = vec.x;
+        const { y, x } = vec;
+        this.values[0] = y;
+        this.values[1] = x;
     }
     /**
      * @returns 원본 벡터의 요소를 설정한 후 반환합니다.
