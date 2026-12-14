@@ -6,8 +6,14 @@
   "types": "dist/vec.d.ts",
   "main": "dist/vec.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit --strict",
+    "test": "npm run build && node --test tests/baseline.test.mjs",
+    "test:known": "npm run build && node --test tests/known-bugs.test.mjs"
   },
   "author": "typidoyun",
-  "license": "ISC"
+  "license": "ISC",
+  "devDependencies": {
+    "typescript": "5.8.3"
+  }
 }
