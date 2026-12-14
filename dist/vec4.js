@@ -834,7 +834,7 @@ export default class Vec4 {
         const dy = this.values[1] - vec.y;
         const dz = this.values[2] - vec.z;
         const dw = this.values[3] - vec.w;
-        return dx * dx + dy * dy + dz * dz;
+        return dx * dx + dy * dy + dz * dz + dw * dw;
     }
     /**
      * @param vec 벡터

@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,12 +24,25 @@ function check(label, args, options = {}) {
 
 try {
     check('TypeScript build', [tsc, '-p', 'tsconfig.json', '--outDir', join(packageDir, 'dist')]);
+    const javascriptFiles = dir => readdirSync(dir).filter(file => file.endsWith('.js')).sort();
+    const builtDist = join(packageDir, 'dist');
+    const trackedDist = join(root, 'dist');
+    const builtFiles = javascriptFiles(builtDist);
+    assert.deepEqual(javascriptFiles(trackedDist), builtFiles, 'dist JavaScript file list');
+    for (const file of builtFiles) {
+        assert.ok(readFileSync(join(trackedDist, file)).equals(readFileSync(join(builtDist, file))),
+            `dist/${file} differs from the TypeScript build`);
+    }
+
+    console.log('Distribution JavaScript matches the TypeScript build');
+
     copyFileSync(join(root, 'package.json'), join(packageDir, 'package.json'));
     mkdirSync(join(packageDir, 'tests'));
-    for (const file of ['baseline.test.mjs', 'known-bugs.test.mjs']) {
+    const passingTests = ['baseline.test.mjs', 'vector-arithmetic.test.mjs'];
+    for (const file of [...passingTests, 'known-bugs.test.mjs']) {
         copyFileSync(join(root, 'tests', file), join(packageDir, 'tests', file));
     }
-    check('Baseline tests', ['--test', join(packageDir, 'tests/baseline.test.mjs')]);
+    check('Baseline and vector arithmetic tests', ['--test', ...passingTests.map(file => join(packageDir, 'tests', file))]);
     check('Known defect verifier tests', ['--test', 'tests/known-defect-verifier.test.mjs']);
     check('Known defect cases', ['scripts/verify-known-defects.mjs', join(packageDir, 'tests/known-bugs.test.mjs')]);
 
