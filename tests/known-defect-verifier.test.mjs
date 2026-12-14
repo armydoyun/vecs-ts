@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { knownDefects } from '../scripts/known-defects.mjs';
 import { verifyKnownDefects } from '../scripts/verify-known-defects.mjs';
 
 const file = '/tests/known-bugs.test.mjs';
@@ -55,3 +61,29 @@ for (const [description, events, diagnostic] of [
         assert.match(problems.join('\n'), diagnostic);
     });
 }
+
+test('rejects an explicit process exit after matching every registered assertion', t => {
+    const dir = mkdtempSync(join(tmpdir(), 'vecs-ts-worker-test-'));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const file = join(dir, 'fixture.mjs');
+    const original = `
+        import { AssertionError } from 'node:assert';
+        import test from 'node:test';
+        for (const { name, assertion } of ${JSON.stringify(knownDefects)}) {
+            test(name, () => { throw new AssertionError(assertion); });
+        }
+    `;
+    const verifier = fileURLToPath(new URL('../scripts/verify-known-defects.mjs', import.meta.url));
+
+    writeFileSync(file, original);
+    const normal = spawnSync(process.execPath, [verifier, file], { encoding: 'utf8' });
+    assert.equal(normal.status, 0, normal.stderr);
+    assert.equal(normal.stdout.match(/^Matched /gm)?.length, knownDefects.length, normal.stdout);
+
+    for (const code of [0, 7]) {
+        writeFileSync(file, `${original}\nsetTimeout(() => process.exit(${code}), 100);\n`);
+        const result = spawnSync(process.execPath, [verifier, file], { encoding: 'utf8' });
+        assert.equal(result.status, 1, result.stderr);
+        assert.match(result.stderr, /worker did not complete successfully/);
+    }
+});

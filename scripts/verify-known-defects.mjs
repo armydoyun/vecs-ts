@@ -1,3 +1,5 @@
+import { spawnSync } from 'node:child_process';
+import { writeSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
@@ -60,11 +62,10 @@ export async function verifyKnownDefects(events, defects, file) {
     return { matched, problems };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+async function runWorker(file) {
     const { run } = await import('node:test');
     const { knownDefects } = await import('./known-defects.mjs');
-    const file = resolve(process.argv[2] ?? 'tests/known-bugs.test.mjs');
-    const events = run({ files: [file], isolation: 'process', timeout: 30_000 });
+    const events = run({ files: [file], isolation: 'none', timeout: 30_000 });
     const { matched, problems } = await verifyKnownDefects(events, knownDefects, file);
     for (const { id, name } of matched) {
         console.log(`Matched ${id}: ${name}`);
@@ -74,5 +75,30 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     }
     if (problems.length) {
         process.exitCode = 1;
+    } else {
+        writeSync(3, 'verified\n');
+    }
+}
+
+const script = fileURLToPath(import.meta.url);
+if (process.argv[1] && resolve(process.argv[1]) === script) {
+    if (process.argv[2] === '--worker') {
+        await runWorker(process.argv[3]);
+    } else {
+        const file = resolve(process.argv[2] ?? 'tests/known-bugs.test.mjs');
+        const env = { ...process.env };
+        delete env.NODE_TEST_CONTEXT;
+        // The test runner can merge a child crash into existing assertion failures.
+        // Own this process directly and require both normal drain and zero status.
+        const worker = spawnSync(process.execPath, [script, '--worker', file], {
+            env,
+            stdio: ['ignore', 'inherit', 'inherit', 'pipe'],
+            encoding: 'utf8',
+            timeout: 35_000,
+        });
+        if (worker.error || worker.status !== 0 || worker.output?.[3] !== 'verified\n') {
+            console.error(`Known defect worker did not complete successfully (${worker.error?.message ?? worker.signal ?? worker.status}).`);
+            process.exitCode = 1;
+        }
     }
 }
