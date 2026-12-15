@@ -188,6 +188,80 @@ test('2D and 3D projection and reflection use only the receiver dimensions', () 
     assert.deepEqual([...new Vec3(1, 2, 3).reflect({ ...operand, z: 0 })], [-7, 2, 3]);
 });
 
+test('Vec3/Vec4 project and reflect treat missing upper components as zero', () => {
+    const cases = [
+        [Vec3, [1, 2, 3], 'reflect', { x: 0, y: 1 }, [1, -2, 3]],
+        [Vec4, [1, 2, 3, 4], 'reflect', { x: 0, y: 1 }, [1, -2, 3, 4]],
+        [Vec3, [1, 2, 3], 'project', { x: 0, y: 1 }, [0, 2, 0]],
+        [Vec4, [1, 2, 3, 4], 'project', { x: 0, y: 1 }, [0, 2, 0, 0]],
+        [Vec4, [1, 2, 3, 4], 'reflect', { x: 0, y: 0, w: 1 }, [1, 2, 3, -4]],
+        [Vec4, [1, 2, 3, 4], 'project', { x: 0, y: 0, w: 1 }, [0, 0, 0, 4]],
+        [Vec4, [1, 2, 3, 4], 'reflect', { x: 0, y: 1, z: 0, w: undefined }, [1, -2, 3, 4]],
+        [Vec3, [1, 2, 3], 'project', { x: 0, y: 1, z: undefined }, [0, 2, 0]],
+    ];
+    for (const [Vector, start, method, operand, expected] of cases) {
+        const receiver = new Vector(...start);
+        assert.equal(receiver[method](operand), receiver);
+        assert.deepEqual([...receiver], expected, `${Vector.name}.${method}(${JSON.stringify(operand)})`);
+    }
+    // Same result as explicit zeros; null at runtime behaves like missing.
+    assert.deepEqual([...new Vec4(1, 2, 3, 4).reflect({ x: 0, y: 1, z: null, w: null })], [1, -2, 3, 4]);
+    // Components beyond the receiver dimension are not read.
+    const spy = { x: 2, y: 0, get z() { throw new Error('z read'); }, get w() { throw new Error('w read'); } };
+    assert.deepEqual([...new Vec2(1, 2).project(spy)], [1, 0]);
+    // Explicit NaN is not replaced by zero.
+    assert.ok(Number.isNaN(new Vec3(1, 2, 3).reflect({ x: 0, y: 1, z: NaN }).z));
+    assert.ok(Number.isNaN(new Vec4(1, 2, 3, 4).project({ x: 1, y: 0, w: NaN }).x));
+    // Zero operand still zeroes the receiver.
+    assert.deepEqual([...new Vec4(1, 2, 3, 4).project({ x: 0, y: 0 })], [0, 0, 0, 0]);
+});
+
+{
+    // Fixed-seed finite inputs: the mixed-dimension operand, the same operand with every missing component written as
+    // an explicit 0, and an independent array reference must agree. Reflection uses an arbitrary (not unit) operand,
+    // matching the unchanged formula v - 2 * dot(v, n) * n.
+    const seed = 0x01c0f1;
+    let state = seed;
+    const next = () => {
+        state = (state + 0x6d2b79f5) >>> 0;
+        let t = state;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return (((t ^ (t >>> 14)) >>> 0) / 4294967296) * 20 - 10;
+    };
+    const keys = ['x', 'y', 'z', 'w'];
+    const sum = (a, b) => a.reduce((total, value, i) => total + value * b[i], 0);
+    const reference = {
+        project: (a, n) => n.map(value => value * sum(a, n) / sum(n, n)),
+        reflect: (a, n) => a.map((value, i) => value - 2 * sum(a, n) * n[i]),
+    };
+    // Which components the operand supplies (x/y are always present).
+    const operandShapes = [['x', 'y'], ['x', 'y', 'z'], ['x', 'y', 'w'], ['x', 'y', 'z', 'w']];
+    for (const [Vector, dimension] of [[Vec3, 3], [Vec4, 4]]) {
+        for (const method of ['project', 'reflect']) {
+            test(`${Vector.name}.${method} mixed-dimension operands match explicit zeros and the array reference (seed 0x${seed.toString(16)})`, () => {
+                for (const present of operandShapes) {
+                    for (let round = 0; round < 25; round++) {
+                        const start = Array.from({ length: dimension }, next);
+                        const operand = Object.fromEntries(present.map(key => [key, next()]));
+                        // Components beyond the receiver dimension must be ignored: an unread getter would throw.
+                        const guarded = { ...operand };
+                        for (const key of keys.slice(dimension)) {
+                            Object.defineProperty(guarded, key, { get() { throw new Error(`${key} read`); } });
+                        }
+                        const full = keys.slice(0, dimension).map(key => operand[key] ?? 0);
+                        const explicit = Object.fromEntries(keys.slice(0, dimension).map((key, i) => [key, full[i]]));
+                        const mixed = [...new Vector(...start)[method](dimension === 3 ? guarded : operand)];
+                        const padded = [...new Vector(...start)[method](explicit)];
+                        assert.deepEqual(mixed, padded, `${present} equals explicit zeros`);
+                        near(mixed, reference[method](start, full), `${present} matches reference`);
+                    }
+                }
+            });
+        }
+    }
+}
+
 for (const [Vector, Float, dimension] of [
     [IntVec2, Vec2, 2], [IntVec3, Vec3, 3], [IntVec4, Vec4, 4],
 ]) {

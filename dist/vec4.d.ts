@@ -482,7 +482,7 @@ export default class Vec4 {
      * @returns 두 벡터 사이의 각도(라디안)를 반환합니다.
      */
     angleTo(vec: Vec4Like): number;
-    project(vec: Vec4Like): Vec4;
+    project(vec: VecLike): Vec4;
     /**
      * @returns 원본 벡터의 요소를 소수점 이하로 변경한 후 반환합니다.
      */
@@ -505,7 +505,7 @@ export default class Vec4 {
      * @param normal 반사할 법선 벡터
      * @returns 원본 벡터를 법선 벡터에 대해 반사한 후 반환합니다.
      */
-    reflect(normal: Vec4Like): Vec4;
+    reflect(normal: VecLike): Vec4;
     /**
      * @param vec 비교할 벡터
      * @returns 사용하는 모든 성분이 `===`로 정확히 같은지 비교합니다. `+0`과 `-0`은 같고 `NaN`은 자기 자신과도 다릅니다. 오차를 허용하려면 {@link Vec4.equalsApprox}를 사용합니다.

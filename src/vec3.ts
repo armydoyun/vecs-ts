@@ -1044,9 +1044,11 @@ export default class Vec3 {
      * @param vec 벡터
      * @returns 원본 벡터를 벡터에 투영한 후 반환합니다.
      */
-    public project(vec: Vec3Like | Vec4Like): Vec3 {
-        const { x, y, z } = vec;
-        const dot = this.values[0] * x + this.values[1] * y + this.values[2] * (z ?? 0);
+    public project(vec: VecLike): Vec3 {
+        const x = vec.x;
+        const y = vec.y;
+        const z = vec.z ?? 0;
+        const dot = this.values[0] * x + this.values[1] * y + this.values[2] * z;
         const lengthSquared = x * x + y * y + z * z;
         if (lengthSquared === 0) {
             this.values[0] = 0;
@@ -1121,9 +1123,11 @@ export default class Vec3 {
      * @param normal 반사할 법선 벡터
      * @returns 원본 벡터를 주어진 법선 벡터에 대해 반사한 후 반환합니다.
      */
-    public reflect(normal: Vec3Like): Vec3 {
-        const { x, y, z } = normal;
-        const dot = this.values[0] * x + this.values[1] * y + this.values[2] * (z ?? 0);
+    public reflect(normal: VecLike): Vec3 {
+        const x = normal.x;
+        const y = normal.y;
+        const z = normal.z ?? 0;
+        const dot = this.values[0] * x + this.values[1] * y + this.values[2] * z;
         this.values[0] -= 2 * dot * x;
         this.values[1] -= 2 * dot * y;
         this.values[2] -= 2 * dot * z;

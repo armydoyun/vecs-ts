@@ -893,8 +893,11 @@ export default class Vec4 {
         return Math.atan2(Math.hypot(ax * by - ay * bx, ax * bz - az * bx, ax * bw - aw * bx, ay * bz - az * by, ay * bw - aw * by, az * bw - aw * bz), ax * bx + ay * by + az * bz + aw * bw);
     }
     project(vec) {
-        const { x, y, z, w } = vec;
-        const dot = this.values[0] * x + this.values[1] * y + this.values[2] * (z ?? 0) + this.values[3] * (w ?? 0);
+        const x = vec.x;
+        const y = vec.y;
+        const z = vec.z ?? 0;
+        const w = vec.w ?? 0;
+        const dot = this.values[0] * x + this.values[1] * y + this.values[2] * z + this.values[3] * w;
         const lengthSquared = x * x + y * y + z * z + w * w;
         if (lengthSquared === 0) {
             this.values[0] = 0;
@@ -961,8 +964,11 @@ export default class Vec4 {
      * @returns 원본 벡터를 법선 벡터에 대해 반사한 후 반환합니다.
      */
     reflect(normal) {
-        const { x, y, z, w } = normal;
-        const dot = this.values[0] * x + this.values[1] * y + this.values[2] * (z ?? 0) + this.values[3] * (w ?? 0);
+        const x = normal.x;
+        const y = normal.y;
+        const z = normal.z ?? 0;
+        const w = normal.w ?? 0;
+        const dot = this.values[0] * x + this.values[1] * y + this.values[2] * z + this.values[3] * w;
         this.values[0] -= 2 * dot * x;
         this.values[1] -= 2 * dot * y;
         this.values[2] -= 2 * dot * z;

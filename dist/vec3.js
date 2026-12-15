@@ -968,8 +968,10 @@ export default class Vec3 {
      * @returns 원본 벡터를 벡터에 투영한 후 반환합니다.
      */
     project(vec) {
-        const { x, y, z } = vec;
-        const dot = this.values[0] * x + this.values[1] * y + this.values[2] * (z ?? 0);
+        const x = vec.x;
+        const y = vec.y;
+        const z = vec.z ?? 0;
+        const dot = this.values[0] * x + this.values[1] * y + this.values[2] * z;
         const lengthSquared = x * x + y * y + z * z;
         if (lengthSquared === 0) {
             this.values[0] = 0;
@@ -1040,8 +1042,10 @@ export default class Vec3 {
      * @returns 원본 벡터를 주어진 법선 벡터에 대해 반사한 후 반환합니다.
      */
     reflect(normal) {
-        const { x, y, z } = normal;
-        const dot = this.values[0] * x + this.values[1] * y + this.values[2] * (z ?? 0);
+        const x = normal.x;
+        const y = normal.y;
+        const z = normal.z ?? 0;
+        const dot = this.values[0] * x + this.values[1] * y + this.values[2] * z;
         this.values[0] -= 2 * dot * x;
         this.values[1] -= 2 * dot * y;
         this.values[2] -= 2 * dot * z;
