@@ -12,7 +12,8 @@ export async function verifyKnownDefects(events, defects, file) {
 
     const seen = new Set();
     // With no registered defect the runner reports a file without tests as one passing,
-    // file-level result named by its path and carrying no `file` field. Accept exactly that.
+    // file-level result named by its path. Node.js 22 omits the `file` field there and Node.js 24
+    // sets it to the same path. Accept exactly that.
     let emptyFile = 0;
     const matched = [];
     const problems = [];
@@ -25,7 +26,7 @@ export async function verifyKnownDefects(events, defects, file) {
             continue;
         }
         const { name, details, nesting } = data;
-        if (defects.length === 0 && type === 'test:pass' && name === file && data.file === undefined &&
+        if (defects.length === 0 && type === 'test:pass' && name === file && (data.file === undefined || data.file === file) &&
             nesting === 0 && !Object.hasOwn(data, 'skip') && !Object.hasOwn(data, 'todo')) {
             emptyFile++;
             continue;

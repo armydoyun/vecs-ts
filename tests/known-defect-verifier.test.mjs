@@ -68,8 +68,16 @@ const emptySummary = {
     data: { success: true, counts: { tests: 1, failed: 0, passed: 1, cancelled: 0, skipped: 0, todo: 0, suites: 0 } },
 };
 
-test('with an empty registry accepts a file without tests', async () => {
+test('with an empty registry accepts a file without tests (Node.js 22 and 24 result shapes)', async () => {
     assert.deepEqual(await verifyKnownDefects([placeholder, emptySummary], [], file), { matched: [], problems: [] });
+    const withFile = { ...placeholder, data: { ...placeholder.data, file } };
+    assert.deepEqual(await verifyKnownDefects([withFile, emptySummary], [], file), { matched: [], problems: [] });
+});
+
+test('with an empty registry rejects a placeholder that belongs to another file', async () => {
+    const other = { ...placeholder, data: { ...placeholder.data, file: '/elsewhere.test.mjs' } };
+    const { problems } = await verifyKnownDefects([other, emptySummary], [], file);
+    assert.match(problems.join('\n'), /Unexpected test result/);
 });
 
 for (const [description, events, diagnostic] of [
