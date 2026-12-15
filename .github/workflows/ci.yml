@@ -26,3 +26,9 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run verify
+      - run: npm test
+      - name: Known defects still fail only on VEC-008
+        run: |
+          if npm run test:known; then echo "test:known unexpectedly passed"; exit 1; fi
+      - name: Builds leave the tracked distribution unchanged
+        run: git diff --exit-code -- dist && test -z "$(git status --porcelain)"
