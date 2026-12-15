@@ -55,11 +55,12 @@
 ## 행렬
 
 - `Mat2`/`Mat3`는 생성자와 이터레이터가 **행 우선**이다. 벡터는 열벡터로 보고 `Mv`를 적용한다. `Mat3.mul(A, B)`는 `A(Bv)`, 즉 `B`를 먼저 적용한다.
-- `frobeniusNorm`은 모든 성분의 제곱합의 제곱근이다. `norm`은 **첫 행**의 유클리드 길이, `norm1`은 모든 성분의 절댓값 합, `normInf`는 최대 절댓값으로 표준 유도 노름과 다르다. 이 의미는 호환성을 위해 유지했으며 개편 후보다.
+- `frobeniusNorm`은 모든 성분의 제곱합의 제곱근이며 `Math.hypot`으로 계산해 극단적 유한 크기에서 불필요하게 `Infinity`나 `0`이 되지 않는다. `norm`은 `frobeniusNorm`의 별칭이며 유도 2-노름이 아니다. `norm1`은 최대 열 절댓값 합, `normInf`는 최대 행 절댓값 합이다. 비유한 입력은 JavaScript 산술을 따른다: `Math.hypot` 기반 노름은 `Infinity`가 `NaN`보다 우선하고 `Math.max` 기반 `norm1`/`normInf`는 `NaN`을 전파하며 새 예외는 없다(EXPANSION-01D, 이전 `norm`/`norm1`/`normInf` 의미에서 바뀐 호환성 파괴 변경, [마이그레이션](https://github.com/armydoyun/vecs-ts/blob/main/docs/MIGRATION.md)).
+- `get(i, j)`, `set(i, j, v)`, `getRow`, `getColumn`, `Mat3.getMinor`, `Mat3.getCofactor`의 각 인덱스는 `0 ≤ index < 차원`인 정수여야 하며(`-0` 허용) 음수·소수·`NaN`·`±Infinity`·숫자가 아닌 값은 `RangeError`다. `set`은 검증 후에만 쓴다. 근거는 [EXPANSION-01D 설계](https://github.com/armydoyun/vecs-ts/blob/main/docs/design/EXPANSION-01D.md).
 
 ## 알려진 한계
 
 - 특이 행렬의 `inversed`는 `Error`를 던진다.
 - 극단적인 크기·반평행 입력, NaN/Infinity에 대한 수치 안정성 정책은 정하지 않았다(쿼터니언 역원의 극단적 유한 크기는 예외로 계약에 포함).
-- 행렬 인덱스 검증, 정수 벡터 정규화 의미는 개편 후보다.
+- 정수 벡터 정규화 의미는 개편 후보다.
 - 성능과 동작은 Node.js 22/24 환경의 테스트로만 확인했다. 다른 JavaScript 엔진(Bedrock 포함)과 브라우저 번들러는 검증하지 않았다.
