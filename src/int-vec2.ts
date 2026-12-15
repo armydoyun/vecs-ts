@@ -139,7 +139,7 @@ export default class IntVec2 {
         return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
     }
 
-    public *[Symbol.iterator]() {
+    public *[Symbol.iterator](): Generator<number, void, undefined> {
         yield* this.values;
     }
 

@@ -178,7 +178,7 @@ export default class Quat {
         return new Quat(newX, newY, newZ, newW);
     }
 
-    public *[Symbol.iterator]() {
+    public *[Symbol.iterator](): Generator<number, void, undefined> {
         yield* this.values;
     }
 

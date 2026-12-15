@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import { Vec3, Quat, Mat3, RotationPriority } from 'vecs-ts';
+
+// The README examples, run against the installed package.
+const v1 = new Vec3(1, 2, 3);
+const v2 = new Vec3(4, 5, 6);
+const v3 = Vec3.add(v1, v2);
+assert.equal(v3.toString(), '(5.00, 7.00, 9.00)');
+assert.equal(v1.toString(), '(1.00, 2.00, 3.00)');
+assert.equal(v1.clone.add(v2).toString(), '(5.00, 7.00, 9.00)');
+v1.add(v2).mulScalar(2);
+assert.equal(v1.toString(), '(10.00, 14.00, 18.00)');
+assert.ok(Number.isFinite(v1.length));
+assert.ok(Math.abs(v1.normalized.length - 1) < 1e-12);
+assert.equal(Vec3.dot(v1, v2), 218);
+assert.equal(Vec3.cross(v1, v2).toString(), '(-6.00, 12.00, -6.00)');
+
+const point = new Vec3(1, 0, 0);
+const axis = new Vec3(0, 1, 0);
+point.rotationFromQuaternion(axis, Math.PI / 2);
+assert.equal(point.round(5).toString(), '(0.00, 0.00, -1.00)');
+point.rotationFromEuler(new Vec3(0, Math.PI / 2, 0), RotationPriority.YXZ);
+assert.equal(point.round(5).toString(), '(-1.00, 0.00, 0.00)');
+
+const matrix = new Mat3(1, 2, 3, 0, 1, 4, 5, 6, 0);
+assert.deepEqual([...Mat3.mul(matrix, Mat3.identity)], [1, 2, 3, 0, 1, 4, 5, 6, 0]);
+assert.deepEqual([...matrix.inversed], [-24, 18, 5, 20, -15, -4, -5, 4, 1]);
+assert.deepEqual([...matrix.transposed], [1, 0, 5, 2, 1, 6, 3, 4, 0]);
+assert.equal(Mat3.mul(matrix, Mat3.identity).toString(), '┌ 1 2 3 ┐\n│ 0 1 4 │\n└ 5 6 0 ┘');
+
+const quat = new Quat(1, 2, 3, 4);
+assert.deepEqual([...quat.conjugated], [-1, -2, -3, 4]);
+console.log('README examples verified against the installed package.');

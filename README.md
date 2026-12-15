@@ -5,7 +5,7 @@
 `vecs-ts`는 2D, 3D, 4D 벡터 및 행렬 연산을 위한 포괄적인 기능을 제공하며, 게임 개발, 컴퓨터 그래픽스, 물리 시뮬레이션 등 수학적 계산이 필요한 모든 프로젝트에 적합하도록 설계되었습니다. TypeScript로 작성되어 타입 안정성을 보장하며, 컴파일된 JavaScript는 모든 최신 환경에서 사용할 수 있습니다.
 
 [![NPM version](https://img.shields.io/npm/v/vecs-ts.svg)](https://www.npmjs.com/package/vecs-ts)
-[![License](https://img.shields.io/npm/l/vecs-ts.svg)](https://github.com/[YourUsername]/[YourRepo]/blob/main/LICENSE)
+[![License](https://img.shields.io/npm/l/vecs-ts.svg)](#-라이선스-license)
 
 ---
 
@@ -32,8 +32,12 @@ npm install vecs-ts
 
 ### 기본 가져오기 (Import)
 
+이 패키지는 **ESM 전용**입니다(`"type": "module"`). CommonJS 빌드와 `exports` 필드는 없으며,
+`require('vecs-ts')`는 지원하지 않습니다. 기존의 개별 모듈 경로(`vecs-ts/dist/vec3.js` 등)도 그대로 가져올 수 있습니다.
+
 ```typescript
 import { Vec2, Vec3, Quat, Mat3 } from 'vecs-ts';
+import Vec3Direct from 'vecs-ts/dist/vec3.js'; // 같은 클래스 객체
 ```
 
 ### Vec3 사용 예시
@@ -46,17 +50,17 @@ const v2 = new Vec3(4, 5, 6);
 // --- 불변 연산 (정적 메서드 사용) ---
 // 새로운 Vec3 객체를 반환하며, 원본(v1, v2)은 변경되지 않습니다.
 const v3 = Vec3.add(v1, v2);
-console.log(v3.toString()); // "(5, 7, 9)"
-console.log(v1.toString()); // "(1, 2, 3)" (원본 유지)
+console.log(v3.toString()); // "(5.00, 7.00, 9.00)"
+console.log(v1.toString()); // "(1.00, 2.00, 3.00)" (원본 유지)
 
 // --- 가변 연산 (인스턴스 메서드 사용) ---
 // v1.clone을 통해 원본을 복사한 후 연산합니다.
 const v4 = v1.clone.add(v2);
-console.log(v4.toString()); // "(5, 7, 9)"
+console.log(v4.toString()); // "(5.00, 7.00, 9.00)"
 
 // 원본 v1을 직접 변경합니다. (체이닝 가능)
 v1.add(v2).mulScalar(2);
-console.log(v1.toString()); // "(10, 14, 18)"
+console.log(v1.toString()); // "(10.00, 14.00, 18.00)"
 
 // 정규화 및 길이 계산
 const normalizedV1 = v1.normalized; // 새로운 정규화된 벡터 반환
@@ -93,13 +97,13 @@ const angle = Math.PI / 2; // 90도
 // Y축 기준으로 90도 회전
 point.rotationFromQuaternion(axis, angle);
 
-console.log(point.round(5).toString()); // "(0, 0, -1)"
+console.log(point.round(5).toString()); // "(0.00, 0.00, -1.00)"
 
 // 오일러 각도를 이용한 회전
 const eulerAngles = new Vec3(0, Math.PI / 2, 0);
 point.rotationFromEuler(eulerAngles, RotationPriority.YXZ);
 
-console.log(point.round(5).toString()); // "(-1, 0, 0)"
+console.log(point.round(5).toString()); // "(-1.00, 0.00, 0.00)"
 ```
 
 **호환성.** RECOVERY-03A에서 `Vec3.rotateY`와 `IntVec3.rotateY`의 방향을 반전했습니다.
@@ -107,7 +111,7 @@ console.log(point.round(5).toString()); // "(-1, 0, 0)"
 `IntVec3`의 회전 결과는 성분별 `Math.floor` 후 Int32에 저장하며, 정수 경계에서는 회전 공식의 반올림 차이가 결과에 반영될 수 있습니다.
 
 `Quat.conjugated`는 켤레를 새 객체로 반환합니다. 기존 `Quat.conjugate()`는 비영쿼터니언을 역원으로 바꿉니다.
-[Euler 순서, 입력 전제 및 호환성 상세](docs/design/RECOVERY-03A.md)
+[Euler 순서, 입력 전제 및 호환성 상세](https://github.com/armydoyun/vecs-ts/blob/main/docs/design/RECOVERY-03A.md)
 
 ### 행렬 (Matrix) 사용 예시
 
@@ -142,22 +146,20 @@ console.log([...transpose]); // [1, 0, 5, 2, 1, 6, 3, 4, 0]
 `frobeniusNorm`은 전체 성분의 제곱합의 제곱근입니다. `norm`은 첫 행의 유클리드
 길이이며, `norm1`과 `normInf`는 각각 전체 성분 절댓값의 합과 최대 절댓값입니다.
 표준 유도 1·∞·2-노름은 각각 최대 열 절댓값 합, 최대 행 절댓값 합, 최대
-특이값으로 정의됩니다. [행렬 규약 및 수치 한계](docs/design/RECOVERY-03C.md)
+특이값으로 정의됩니다. [행렬 규약 및 수치 한계](https://github.com/armydoyun/vecs-ts/blob/main/docs/design/RECOVERY-03C.md)
 
 ---
 
 ## 📖 API 문서 (API Documentation)
 
-(여기에 TypeDoc 등으로 생성된 상세 API 문서 링크를 추가할 수 있습니다.)
+생성된 API 문서 사이트는 없습니다. 공개 선언은 `dist/*.d.ts`가 기준이며, 사용자용 계약은
+[docs/CONTRACTS.md](docs/CONTRACTS.md)에 요약했습니다.
 
-### 주요 클래스
+### 주요 클래스와 타입
 
-* `Vec2`, `IntVec2`
-* `Vec3`, `IntVec3`
-* `Vec4`, `IntVec4`
-* `Quat`
-* `Mat2`
-* `Mat3`
+* 클래스: `Vec2`, `Vec3`, `Vec4`, `IntVec2`, `IntVec3`, `IntVec4`, `Quat`, `Mat2`, `Mat3`
+* 값: `RotationPriority` (`XYZ`=0 … `ZYX`=5, 숫자와 이름의 양방향 매핑)
+* 타입: `Vec2Array`/`Vec3Array`/`Vec4Array`/`VecArray`, 구조적 입력 `Vec2Like`/`Vec3Like`/`Vec4Like`/`VecLike`, `Mat2Array`/`Mat3Array`
 
 ### 주요 개념
 
@@ -166,6 +168,22 @@ console.log([...transpose]); // [1, 0, 5, 2, 1, 6, 3, 4, 0]
 * **정적 메서드 (`Vec3.add(a, b)`)**: 항상 새로운 인스턴스를 반환합니다. 원본 벡터는 변경되지 않아 예측 가능하고 안전한 코드를 작성할 수 있습니다.
 * **인스턴스 메서드 (`vec.add(otherVec)`)**: 원본 벡터의 값을 직접 수정(mutate)하고 자기 자신을 반환하여 메서드 체이닝을 지원합니다. 성능이 중요한 경우나 명시적으로 값을 변경하고자 할 때 유용합니다.
 * **`.clone`**: 인스턴스 메서드를 사용하면서 원본을 보존하고 싶을 때는 `.clone` 게터(getter)를 사용하여 복사본을 만든 후 연산을 수행하세요. `vec.clone.add(otherVec)`
+* **일반 배열**: `toArray()`는 성분을 담은 새 일반 배열을 반환합니다.
+
+#### 정수 벡터
+
+`IntVec2/3/4`는 `Int32Array`에 저장하며 값을 저장할 때 성분별로 `Math.floor`를 적용한 뒤 Int32로 변환합니다.
+음수 소수는 0이 아니라 아래로 내림되고, 회전과 보간은 실수로 계산한 뒤 저장 시점에 내림하므로 정수 경계에서 실수 클래스와 1만큼 다를 수 있습니다.
+
+#### 혼합 차원 연산
+
+`add`, `sub`, `mul`, `div`, `mod`, `dot`의 구조적 입력(`VecLike`)은 `x`, `y`와 선택적 `z`, `w`를 가집니다.
+인스턴스 연산에서 자기 차원을 넘는 성분은 무시하고, 누락된 성분은 `add`/`sub`/`dot`에서 0, `mul`/`div`/`mod`에서 1로 취급합니다.
+
+#### Swizzle
+
+`v.yx`, `v.zyx`, `v.wxyz` 같은 getter는 독립된 새 벡터를 반환합니다. setter는 입력 성분을 쓰기 전에 모두 읽으므로
+`v.wxyz = v`처럼 자기 자신을 대입해도 호출 시점의 값이 사용되고, 대입 범위 밖의 성분은 유지됩니다.
 
 #### 속성 접근
 
@@ -177,8 +195,23 @@ console.log(vec.x);   // 1
 console.log(vec[0]);  // 1
 ```
 
+### 알려진 한계
+
+* `Quat.conjugate()`는 켤레가 아니라 역원을 저장합니다(켤레는 `Quat.conjugated`). 알려진 결함 VEC-008로 추적 중이며 이번 복구에서 바꾸지 않았습니다.
+* 행렬 `norm`은 첫 행의 길이이고 `norm1`/`normInf`는 모든 성분의 절댓값 합/최댓값으로, 표준 유도 노름과 다릅니다.
+* 극단적인 크기나 NaN/Infinity 입력의 수치 안정성, 행렬 인덱스 검증, 벡터 비교와 `angleTo` 반환 타입은 개편 후보입니다.
+* 특이 행렬의 `inversed`는 `Error`를 던집니다.
+
+### 지원 환경과 검증 환경
+
+CI에서 Node.js 22와 24의 ESM 실행, 실제 `npm pack` tarball 설치, `NodeNext` 및 `Bundler` 모듈 해석의 strict 타입 검사를 확인합니다.
+`Bundler` 검사는 타입 해석만 확인하며 실제 브라우저 번들러(webpack, Vite 등) 실행을 검증하지 않습니다.
+Minecraft Bedrock 스크립트 엔진을 포함한 다른 환경과 성능은 검증하지 않았습니다. 성능 수치는 단일 환경(Node.js v22.23.5, Linux x64)에서 측정한 것이며 다른 환경에 일반화할 수 없습니다
+([RECOVERY-04B](https://github.com/armydoyun/vecs-ts/blob/main/docs/design/RECOVERY-04B.md)).
+
 ---
 
 ## 📜 라이선스 (License)
 
-This project is licensed under the MIT License.
+**소유자의 결정 대기 중입니다.** `package.json`의 `license` 필드는 `ISC`이고, 이전 README는 MIT를 표기했으며,
+저장소에는 `LICENSE` 파일이 없습니다. 소유자가 결정하기 전에는 이 표기들 중 어느 것도 확정된 라이선스로 간주할 수 없습니다.

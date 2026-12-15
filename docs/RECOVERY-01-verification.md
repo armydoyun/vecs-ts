@@ -55,3 +55,5 @@ Node.js 22.24.0과 24.22.3에서 TypeScript 5.8.3으로 생성한 파일은 서�
 | 소스 자체의 NodeNext 검사 | TS2835 1건, 종료 2 | TS2835 1건, 종료 2 |
 
 두 Node.js 버전에서 관측된 assertion의 값과 재현 입력은 [결함 등록부](../scripts/known-defects.mjs)에 테스트별로 기록했다. VEC-001의 getter에서 assertion이 실패하므로 같은 테스트의 setter 단언까지는 실행되지 않았다.
+
+> RECOVERY-05에서 일곱 클래스의 `Symbol.iterator` 반환 타입을 소스에 명시하여 위 선언 차이를 해결했다. 이 문서의 표는 복구 시점의 기록이다. [RECOVERY-05](design/RECOVERY-05.md)

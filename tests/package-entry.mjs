@@ -72,6 +72,16 @@ for (const [value, name] of ['XYZ', 'XZY', 'YXZ', 'YZX', 'ZXY', 'ZYX'].entries()
     assert.equal(RotationPriority[value], name);
 }
 if (first === 'vecs-ts') {
+    // Deep imports by package specifier must keep working and share identity with the entry point.
+    const specifiers = {
+        Vec2: 'vec2.js', Vec3: 'vec3.js', Vec4: 'vec4.js', IntVec2: 'int-vec2.js', IntVec3: 'int-vec3.js',
+        IntVec4: 'int-vec4.js', Quat: 'quat.js', Mat2: 'mat2.js', Mat3: 'mat3.js',
+    };
+    for (const [name, file] of Object.entries(specifiers)) {
+        assert.equal((await import(`vecs-ts/dist/${file}`)).default, firstModule[name], name);
+    }
+    assert.equal((await import('vecs-ts/dist/vec.js')).RotationPriority, firstModule.RotationPriority);
+    assert.equal((await import('vecs-ts/dist/mat.js')).Mat3, firstModule.Mat3);
     assert.equal(firstModule, vec);
     console.log('Node ESM package entry point: constructors, enum identity and module operations verified.');
 }

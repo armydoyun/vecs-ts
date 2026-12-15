@@ -10,7 +10,7 @@ npm run verify
 npm run bench -- --baseline-ref <git 리비전>
 ```
 
-`npm run verify`는 임시 경로에서 빌드한다. `npm test`와 `npm run test:known`은 저장소의 `dist/`를 다시 쓰고 공개 선언의 iterator 타입 추론 차이를 생성하므로 배포 파일을 비교할 때는 임시 복사본에서 실행한다. [RECOVERY-01 설계](design/RECOVERY-01.md) · [복구 기준 검증](RECOVERY-01-verification.md)
+`npm run verify`는 임시 경로에서 빌드하여 추적 `dist/`의 JavaScript와 선언이 일치하는지 확인하고, 실제 `npm pack` tarball을 빈 프로젝트에 설치해 검증한다. RECOVERY-05 이후 `npm test`와 `npm run test:known`의 재빌드는 추적 `dist/`를 바꾸지 않는다. [RECOVERY-01 설계](design/RECOVERY-01.md) · [복구 기준 검증](RECOVERY-01-verification.md)
 
 - PR #2에서 병합된 RECOVERY-02A는 `Vec4.w`, `IntVec4.w`, Swizzle 자기 참조를 수정하고 VEC-001, VEC-002, VEC-009를 기본 회귀 테스트로 승격했다. [RECOVERY-02A 설계](design/RECOVERY-02A.md)
 - README의 MIT 표기와 패키지의 ISC 메타데이터는 소유자가 결정할 때까지 유지한다.
@@ -24,4 +24,16 @@ npm run bench -- --baseline-ref <git 리비전>
 - RECOVERY-03A~03C 병합으로 회전, 벡터·정수 연산, 행렬 규약 검증을 마친다. 켤레·역원, 벡터 비교·각도 반환값, 행렬 인덱스·노름은 공개 API 개편 후보이며 극단적 입력의 수치 안정성도 후속 과제로 남는다. [RECOVERY-03A](design/RECOVERY-03A.md) · [RECOVERY-03B](design/RECOVERY-03B.md) · [RECOVERY-03C](design/RECOVERY-03C.md)
 - RECOVERY-04A는 아홉 클래스의 내부 저장 타입을 실제 TypedArray와 일치시키고 내부 런타임 배럴 참조를 제거한다. `Mat3`의 불필요한 타입 import를 제거해 NodeNext 소스 오류 TS2835를 해결했으며 `verify`에서 정상 성공을 검사한다. 이 오류는 RECOVERY-05에서 중복 처리하지 않는다. [RECOVERY-04A 설계](design/RECOVERY-04A.md)
 - RECOVERY-04B는 `npm run bench`의 재현 가능한 벤치마크(외부 의존성 없음, 기준과 후보를 교대 측정, A/A 대조 포함)로 세 후보를 평가했다. `Mat3.invert`가 수반행렬을 한 번만 계산해 10.8 µs에서 1.18 µs가 됐고, 아홉 클래스의 중복 `.fill(0)` 제거로 64바이트 이하 객체의 생성이 약 27% 줄었다. 정수 벡터의 중복 `Math.floor` 제거는 효과가 측정되지 않아 채택하지 않았다. 공개 API와 저장 타입은 그대로이며 측정은 Node.js v22.23.5 한 환경이다. 원시 표본은 `benchmarks/results/recovery-04b/`에 보존했고 `node benchmarks/report.mjs <파일>`로 통계를 다시 계산한다. 케이스별 판정은 다중 비교 보정을 거치지 않은 선별 표지이며 '차이 미검출'은 동등성의 증명이 아니다(`Mat3.new`의 회귀 가능성 포함). 이 보완으로 RECOVERY-04를 종료한다. [RECOVERY-04B 설계](design/RECOVERY-04B.md)
-- 다음 단계는 RECOVERY-05다. 공개 진입점과 패키징 호환성, 문서와 배포 절차, 라이선스 표기를 다룬다. 후속 성능 후보(회전의 임시 `Quat` 할당, `Mat3`의 72바이트 저장소 비용, `getMinor`의 배열 할당)는 04B 문서에 기록했으며 각각 별도 승인과 비트 단위 비교가 필요하다. [로드맵](ROADMAP.md)
+- RECOVERY-05는 일곱 클래스의 `Symbol.iterator` 반환 타입을 명시해 선언 파일 재빌드를 재현 가능하게 했고, `files` 허용 목록으로 tarball을 86개/333,773 B에서 40개/66,119 B로 줄였다(npm 1.6.0은 36개/55,608 B). `verify`가 실제 tarball을 설치해 Node ESM과 NodeNext·Bundler 타입 해석을 검사한다. 버전(1.6.0)과 라이선스(ISC/MIT 충돌, LICENSE 없음)는 변경하지 않았고 소유자 결정으로 남는다. [RECOVERY-05 설계](design/RECOVERY-05.md)
+
+## RECOVERY 요약
+
+| 단계 | 성과 | 보류 |
+| --- | --- | --- |
+| 00–01 | 1.6.0 복구, 잠금 파일, 검증 명령, Node.js 22/24 CI | 과거 git 이력과 비배포 파일은 복구하지 못함 |
+| 02A–02D | 접근자·Swizzle·4차원 거리·`Vec3.slerp`·`Quat.rotationTo` 수정 | |
+| 03A–03C | 회전, 벡터·정수, 행렬 규약 명세와 독립 참조 검증 | VEC-008, 벡터 비교, `angleTo`, 행렬 노름·인덱스, 수치 안정성 |
+| 04A–04B | 저장 타입 정합, TS2835 해결, 측정 기반 최적화(`Mat3.invert`, `.fill(0)`) | 후속 성능 후보(Quat 임시 할당, Mat3 저장소, `getMinor`) |
+| 05 | 선언 재현성, 배포 파일 구성, 실제 tarball 설치 검증, 출시 전 점검표 | 라이선스·버전 결정, 실제 배포, `exports` 정책 |
+
+RECOVERY-05가 병합되면 기술적인 복구 단계는 완료된다. 이는 출시 승인이 아니다. 라이선스와 버전, 호환성 안내, 배포 권한 확인, 최종 배포 승인은 소유자의 결정이며 [출시 전 점검 절차](design/RECOVERY-05.md#출시-전-점검-절차)를 따른다. 다음 단계는 공개 API 발전과 기능 확장(EXPANSION) 설계이며 아직 시작하지 않았다.

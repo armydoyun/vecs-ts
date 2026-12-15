@@ -14,5 +14,5 @@
 | RECOVERY-03C | 행 우선 저장, 열벡터 합성, 산술·역행렬·노름 계약을 독립 참조로 검증. [설계](design/RECOVERY-03C.md) |
 | RECOVERY-04A | TypedArray 저장 타입 정합화, 런타임 배럴 의존성 정리, NodeNext 소스 TS2835 해결. [설계](design/RECOVERY-04A.md) |
 | RECOVERY-04B | 벤치마크 도구 추가, `Mat3.invert`의 수반행렬 반복 계산과 중복 `.fill(0)` 제거 채택, 정수 벡터 `Math.floor` 제거는 효과 미확인으로 미채택. [설계](design/RECOVERY-04B.md) |
-| RECOVERY-05 | 공개 진입점과 패키징 호환성 점검, 문서와 배포 절차 정리, 라이선스 표기 결정. NodeNext 소스 TS2835는 RECOVERY-04A에서 해결 |
-| EXPANSION | 호환성과 정확성 기준이 정립된 후 Mat4, 좌표 변환 및 기하 모듈을 별도로 설계 |
+| RECOVERY-05 | 선언 파일 재현성(iterator 반환 타입 명시), `files` 허용 목록, 실제 tarball 설치 검증, README·계약 문서, 출시 전 점검표. 라이선스와 버전은 소유자 결정으로 보류하고 실제 배포는 하지 않음. 병합으로 기술적 복구가 완료되며 출시 승인과는 별개. [설계](design/RECOVERY-05.md) |
+| EXPANSION | 호환성과 정확성 기준이 정립된 후 공개 API 발전(켤레·역원, 비교·각도 정책, 행렬 노름·인덱스, `exports` 정책)과 Mat4, 좌표 변환, 기하 모듈을 별도로 설계. 아직 시작하지 않음 |
