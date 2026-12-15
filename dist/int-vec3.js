@@ -812,10 +812,39 @@ export default class IntVec3 {
     }
     /**
      * @param vec 비교할 벡터
-     * @returns 두 벡터가 같은지 비교합니다.
+     * @returns 사용하는 모든 성분이 `===`로 정확히 같은지 비교합니다. `+0`과 `-0`은 같고 `NaN`은 자기 자신과도 다릅니다. 오차를 허용하려면 {@link IntVec3.equalsApprox}를 사용합니다.
      */
     equals(vec) {
-        return this.x === vec.x && this.y === vec.y && this.z === vec.z;
+        return this.x === vec.x &&
+            this.y === vec.y &&
+            this.z === vec.z;
+    }
+    /**
+     * @param vec 비교할 벡터
+     * @param epsilon 성분별 허용 절대 오차입니다. 유한하고 음수가 아닌 숫자여야 합니다.
+     * @returns 사용하는 모든 성분에서 `a === b || Math.abs(a - b) <= epsilon`이면 `true`입니다. 최대 성분 오차 기준이며 유클리드 거리 기준이 아닙니다.
+     * @throws {RangeError} `epsilon`이 음수이거나 `NaN`, `±Infinity`, 숫자가 아닌 경우
+     */
+    equalsApprox(vec, epsilon = 1e-6) {
+        if (!Number.isFinite(epsilon) || epsilon < 0) {
+            throw new RangeError('epsilon must be a finite non-negative number');
+        }
+        const ax = this.x;
+        const bx = vec.x;
+        if (ax !== bx && !(Math.abs(ax - bx) <= epsilon)) {
+            return false;
+        }
+        const ay = this.y;
+        const by = vec.y;
+        if (ay !== by && !(Math.abs(ay - by) <= epsilon)) {
+            return false;
+        }
+        const az = this.z;
+        const bz = vec.z;
+        if (az !== bz && !(Math.abs(az - bz) <= epsilon)) {
+            return false;
+        }
+        return true;
     }
     /**
      * @returns 벡터를 문자열 형태로 반환합니다.

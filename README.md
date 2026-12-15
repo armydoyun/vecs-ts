@@ -198,8 +198,9 @@ console.log(vec[0]);  // 1
 ### 알려진 한계
 
 * 행렬 `norm`은 첫 행의 길이이고 `norm1`/`normInf`는 모든 성분의 절댓값 합/최댓값으로, 표준 유도 노름과 다릅니다.
-* 극단적인 크기나 NaN/Infinity 입력의 수치 안정성(`angleTo`는 예외: 아래 참고), 행렬 인덱스 검증, 벡터 비교는 개편 후보입니다.
+* 극단적인 크기나 NaN/Infinity 입력의 수치 안정성(`angleTo`는 예외: 아래 참고), 행렬 인덱스 검증은 개편 후보입니다.
 * `Vec2/3/4.angleTo(vec)`는 부호 없는 각도를 라디안 `number`로 반환합니다(`[0, π]`, 영벡터는 `0`, 사용 성분의 NaN/Infinity는 `NaN`). 이전 `Vec3/4.angleTo`의 반복 벡터 반환에서 바뀐 호환성 파괴 변경이며 [마이그레이션 안내](https://github.com/armydoyun/vecs-ts/blob/main/docs/MIGRATION.md)에 있습니다.
+* 벡터 비교: `equals(vec)`는 사용하는 모든 성분을 `===`로 비교하는 정확 비교이고(`NaN`은 자기 자신과도 다르며 `+0`과 `-0`은 같음), 오차를 허용하려면 `equalsApprox(vec, epsilon = 1e-6)`를 씁니다. 성분별 절대 오차 `a === b || |a - b| <= epsilon`(경계 포함)이며 `epsilon`이 음수이거나 `NaN`/`±Infinity`이면 `RangeError`입니다. 여섯 벡터 클래스에 같은 규칙이 적용됩니다. 이전 `Vec2/Vec3.equals(vec, epsilon)`에서 바뀐 호환성 파괴 변경이며 [마이그레이션 안내](https://github.com/armydoyun/vecs-ts/blob/main/docs/MIGRATION.md)에 있습니다.
 * 특이 행렬의 `inversed`는 `Error`를 던집니다.
 
 ### 지원 환경과 검증 환경

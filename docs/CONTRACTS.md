@@ -42,6 +42,14 @@
 - 유한 입력에서 한쪽이 영벡터면 `+0`, 사용 성분에 `NaN`/`±Infinity`가 있으면 `NaN`이다. 각 벡터를 최대 성분으로 나눈 뒤 `atan2(|a ∧ b|, a · b)`로 계산하므로 `1e±200`, `MAX_VALUE`, `MIN_VALUE` 크기와 거의 평행한 입력도 방향으로만 결정된다. 절대 오차는 약 1e-16~4.4e-16(π 근처 1 ulp)이며 참 각도가 약 1e-16 미만이면 상대 오차는 보장하지 않는다. 근거는 [EXPANSION-01B 설계](https://github.com/armydoyun/vecs-ts/blob/main/docs/design/EXPANSION-01B.md).
 - **호환성 파괴:** 1.6.0까지 `Vec3/4.angleTo`는 같은 각도를 반복한 벡터를 반환했다. [마이그레이션 안내](https://github.com/armydoyun/vecs-ts/blob/main/docs/MIGRATION.md).
 
+## 벡터 비교
+
+- `Vec2/3/4`와 `IntVec2/3/4`의 `equals(vec)`는 사용하는 모든 성분을 JavaScript `===`로 비교한다. `+0`과 `-0`은 같고, `NaN`은 자기 자신과 비교해도 다르며(객체 동일성으로 생략하지 않는다), 같은 부호의 `Infinity`는 같고, 유한 값과 `Infinity`는 다르다. 사용하지 않는 상위 성분은 무시한다. 정수 벡터는 저장된 Int32 성분과 operand의 실제 숫자 성분을 비교하며 operand를 내림하거나 변환하지 않는다.
+- `equalsApprox(vec, epsilon = 1e-6)`는 사용하는 각 성분이 `a === b || Math.abs(a - b) <= epsilon`일 때만 `true`다. 최대 성분 오차 기준이며 유클리드 거리 기준이 아니고 상대 오차나 크기 보정은 없다. 경계는 포함하고 `epsilon = 0`은 `equals`와 같다. `epsilon`은 유한하고 음수가 아닌 `number`여야 하며(`-0`은 0) 그 밖에는 결과가 자명해도 `RangeError`를 던진다. `NaN` 성분은 항상 다르다.
+- 뺄셈의 반올림 때문에 정확한 차가 `epsilon`을 아주 조금 넘어도 `true`일 수 있고(예: 차 `1 + 2^-60`, `epsilon = 1`), 두 유한 값의 차가 overflow하면 `Infinity`로 보아 같지 않다. 근사 비교는 일반적으로 추이성을 만족하지 않는다.
+- **호환성 파괴:** 1.6.0까지 `Vec2/Vec3.equals(vec, epsilon = 1e-6)`는 엄격한 `<` 근사 비교였다. 이제 정확 비교이며 두 번째 인수는 TypeScript에서 오류이고 JavaScript에서는 조용히 무시된다. [마이그레이션 안내](https://github.com/armydoyun/vecs-ts/blob/main/docs/MIGRATION.md)
+- `Quat`, `Mat2`, `Mat3`에는 비교 API를 추가하지 않았다. 근거는 [EXPANSION-01C 설계](https://github.com/armydoyun/vecs-ts/blob/main/docs/design/EXPANSION-01C.md).
+
 ## 행렬
 
 - `Mat2`/`Mat3`는 생성자와 이터레이터가 **행 우선**이다. 벡터는 열벡터로 보고 `Mv`를 적용한다. `Mat3.mul(A, B)`는 `A(Bv)`, 즉 `B`를 먼저 적용한다.
@@ -51,5 +59,5 @@
 
 - 특이 행렬의 `inversed`는 `Error`를 던진다.
 - 극단적인 크기·반평행 입력, NaN/Infinity에 대한 수치 안정성 정책은 정하지 않았다(쿼터니언 역원의 극단적 유한 크기는 예외로 계약에 포함).
-- 벡터 비교 정책, 행렬 인덱스 검증, 정수 벡터 정규화 의미는 개편 후보다.
+- 행렬 인덱스 검증, 정수 벡터 정규화 의미는 개편 후보다.
 - 성능과 동작은 Node.js 22/24 환경의 테스트로만 확인했다. 다른 JavaScript 엔진(Bedrock 포함)과 브라우저 번들러는 검증하지 않았다.

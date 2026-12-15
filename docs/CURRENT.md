@@ -33,6 +33,8 @@ npm run bench -- --baseline-ref <git 리비전>
 
 - EXPANSION-01B는 `Vec2/3/4.angleTo`를 부호 없는 스칼라 라디안으로 통일한다(ISS-01 해결, 소유자 승인 호환성 파괴, 패키지 버전은 1.6.0 그대로). 계산은 최대 성분 스케일링 후 `atan2(|a ∧ b|, a · b)`이며 거의 평행한 입력과 `1e±200` 크기에서 올바르다. 새 테스트 [vector-angle](../tests/vector-angle.test.mjs)로 정상 회귀 446건, 검증기 36건, 등록부는 비어 있다. [EXPANSION-01B 설계](design/EXPANSION-01B.md), [마이그레이션](MIGRATION.md)
 
+- EXPANSION-01C는 여섯 벡터 클래스의 `equals(vec)`를 `===` 정확 비교로 통일하고 `equalsApprox(vec, epsilon = 1e-6)`(성분별 절대 오차, 포함 경계, 잘못된 epsilon은 `RangeError`)를 추가한다(ISS-02 해결, 소유자 승인 호환성 파괴, 패키지 버전은 1.6.0 그대로). `Vec2/Vec3.equals`의 epsilon 매개변수는 제거했다. 새 테스트 [vector-equality](../tests/vector-equality.test.mjs)를 더해 정상 회귀 547건(기존 446건 보존, 비교 정책 테스트 1건은 새 계약으로 갱신), 검증기 36건, 등록부는 비어 있다. [EXPANSION-01C 설계](design/EXPANSION-01C.md), [마이그레이션](MIGRATION.md)
+
 ## RECOVERY 요약
 
 | 단계 | 성과 | 보류 |
