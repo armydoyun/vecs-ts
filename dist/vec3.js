@@ -953,8 +953,9 @@ export default class Vec3 {
      * @returns 원본 벡터를 벡터에 투영한 후 반환합니다.
      */
     project(vec) {
-        const dot = this.dot(vec);
-        const lengthSquared = vec.x * vec.x + vec.y * vec.y + vec.z * vec.z;
+        const { x, y, z } = vec;
+        const dot = this.values[0] * x + this.values[1] * y + this.values[2] * (z ?? 0);
+        const lengthSquared = x * x + y * y + z * z;
         if (lengthSquared === 0) {
             this.values[0] = 0;
             this.values[1] = 0;
@@ -962,9 +963,9 @@ export default class Vec3 {
             return this;
         }
         const scale = dot / lengthSquared;
-        this.values[0] = vec.x * scale;
-        this.values[1] = vec.y * scale;
-        this.values[2] = vec.z * scale;
+        this.values[0] = x * scale;
+        this.values[1] = y * scale;
+        this.values[2] = z * scale;
         return this;
     }
     /**
@@ -1024,10 +1025,11 @@ export default class Vec3 {
      * @returns 원본 벡터를 주어진 법선 벡터에 대해 반사한 후 반환합니다.
      */
     reflect(normal) {
-        const dot = this.dot(normal);
-        this.values[0] -= 2 * dot * normal.x;
-        this.values[1] -= 2 * dot * normal.y;
-        this.values[2] -= 2 * dot * normal.z;
+        const { x, y, z } = normal;
+        const dot = this.values[0] * x + this.values[1] * y + this.values[2] * (z ?? 0);
+        this.values[0] -= 2 * dot * x;
+        this.values[1] -= 2 * dot * y;
+        this.values[2] -= 2 * dot * z;
         return this;
     }
     /**
