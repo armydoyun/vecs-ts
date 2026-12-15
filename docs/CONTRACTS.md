@@ -1,0 +1,47 @@
+# vecs-ts 소비자 계약 요약
+
+이 문서는 1.6.0 복구 기준에서 코드와 테스트로 확인한 사용자용 계약만 요약한다. 상세한 근거와 재현은 저장소의 설계 문서에 있다: <https://github.com/armydoyun/vecs-ts/tree/main/docs/design>
+
+## 모듈과 공개 경로
+
+- ESM 전용 패키지다(`"type": "module"`). CommonJS 빌드와 `exports` 필드는 없다.
+- `main`은 `dist/vec.js`, `types`는 `dist/vec.d.ts`다. `import { Vec3 } from 'vecs-ts'`가 기본 경로다.
+- 기존 deep import(`vecs-ts/dist/vec3.js`, `vecs-ts/dist/mat.js` 등)는 `exports`로 막지 않았고 그대로 동작한다.
+- 공개 클래스 아홉 개: `Vec2`, `Vec3`, `Vec4`, `IntVec2`, `IntVec3`, `IntVec4`, `Quat`, `Mat2`, `Mat3`. 값 `RotationPriority`(`XYZ=0, XZY=1, YXZ=2, YZX=3, ZXY=4, ZYX=5`, 숫자와 이름의 양방향 매핑)도 `dist/vec.js`에서 내보낸다.
+- 공개 타입: `Vec2Array`, `Vec3Array`, `Vec4Array`, `VecArray`, `Vec2Like`, `Vec3Like`, `Vec4Like`, `VecLike`(구조적 입력), `Mat2Array`, `Mat3Array`(`dist/mat.js`).
+- `RotationPriority`의 구현은 `dist/rotation-priority.js`로 옮겨졌고 `dist/vec.js`가 다시 내보낸다. 두 경로는 같은 객체를 가리킨다. 1.6.0 tarball에는 이 파일이 없었으므로 추가된 deep import 경로다.
+
+## 가변·불변 연산과 반환값
+
+- 정적 메서드(`Vec3.add(a, b)`)는 새 인스턴스를 반환하고 입력을 바꾸지 않는다.
+- 인스턴스 메서드(`v.add(o)`)는 `this`를 바꾸고 `this`를 반환한다. 원본을 보존하려면 `v.clone.add(o)`를 쓴다.
+- `toArray()`는 일반 배열을 새로 반환한다. 이터레이터는 성분을 순서대로 내놓는다.
+- Swizzle(`yx`, `zyx`, `wxyz` 등)의 getter는 독립된 새 벡터를 반환한다. setter는 입력 성분을 쓰기 전에 모두 읽으므로 `v.wxyz = v` 같은 자기 참조도 호출 시점의 값을 쓴다. 대입 범위 밖의 성분은 유지된다.
+
+## 혼합 차원 입력
+
+구조적 `VecLike` 입력은 필수 `x`, `y`와 선택적 `z`, `w`를 받는다. 인스턴스 산술에서 receiver 차원을 넘는 성분은 무시하고 누락된 성분은 `add`·`sub`·`dot`에서 0, `mul`·`div`·`mod`에서 1로 취급한다. 정적 3D/4D 산술은 해당 차원의 필수 성분을 직접 읽는다.
+
+## 정수 벡터
+
+`IntVec2/3/4`는 `Int32Array`에 저장한다. 값을 저장할 때 성분별로 `Math.floor`를 적용하고 Int32로 변환하므로, 음수 소수는 0 방향이 아니라 아래로 내림된다. Int32 범위를 벗어난 값은 Int32 변환 규칙(2³² 모듈로)을 따른다. 회전·보간은 실수로 계산한 뒤 저장 시점에 내림하므로 정수 경계에서는 실수 클래스와 1만큼 다를 수 있다.
+
+## 회전 규약
+
+- 오른손 능동 회전, 라디안, 열벡터. +Z축으로 `π/2` 회전하면 +X는 +Y로 간다.
+- `RotationPriority.XYZ`는 고정 좌표축을 기준으로 X, Y, Z 순서로 적용한다(행렬 `Rz·Ry·Rx`, 쿼터니언 `qz·qy·qx`).
+- `Quat.rotateVec3`는 단위 쿼터니언을, 축·각도 API는 단위 축을 전제로 한다. 비단위 입력의 결과는 계약 밖이다.
+- `Quat.conjugated`는 켤레를 새 객체로 반환한다. 기존 `Quat.conjugate()`는 켤레가 아니라 **역원**을 `this`에 저장한다(단위 쿼터니언에서만 둘이 같다). 이 불일치는 알려진 결함 VEC-008로 남아 있다.
+- Minecraft Bedrock의 좌표·카메라·Euler 규약과의 변환은 검증하지 않았다.
+
+## 행렬
+
+- `Mat2`/`Mat3`는 생성자와 이터레이터가 **행 우선**이다. 벡터는 열벡터로 보고 `Mv`를 적용한다. `Mat3.mul(A, B)`는 `A(Bv)`, 즉 `B`를 먼저 적용한다.
+- `frobeniusNorm`은 모든 성분의 제곱합의 제곱근이다. `norm`은 **첫 행**의 유클리드 길이, `norm1`은 모든 성분의 절댓값 합, `normInf`는 최대 절댓값으로 표준 유도 노름과 다르다. 이 의미는 호환성을 위해 유지했으며 개편 후보다.
+
+## 알려진 한계
+
+- 특이 행렬의 `inversed`는 `Error`를 던진다.
+- 극단적인 크기·반평행 입력, NaN/Infinity에 대한 수치 안정성 정책은 정하지 않았다.
+- 벡터 비교 정책, `Vec3/4.angleTo`의 반환 타입, 행렬 인덱스 검증, 정수 벡터 정규화 의미는 개편 후보다.
+- 성능과 동작은 Node.js 22/24 환경의 테스트로만 확인했다. 다른 JavaScript 엔진(Bedrock 포함)과 브라우저 번들러는 검증하지 않았다.
