@@ -18,9 +18,13 @@ export default class Mat2 {
     get diagonal(): number[];
     get antiDiagonal(): number[];
     get trace(): number;
+    /** Square root of the sum of squared entries, computed with `Math.hypot` to avoid needless overflow/underflow. */
     get frobeniusNorm(): number;
+    /** Alias of `frobeniusNorm`. This is not the induced 2-norm. */
     get norm(): number;
+    /** Maximum absolute column sum. */
     get norm1(): number;
+    /** Maximum absolute row sum. */
     get normInf(): number;
     get clone(): Mat2;
     get determinant(): number;

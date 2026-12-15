@@ -143,10 +143,12 @@ console.log([...transpose]); // [1, 0, 5, 2, 1, 6, 3, 4, 0]
 적용하는 합성 `A(Bv)`에 해당합니다. `scalar(s)`는 배율 `s`를 대각선에 둔
 `sI`입니다.
 
-`frobeniusNorm`은 전체 성분의 제곱합의 제곱근입니다. `norm`은 첫 행의 유클리드
-길이이며, `norm1`과 `normInf`는 각각 전체 성분 절댓값의 합과 최대 절댓값입니다.
-표준 유도 1·∞·2-노름은 각각 최대 열 절댓값 합, 최대 행 절댓값 합, 최대
-특이값으로 정의됩니다. [행렬 규약 및 수치 한계](https://github.com/armydoyun/vecs-ts/blob/main/docs/design/RECOVERY-03C.md)
+`frobeniusNorm`은 전체 성분의 제곱합의 제곱근이고 `norm`은 그 별칭입니다(유도
+2-노름이 아닙니다). `norm1`은 최대 열 절댓값 합, `normInf`는 최대 행 절댓값 합입니다.
+`get`, `set`, `getRow`, `getColumn`(`Mat3`는 `getMinor`, `getCofactor`도)은 `0` 이상
+차원 미만의 정수가 아닌 인덱스에 `RangeError`를 던집니다. 이전 동작에서 바뀐 변경은
+[마이그레이션 안내](https://github.com/armydoyun/vecs-ts/blob/main/docs/MIGRATION.md)에 있습니다.
+[행렬 규약 및 수치 한계](https://github.com/armydoyun/vecs-ts/blob/main/docs/design/RECOVERY-03C.md)
 
 ---
 
@@ -197,8 +199,8 @@ console.log(vec[0]);  // 1
 
 ### 알려진 한계
 
-* 행렬 `norm`은 첫 행의 길이이고 `norm1`/`normInf`는 모든 성분의 절댓값 합/최댓값으로, 표준 유도 노름과 다릅니다.
-* 극단적인 크기나 NaN/Infinity 입력의 수치 안정성(`angleTo`는 예외: 아래 참고), 행렬 인덱스 검증은 개편 후보입니다.
+* 행렬 `norm`은 Frobenius 노름의 별칭이며 유도 2-노름(최대 특이값)이 아닙니다. 행렬 노름의 비유한 입력은 JavaScript 산술을 따릅니다(`Math.hypot`은 `Infinity`가 `NaN`보다 우선, `Math.max`는 `NaN` 전파).
+* 극단적인 크기나 NaN/Infinity 입력의 수치 안정성(`angleTo`와 행렬 `frobeniusNorm`은 예외)은 개편 후보입니다.
 * `Vec2/3/4.angleTo(vec)`는 부호 없는 각도를 라디안 `number`로 반환합니다(`[0, π]`, 영벡터는 `0`, 사용 성분의 NaN/Infinity는 `NaN`). 이전 `Vec3/4.angleTo`의 반복 벡터 반환에서 바뀐 호환성 파괴 변경이며 [마이그레이션 안내](https://github.com/armydoyun/vecs-ts/blob/main/docs/MIGRATION.md)에 있습니다.
 * 벡터 비교: `equals(vec)`는 사용하는 모든 성분을 `===`로 비교하는 정확 비교이고(`NaN`은 자기 자신과도 다르며 `+0`과 `-0`은 같음), 오차를 허용하려면 `equalsApprox(vec, epsilon = 1e-6)`를 씁니다. 성분별 절대 오차 `a === b || |a - b| <= epsilon`(경계 포함)이며 `epsilon`이 음수이거나 `NaN`/`±Infinity`이면 `RangeError`입니다. 여섯 벡터 클래스에 같은 규칙이 적용됩니다. 이전 `Vec2/Vec3.equals(vec, epsilon)`에서 바뀐 호환성 파괴 변경이며 [마이그레이션 안내](https://github.com/armydoyun/vecs-ts/blob/main/docs/MIGRATION.md)에 있습니다.
 * 특이 행렬의 `inversed`는 `Error`를 던집니다.

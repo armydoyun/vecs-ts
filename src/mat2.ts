@@ -1,3 +1,12 @@
+const DIMENSION = 2;
+
+function checkIndex(value: number, kind: "row" | "column"): void {
+    if (!Number.isInteger(value) || value < 0 || value >= DIMENSION) {
+        const received = typeof value === "number" ? String(value) : typeof value;
+        throw new RangeError(`Mat2 ${kind} index must be an integer in [0, ${DIMENSION}), received ${received}.`);
+    }
+}
+
 export default class Mat2 {
     private readonly values = new Float64Array(4);
 
@@ -77,18 +86,24 @@ export default class Mat2 {
     }
 
     public getRow(row: number): number[] {
+        checkIndex(row, "row");
         return [this.values[row * 2], this.values[row * 2 + 1]];
     }
 
     public getColumn(col: number): number[] {
+        checkIndex(col, "column");
         return [this.values[col], this.values[col + 2]];
     }
 
     public get(i: number, j: number): number {
+        checkIndex(i, "row");
+        checkIndex(j, "column");
         return this.values[i * 2 + j];
     }
 
     public set(i: number, j: number, value: number): void {
+        checkIndex(i, "row");
+        checkIndex(j, "column");
         this.values[i * 2 + j] = value;
     }
 
@@ -104,22 +119,29 @@ export default class Mat2 {
         return this.values[0] + this.values[3];
     }
 
+    /** Square root of the sum of squared entries, computed with `Math.hypot` to avoid needless overflow/underflow. */
     public get frobeniusNorm(): number {
-        return Math.sqrt(this.values[0] ** 2 + this.values[1] ** 2 + this.values[2] ** 2 + this.values[3] ** 2);
+        return Math.hypot(this.values[0], this.values[1], this.values[2], this.values[3]);
     }
 
+    /** Alias of `frobeniusNorm`. This is not the induced 2-norm. */
     public get norm(): number {
-        return Math.sqrt(this.values[0] ** 2 + this.values[1] ** 2);
+        return this.frobeniusNorm;
     }
 
+    /** Maximum absolute column sum. */
     public get norm1(): number {
-        return Math.abs(this.values[0]) + Math.abs(this.values[1]) + Math.abs(this.values[2]) + Math.abs(this.values[3]);
+        return Math.max(
+            Math.abs(this.values[0]) + Math.abs(this.values[2]),
+            Math.abs(this.values[1]) + Math.abs(this.values[3])
+        );
     }
 
+    /** Maximum absolute row sum. */
     public get normInf(): number {
         return Math.max(
-            Math.abs(this.values[0]), Math.abs(this.values[1]),
-            Math.abs(this.values[2]), Math.abs(this.values[3])
+            Math.abs(this.values[0]) + Math.abs(this.values[1]),
+            Math.abs(this.values[2]) + Math.abs(this.values[3])
         );
     }
 

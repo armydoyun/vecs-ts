@@ -2,6 +2,42 @@
 
 vecs-ts 2.0 방향의 호환성 파괴 변경과 이전 방법을 기록한다. 패키지 버전은 아직 1.6.0이며 이 변경은 배포되지 않았다. 버전 확정과 배포는 소유자 결정이다.
 
+## `Mat2`/`Mat3`의 노름 의미가 바뀌고 잘못된 인덱스는 `RangeError`다 (EXPANSION-01D, ISS-03, ISS-04)
+
+### 노름
+
+| getter | 1.6.0 | 변경 후 |
+| --- | --- | --- |
+| `frobeniusNorm` | 모든 성분의 제곱합의 제곱근 | 같은 의미(`Math.hypot`으로 계산해 극단적 유한 크기의 불필요한 overflow/underflow 제거) |
+| `norm` | 첫 행의 유클리드 길이 | `frobeniusNorm`의 별칭(유도 2-노름이 아님) |
+| `norm1` | 모든 성분의 절댓값 합 | 최대 열 절댓값 합 |
+| `normInf` | 모든 성분 중 최대 절댓값 | 최대 행 절댓값 합 |
+
+getter 이름과 반환 타입(`number`)은 같으므로 TypeScript 컴파일 오류가 나지 않는다. **조용히 값이 바뀌므로** `.norm`, `.norm1`, `.normInf`의 사용처를 모두 검색해 의도를 확인한다.
+
+기존 의미가 필요하면 다음과 같이 옮길 수 있다.
+
+```ts
+// 기존 norm: 첫 행의 길이
+Math.hypot(...matrix.getRow(0));
+// 기존 norm1: 모든 성분의 절댓값 합
+[...matrix].reduce((sum, value) => sum + Math.abs(value), 0);
+// 기존 normInf: 최대 성분 절댓값
+Math.max(...[...matrix].map(Math.abs));
+```
+
+- 비유한 입력: `frobeniusNorm`/`norm`은 `Math.hypot` 의미라 `Infinity`가 `NaN`보다 우선한다. `norm1`/`normInf`는 `Math.max` 의미라 `NaN`이 전파된다. 새 예외는 없다.
+- 유도 2-노름(최대 특이값)은 제공하지 않는다.
+
+### 인덱스
+
+`Mat2`/`Mat3`의 `get(i, j)`, `set(i, j, value)`, `getRow(row)`, `getColumn(col)`과 `Mat3.getMinor(i, j)`, `Mat3.getCofactor(i, j)`는 각 인덱스가 `0` 이상 차원 미만의 정수(`Number.isInteger`)가 아니면 `RangeError`를 던진다. 이전에는 선형 인덱스로 변환되어 다른 행의 성분을 읽거나 쓰고(`get(0, 2)`는 다음 행의 첫 성분), `undefined`를 반환하거나, 쓰기를 조용히 무시하거나, 임의의 부분행렬 결과를 반환했다.
+
+- 음수, 소수, `NaN`, `±Infinity`, 문자열을 포함한 숫자가 아닌 값, 누락된 인수가 모두 `RangeError`다. 숫자 문자열은 변환하지 않는다. `-0`은 유효하다.
+- `set`은 검증이 끝난 뒤에만 쓰므로 실패한 호출은 행렬을 바꾸지 않는다. 반환 타입은 그대로 `void`다.
+- 범위 밖 인덱스에 의존하던 코드(예: 선형 인덱스로 `get(0, n + k)`)는 `row * n + col`을 직접 계산해 이터레이터(`[...matrix][k]`)로 옮긴다.
+- 유효한 인덱스의 동작과 `getRow`/`getColumn`의 독립 배열 반환은 그대로다.
+
 ## `equals()`는 정확 비교이고 근사 비교는 `equalsApprox()`다 (EXPANSION-01C, ISS-02)
 
 | | 1.6.0 | 변경 후 |
