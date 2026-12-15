@@ -19,4 +19,5 @@ npm run verify
 - RECOVERY-02D는 `Quat.rotationTo`에서 입력 크기와 무관한 단위 최단 회전을 계산하고, 정확한 반평행에 RECOVERY-02C의 좌표축 선택 규칙을 적용한다. VEC-006과 VEC-007은 정상 회귀 테스트로 승격했다. [RECOVERY-02D 설계](design/RECOVERY-02D.md)
 - RECOVERY-03A는 3D 회전과 단위 쿼터니언의 계약을 명세하고 `Vec3.rotateY`와 `IntVec3.rotateY`를 오른손 규약에 맞춘다. VEC-005는 정상 회귀 테스트로 승격했다. [RECOVERY-03A 설계](design/RECOVERY-03A.md)
 - 등록부는 켤레와 역원의 차이를 다루는 VEC-008을 추적한다. `npm run test:known`은 이 assertion 실패 한 건으로 종료 코드 1을 반환한다. [결함 등록부](../scripts/known-defects.mjs)
-- RECOVERY-03은 03A 회전 규약 및 쿼터니언 계약, 03B 벡터 API 및 정수 연산 계약, 03C 행렬 규약 및 정확성 검증으로 진행한다. [로드맵](ROADMAP.md)
+- RECOVERY-03B는 벡터 API와 정수 연산 계약을 명세한다. `Vec2.angleTo`의 acos 정의역, `IntVec3.slerp`의 중간 양자화, 실수 벡터의 사영·반사 피연산자 읽기 순서를 수정한다. [RECOVERY-03B 설계](design/RECOVERY-03B.md)
+- 다음 작업은 RECOVERY-03C 행렬 규약 및 정확성 검증이다. 저장 순서, 벡터 적용과 합성을 독립 기준과 비교한다. [로드맵](ROADMAP.md)
