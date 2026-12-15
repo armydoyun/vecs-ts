@@ -1,5 +1,7 @@
 const DIMENSION = 4;
 const SINGULAR_MESSAGE = "This matrix is singular and cannot be inversed.";
+/** Largest accepted |A·X − I| and |X·A − I| entry of a computed inverse X. A result-quality bound, not a singularity test. */
+const RESIDUAL_LIMIT = 1e-6;
 
 function checkIndex(value: number, kind: "row" | "column"): void {
     if (!Number.isInteger(value) || value < 0 || value >= DIMENSION) {
@@ -51,8 +53,29 @@ function isFinite16(values: Float64Array): boolean {
 }
 
 /**
- * out = source⁻¹ by Gauss–Jordan elimination of [A | I] with partial pivoting. `out` may be `source`; it is written
- * only after the whole computation succeeded, so a failure leaves both buffers unchanged.
+ * Largest entry of |A·X − I| and |X·A − I| for the candidate inverse X stored in columns 4..7 of the 4×8 work buffer.
+ * Computed directly from the buffers without allocating. NaN propagates through Math.max.
+ */
+function inverseResidual(source: Float64Array, work: Float64Array): number {
+    let residual = 0;
+    for (let i = 0; i < 4; i++) {
+        for (let j = 0; j < 4; j++) {
+            let left = 0, right = 0;
+            for (let k = 0; k < 4; k++) {
+                left += source[i * 4 + k] * work[k * 8 + 4 + j];
+                right += work[i * 8 + 4 + k] * source[k * 4 + j];
+            }
+            const expected = i === j ? 1 : 0;
+            residual = Math.max(residual, Math.abs(left - expected), Math.abs(right - expected));
+        }
+    }
+    return residual;
+}
+
+/**
+ * out = source⁻¹ by Gauss–Jordan elimination of [A | I] with partial pivoting, followed by a two-sided residual check
+ * of the candidate. `out` may be `source`; it is written only after the whole computation and the check succeeded, so a
+ * failure leaves both buffers unchanged.
  */
 function invertInto(source: Float64Array, out: Float64Array): void {
     if (!isFinite16(source)) {
@@ -97,6 +120,11 @@ function invertInto(source: Float64Array, out: Float64Array): void {
                 throw new RangeError("Mat4 inverse is not representable with finite components.");
             }
         }
+    }
+    // Reject a candidate that is not a usable inverse (singular or too ill-conditioned input). `!(x <= limit)` also
+    // rejects NaN. This is a result-quality bound; it does not prove that an accepted matrix is nonsingular.
+    if (!(inverseResidual(source, w) <= RESIDUAL_LIMIT)) {
+        throw new RangeError("Mat4 inverse is not usable: the residual of A·X or X·A exceeds the limit, so the matrix is singular or too ill-conditioned.");
     }
     for (let i = 0; i < 4; i++) {
         for (let j = 0; j < 4; j++) {
@@ -332,8 +360,9 @@ export default class Mat4 {
     /**
      * Inverts this matrix in place with partial-pivot Gauss–Jordan elimination.
      * @throws Error when a pivot is exactly zero (no epsilon is applied).
-     * @throws RangeError for a non-finite component or when the inverse is not representable with finite components.
-     * A failed call leaves this matrix unchanged.
+     * @throws RangeError for a non-finite component, when the inverse is not representable with finite components, or
+     * when the candidate inverse X fails the residual check max(|A·X − I|, |X·A − I|) ≤ 1e-6 (a singular or very
+     * ill-conditioned matrix). A failed call leaves this matrix unchanged.
      */
     public invert(): Mat4 {
         invertInto(this.values, this.values);

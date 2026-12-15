@@ -43,8 +43,9 @@ export default class Mat4 {
     /**
      * Inverts this matrix in place with partial-pivot Gauss–Jordan elimination.
      * @throws Error when a pivot is exactly zero (no epsilon is applied).
-     * @throws RangeError for a non-finite component or when the inverse is not representable with finite components.
-     * A failed call leaves this matrix unchanged.
+     * @throws RangeError for a non-finite component, when the inverse is not representable with finite components, or
+     * when the candidate inverse X fails the residual check max(|A·X − I|, |X·A − I|) ≤ 1e-6 (a singular or very
+     * ill-conditioned matrix). A failed call leaves this matrix unchanged.
      */
     invert(): Mat4;
     transpose(): Mat4;
