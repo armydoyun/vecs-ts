@@ -1,3 +1,4 @@
+import Vec2 from "./vec2.js";
 const DIMENSION = 2;
 function checkIndex(value, kind) {
     if (!Number.isInteger(value) || value < 0 || value >= DIMENSION) {
@@ -33,6 +34,14 @@ export default class Mat2 {
     }
     static mul(a, b) {
         return new Mat2(a.values[0] * b.values[0] + a.values[1] * b.values[2], a.values[0] * b.values[1] + a.values[1] * b.values[3], a.values[2] * b.values[0] + a.values[3] * b.values[2], a.values[2] * b.values[1] + a.values[3] * b.values[3]);
+    }
+    /**
+     * Returns the matrix-vector product `M·v` as a new `Vec2`, treating `vector` as a column vector.
+     * Each result component is the dot product of a matrix row with `vector`.
+     * Neither `matrix` nor `vector` is modified.
+     */
+    static multiplyVector(matrix, vector) {
+        return matrix.multiplyVector(vector);
     }
     *getRows() {
         yield [this.values[0], this.values[1]];
@@ -180,6 +189,14 @@ export default class Mat2 {
             this.values[2] * matrix.values[0] + this.values[3] * matrix.values[2], this.values[2] * matrix.values[1] + this.values[3] * matrix.values[3]
         ];
         return this;
+    }
+    /**
+     * Returns `this·v` as a new `Vec2`, treating `vector` as a column vector.
+     * Unlike `mul`, this is a read operation: the receiver matrix and `vector` are not modified.
+     */
+    multiplyVector(vector) {
+        const x = vector.x, y = vector.y;
+        return new Vec2(this.values[0] * x + this.values[1] * y, this.values[2] * x + this.values[3] * y);
     }
     toString() {
         const columnWidth1 = Math.max(this.values[0].toString().length, this.values[2].toString().length);

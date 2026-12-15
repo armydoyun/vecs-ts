@@ -1,3 +1,6 @@
+import Vec3 from "./vec3.js";
+import type { Vec3Like } from "./vec.js";
+
 const DIMENSION = 3;
 
 function checkIndex(value: number, kind: "row" | "column"): void {
@@ -87,6 +90,15 @@ export default class Mat3 {
             a.values[6] * b.values[1] + a.values[7] * b.values[4] + a.values[8] * b.values[7],
             a.values[6] * b.values[2] + a.values[7] * b.values[5] + a.values[8] * b.values[8],
         );
+    }
+
+    /**
+     * Returns the matrix-vector product `M·v` as a new `Vec3`, treating `vector` as a column vector.
+     * Each result component is the dot product of a matrix row with `vector`.
+     * Neither `matrix` nor `vector` is modified.
+     */
+    public static multiplyVector(matrix: Mat3, vector: Vec3Like): Vec3 {
+        return matrix.multiplyVector(vector);
     }
 
     public *getRows() {
@@ -373,6 +385,19 @@ export default class Mat3 {
         ]
 
         return this;
+    }
+
+    /**
+     * Returns `this·v` as a new `Vec3`, treating `vector` as a column vector.
+     * Unlike `mul`, this is a read operation: the receiver matrix and `vector` are not modified.
+     */
+    public multiplyVector(vector: Vec3Like): Vec3 {
+        const x = vector.x, y = vector.y, z = vector.z;
+        return new Vec3(
+            this.values[0] * x + this.values[1] * y + this.values[2] * z,
+            this.values[3] * x + this.values[4] * y + this.values[5] * z,
+            this.values[6] * x + this.values[7] * y + this.values[8] * z,
+        );
     }
 
     public toString(): string {

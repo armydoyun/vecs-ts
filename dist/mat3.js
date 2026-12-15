@@ -1,3 +1,4 @@
+import Vec3 from "./vec3.js";
 const DIMENSION = 3;
 function checkIndex(value, kind) {
     if (!Number.isInteger(value) || value < 0 || value >= DIMENSION) {
@@ -38,6 +39,14 @@ export default class Mat3 {
     }
     static mul(a, b) {
         return new Mat3(a.values[0] * b.values[0] + a.values[1] * b.values[3] + a.values[2] * b.values[6], a.values[0] * b.values[1] + a.values[1] * b.values[4] + a.values[2] * b.values[7], a.values[0] * b.values[2] + a.values[1] * b.values[5] + a.values[2] * b.values[8], a.values[3] * b.values[0] + a.values[4] * b.values[3] + a.values[5] * b.values[6], a.values[3] * b.values[1] + a.values[4] * b.values[4] + a.values[5] * b.values[7], a.values[3] * b.values[2] + a.values[4] * b.values[5] + a.values[5] * b.values[8], a.values[6] * b.values[0] + a.values[7] * b.values[3] + a.values[8] * b.values[6], a.values[6] * b.values[1] + a.values[7] * b.values[4] + a.values[8] * b.values[7], a.values[6] * b.values[2] + a.values[7] * b.values[5] + a.values[8] * b.values[8]);
+    }
+    /**
+     * Returns the matrix-vector product `M·v` as a new `Vec3`, treating `vector` as a column vector.
+     * Each result component is the dot product of a matrix row with `vector`.
+     * Neither `matrix` nor `vector` is modified.
+     */
+    static multiplyVector(matrix, vector) {
+        return matrix.multiplyVector(vector);
     }
     *getRows() {
         yield [this.values[0], this.values[1], this.values[2]];
@@ -261,6 +270,14 @@ export default class Mat3 {
             this.values[6] * matrix.values[2] + this.values[7] * matrix.values[5] + this.values[8] * matrix.values[8],
         ];
         return this;
+    }
+    /**
+     * Returns `this·v` as a new `Vec3`, treating `vector` as a column vector.
+     * Unlike `mul`, this is a read operation: the receiver matrix and `vector` are not modified.
+     */
+    multiplyVector(vector) {
+        const x = vector.x, y = vector.y, z = vector.z;
+        return new Vec3(this.values[0] * x + this.values[1] * y + this.values[2] * z, this.values[3] * x + this.values[4] * y + this.values[5] * z, this.values[6] * x + this.values[7] * y + this.values[8] * z);
     }
     toString() {
         const columnWidth1 = Math.max(this.values[0].toString().length, this.values[3].toString().length, this.values[6].toString().length);
