@@ -1,4 +1,6 @@
-import { Vec2, Vec3, Vec3Like, Vec4Array, Vec4Like, VecArray, VecLike } from "./vec.js";
+import Vec2 from "./vec2.js";
+import Vec3 from "./vec3.js";
+import type { Vec3Like, Vec4Array, Vec4Like, VecArray, VecLike } from "./vec.js";
 export default class Vec4 {
     private readonly values;
     constructor(x: number, y: number, z: number, w: number);

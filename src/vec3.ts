@@ -1,8 +1,10 @@
 import Quat from "./quat.js";
-import { RotationPriority, Vec2, Vec3Array, Vec3Like, Vec4Array, Vec4Like, VecArray, VecLike } from "./vec.js";
+import { RotationPriority } from "./rotation-priority.js";
+import Vec2 from "./vec2.js";
+import type { Vec3Array, Vec3Like, Vec4Array, Vec4Like, VecArray, VecLike } from "./vec.js";
 
 export default class Vec3 {
-    private readonly values: Vec3Array = new Float64Array(3).fill(0) as unknown as Vec3Array;
+    private readonly values = new Float64Array(3).fill(0);
 
     public constructor(x: number, y: number, z: number) {
         this.values[0] = x;
@@ -1153,7 +1155,7 @@ export default class Vec3 {
     }
 }
 
-function slerpInto(out: Vec3Array, a: Vec3Like, b: Vec3Like, t: number): void {
+function slerpInto(out: Float64Array, a: Vec3Like, b: Vec3Like, t: number): void {
     const { x: ax, y: ay, z: az } = a;
     const { x: bx, y: by, z: bz } = b;
 

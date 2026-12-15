@@ -1,4 +1,5 @@
-import { RotationPriority, Vec3Array, Vec3Like, Vec4Array, Vec4Like, VecArray, VecLike } from "./vec.js";
+import { RotationPriority } from "./rotation-priority.js";
+import type { Vec3Array, Vec3Like, Vec4Array, Vec4Like, VecArray, VecLike } from "./vec.js";
 export default class IntVec3 {
     private readonly values;
     constructor(x: number, y: number, z: number);

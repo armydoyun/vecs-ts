@@ -1,9 +1,7 @@
-import { Vec2Array, VecLike, Vec2Like, VecArray } from "./vec.js";
+import type { Vec2Array, VecLike, Vec2Like, VecArray } from "./vec.js";
 
 export default class Vec2 {
-    private readonly values: Vec2Array = new Float64Array(2).fill(
-        0
-    ) as unknown as Vec2Array;
+    private readonly values = new Float64Array(2).fill(0);
 
     public constructor(x: number, y: number) {
         this.values[0] = x;

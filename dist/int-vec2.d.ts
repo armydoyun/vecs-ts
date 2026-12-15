@@ -1,4 +1,4 @@
-import { Vec2Array, VecLike, Vec2Like, VecArray } from "./vec.js";
+import type { Vec2Array, VecLike, Vec2Like, VecArray } from "./vec.js";
 export default class IntVec2 {
     private readonly values;
     constructor(x: number, y: number);

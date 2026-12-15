@@ -1,7 +1,7 @@
-import { Vec4Array, Vec4Like, VecArray, VecLike } from "./vec.js";
+import type { Vec4Array, Vec4Like, VecArray, VecLike } from "./vec.js";
 
 export default class IntVec4 {
-    private readonly values: Vec4Array = new Int32Array(4).fill(0) as unknown as Vec4Array;
+    private readonly values = new Int32Array(4).fill(0);
 
     public constructor(x: number, y: number, z: number, w: number) {
         this.x = Math.floor(x);

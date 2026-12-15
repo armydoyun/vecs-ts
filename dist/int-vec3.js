@@ -1,5 +1,5 @@
 import Quat from "./quat.js";
-import { RotationPriority } from "./vec.js";
+import { RotationPriority } from "./rotation-priority.js";
 export default class IntVec3 {
     constructor(x, y, z) {
         this.values = new Int32Array(3).fill(0);
