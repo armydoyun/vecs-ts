@@ -112,30 +112,37 @@ console.log(point.round(5).toString()); // "(-1, 0, 0)"
 ### 행렬 (Matrix) 사용 예시
 
 ```typescript
-import { Mat3, Vec3 } from 'vecs-ts';
+import { Mat3 } from 'vecs-ts';
 
-const m1 = new Mat3(
+const matrix = new Mat3(
     1, 2, 3,
-    4, 5, 6,
-    7, 8, 9
+    0, 1, 4,
+    5, 6, 0
 );
 
-const m2 = Mat3.identity; // 단위 행렬
+const product = Mat3.mul(matrix, Mat3.identity);
+const inverse = matrix.inversed;
+const transpose = matrix.transposed;
 
-// 행렬 곱셈
-const m3 = Mat3.mul(m1, m2);
-
-// 역행렬 및 전치 행렬
-const invertedM1 = m1.inversed;
-const transposedM1 = m1.transposed;
-
-console.log(m1.toString());
+console.log(product.toString());
 /*
 ┌ 1 2 3 ┐
-│ 4 5 6 │
-└ 7 8 9 ┘
+│ 0 1 4 │
+└ 5 6 0 ┘
 */
+console.log([...inverse]);   // [-24, 18, 5, 20, -15, -4, -5, 4, 1]
+console.log([...transpose]); // [1, 0, 5, 2, 1, 6, 3, 4, 0]
 ```
+
+`Mat2`와 `Mat3`의 생성자와 이터레이터는 행 우선 순서를 사용합니다. 수식에서는
+열벡터에 `Mv`를 적용하며, `Mat3.mul(A, B)`는 `B`를 먼저 적용한 뒤 `A`를
+적용하는 합성 `A(Bv)`에 해당합니다. `scalar(s)`는 배율 `s`를 대각선에 둔
+`sI`입니다.
+
+`frobeniusNorm`은 전체 성분의 제곱합의 제곱근입니다. `norm`은 첫 행의 유클리드
+길이이며, `norm1`과 `normInf`는 각각 전체 성분 절댓값의 합과 최대 절댓값입니다.
+표준 유도 1·∞·2-노름은 각각 최대 열 절댓값 합, 최대 행 절댓값 합, 최대
+특이값으로 정의됩니다. [행렬 규약 및 수치 한계](docs/design/RECOVERY-03C.md)
 
 ---
 
