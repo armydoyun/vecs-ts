@@ -24,7 +24,7 @@ RECOVERY(00–05)는 종료됐다. 현재는 EXPANSION 단계이며 아래 EXPAN
 | --- | --- |
 | EXPANSION-00 | 개발 정책 및 API 철학. 문서만 변경. [설계](design/EXPANSION-00.md) |
 | EXPANSION-01 | 기존 API 정확성 및 일관성 개선. 첫 작업 EXPANSION-01A(VEC-008 켤레·역원, B안·2.0 방향). [설계](design/EXPANSION-01A.md). 이어서 EXPANSION-01B(ISS-01 `angleTo` 스칼라 통일과 수치 안정성). [설계](design/EXPANSION-01B.md). 이어서 EXPANSION-01C(ISS-02 `equals` 정확 비교와 `equalsApprox` 분리). [설계](design/EXPANSION-01C.md). 이어서 EXPANSION-01C-FIX(VEC-010/011 혼합 차원 `project`/`reflect`). [설계](design/EXPANSION-01C-FIX.md). 이어서 EXPANSION-01D(ISS-03/04 행렬 노름과 인덱스 `RangeError`). [설계](design/EXPANSION-01D.md) |
-| EXPANSION-02 | Mat4 및 행렬·벡터 연산 확장. 첫 작업 EXPANSION-02A(`Mat4` 기본 행렬 시스템과 `Mat4Array`, 부분 피벗 Gauss–Jordan 역행렬). [설계](design/EXPANSION-02A.md). 벡터 적용, 변환 생성, TRS, `Quat` 변환, `lookAt`, 투영 등은 EXPANSION-02B 이후에 별도 설계한다. |
+| EXPANSION-02 | Mat4 및 행렬·벡터 연산 확장. 02A(`Mat4` 기본 행렬 시스템과 `Mat4Array`, 부분 피벗 Gauss–Jordan 역행렬) 완료. [설계](design/EXPANSION-02A.md). 02B는 동일 차원 행렬-벡터 곱과 2D/3D 동차 점·방향 변환이며 02B1/02B2를 별도 PR로 진행한다. [설계](design/EXPANSION-02B.md). 이동·회전·스케일 행렬 팩토리, TRS, `Quat` 변환, `lookAt`, 투영은 후속 단계에서 별도 설계한다. |
 | EXPANSION-03 | 공간 변환 및 좌표계 |
 | EXPANSION-04 | 그래픽스 수학 및 투영 |
 | EXPANSION-05 | 기하학적 연산 |
