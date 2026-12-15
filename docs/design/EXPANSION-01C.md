@@ -38,6 +38,7 @@ equalsApprox(vec: Vec2Like | Vec3Like | Vec4Like, epsilon: number = 1e-6): boole
 - `a === b` 검사가 먼저이므로 같은 부호의 `Infinity`는 `Infinity - Infinity = NaN`에 영향받지 않고 같다. 유한 값과 `Infinity`, 서로 다른 부호의 `Infinity`, `NaN`은 `epsilon`이 아무리 커도 다르다.
 - 두 유한 값의 차가 overflow하면 `Infinity`가 되어 어떤 유한 `epsilon`에서도 다르다(`MAX_VALUE`와 `-MAX_VALUE`).
 - `epsilon`이 `number`가 아니거나 `NaN`, `±Infinity`, 음수이면 `RangeError`다. `-0`은 0이다. 검사는 결과가 자명한 경우(자기 자신, 먼 값, `NaN` operand)에도 비교 전에 항상 수행한다. `undefined`는 기본값 `1e-6`이다.
+- 정수 벡터는 1.6.0과 같이 공개 getter(`this.x`, `this.y`, `this.z`, `this.w`)로 receiver 성분을 읽는다(후속 보완 F2). 실수 벡터는 `values`를 직접 읽는다(1.6.0과 같음). getter를 재정의한 하위 클래스에서도 `equals`와 `equalsApprox(vec, 0)`은 같은 성분을 읽어 동치다.
 - 입력은 각 성분을 지역 변수에 한 번만 읽는다. 단락 평가를 하므로 앞 성분이 다르면 뒤 성분의 getter를 읽지 않을 수 있다(모든 getter를 호출한다는 계약은 없다). 새 객체나 배열을 만들지 않으며 receiver와 operand를 바꾸지 않는다.
 
 ## 절대 오차를 선택한 이유
@@ -56,10 +57,10 @@ equalsApprox(vec: Vec2Like | Vec3Like | Vec4Like, epsilon: number = 1e-6): boole
 
 ## 테스트와 CI
 
-- 새 [vector-equality](../../tests/vector-equality.test.mjs) 92건: 여섯 클래스 각각의 정확 비교(모든 성분 위치, 작은 차이, 자기 자신, 구조적 입력, 상위 성분 무시, `±0`), 근사 비교(기본·사용자 epsilon, 경계 아래·같음·위, `epsilon = 0/-0`, 음수·비유한 epsilon의 `RangeError`, 성분별 대 유클리드, 모든 성분 위치), 특수 숫자(`NaN`, `±Infinity`, `MAX_VALUE`, `MIN_VALUE`, 차의 overflow, subnormal 차이), 정수 receiver와 소수 operand, 정수 벡터 생성자의 비유한 값 저장(0)과 비유한 operand의 구분, 수치 한계, 고정 시드 속성 검증(대칭성, 자기 동일성, `epsilon = 0` 동치, epsilon 단조성, 불변성, 클래스 간 같은 정책). 추이성은 검증하지 않는다.
+- 새 [vector-equality](../../tests/vector-equality.test.mjs) 101건: 여섯 클래스 각각의 정확 비교(모든 성분 위치, 작은 차이, 자기 자신, 구조적 입력, 상위 성분 무시, `±0`), 근사 비교(기본·사용자 epsilon, 경계 아래·같음·위, `epsilon = 0/-0`, 음수·비유한 epsilon의 `RangeError`, 성분별 대 유클리드, 모든 성분 위치), 특수 숫자(`NaN`, `±Infinity`, `MAX_VALUE`, `MIN_VALUE`, 차의 overflow, subnormal 차이), 정수 receiver와 소수 operand, 정수 벡터 생성자의 비유한 값 저장(0)과 비유한 operand의 구분, 수치 한계, 고정 시드 속성 검증(대칭성, 자기 동일성, `epsilon = 0` 동치, epsilon 단조성, 불변성, 클래스 간 같은 정책). 추이성은 검증하지 않는다.
 - [vector-contracts](../../tests/vector-contracts.test.mjs)의 기존 정책 테스트(`Vec2/Vec3` 엄격한 epsilon)는 새 계약으로 명시적으로 갱신했다. `Vec4`·정수 벡터의 기존 정확 비교 단언과 [baseline](../../tests/baseline.test.mjs)의 `w` 비교는 그대로 통과한다.
 - [package-consumer.mts](../../tests/package-consumer.mts)가 `equals`/`equalsApprox`의 `boolean` 반환, 선택적 `number` epsilon, 구조적 입력 타입, 그리고 `@ts-expect-error`로 `Vec2/Vec3.equals(vec, epsilon)` 거부를 실제 tarball 설치에서 NodeNext와 Bundler로 검사한다.
-- 새 테스트는 `npm test`와 `scripts/verify.mjs`에 연결했다. 실행: `npm test` 538건 통과(기존 446건 + 신규 92건; 비교 정책 테스트 1건은 갱신), `npm run verify`(검증기 36건 포함) 통과, `npm run test:known` 통과(등록부 비어 있음). Node.js 22/24 CI 결과는 PR에서 확인한다.
+- 새 테스트는 `npm test`와 `scripts/verify.mjs`에 연결했다. 실행: `npm test` 547건 통과(기존 446건 + 신규 101건; 비교 정책 테스트 1건은 갱신), `npm run verify`(검증기 36건 포함) 통과, `npm run test:known` 통과(등록부 비어 있음). Node.js 22/24 CI 결과는 PR에서 확인한다.
 
 ## 소비자 영향
 
@@ -77,5 +78,9 @@ equalsApprox(vec: Vec2Like | Vec3Like | Vec4Like, epsilon: number = 1e-6): boole
 - 재현(직접 실행): `new Vec3(1,2,3).reflect({x:0,y:1})`은 `[1, -2, NaN]`, `new Vec4(1,2,3,4).reflect({x:0,y:1})`은 `[1, -2, NaN, NaN]`.
 - 기대: 누락된 성분을 0으로 취급하는 내적(`z ?? 0`)과 일관되게 `[1, -2, 3]`, `[1, -2, 3, 4]`. 원인(코드 분석): 내적에는 `?? 0`을 쓰지만 이후 갱신식에서 `2 * dot * z`는 `undefined`를 그대로 쓴다.
 - 근거 수준: 직접 실행. 영향: 타입상 `Vec3Like`/`Vec4Like`가 `z`/`w`를 요구하므로 타입이 맞는 입력에서는 발생하지 않고 JavaScript 소비자나 `VecLike`를 넘기는 경우에 한한다. 심각도 낮음. 수정 방향: `?? 0`을 일관 적용하거나 입력 타입을 엄격히 함. 호환성 위험: 이전 NaN 결과가 바뀐다(결함 수정). 후속 수정 필요.
+
+**EXPANSION-01C-F1 보충(조율자 확인): `Vec3.project`/`Vec4.project`도 같은 종류의 NaN을 만든다 (기존 결함, 수정하지 않음).** `new Vec3(1,2,3).project({x:0,y:1})`은 `[NaN, NaN, NaN]`, `new Vec4(1,2,3,4).project({x:0,y:1})`은 `[NaN, NaN, NaN, NaN]`(직접 실행). 내적은 `z ?? 0`을 쓰지만 `lengthSquared`가 누락된 `z`를 그대로 곱한다(코드 분석). 구분: 공개 타입 `Vec3Like|Vec4Like`/`Vec4Like`는 `z`, `w`를 필수로 요구하므로 **타입 계약 안의 입력에서는 발생하지 않고**, 누락 성분을 허용하는 혼합 차원 입력 정책(`VecLike`의 선택 성분, [CONTRACTS](../CONTRACTS.md))이 `reflect`/`project`에는 적용되지 않는 JavaScript 또는 타입 우회 입력에서만 발생한다. `reflect`와 `project`의 수정은 병합 후 별도 PR에서 하며 어느 쪽 계약(타입 엄격화 대 누락 성분 0 취급)을 따를지는 그 PR에서 정한다.
+
+**EXPANSION-01C-F2 정수 벡터 `equals`가 공개 getter 대신 `values`를 직접 읽었다 (이번 변경으로 생긴 회귀, 이 PR에서 수정).** 1.6.0의 `IntVec2/3/4.equals`는 `this.x` 등 공개 getter를 썼으나 초기 구현은 `this.values[i]`를 읽어 getter를 재정의한 하위 클래스의 비교 결과가 달라졌다(일반 객체에서는 같음). `equals`와 `equalsApprox` 모두 `this.x`/`y`/`z`/`w`를 한 번씩 읽도록 복원했다. 근거 수준: 코드 분석 후 하위 클래스 테스트로 직접 실행(이전 구현에서 실패, 수정 후 통과). 호환성 위험 없음(1.6.0 동작 복원).
 
 그 밖의 추가 발견 결함은 없다. 검사 범위: 여섯 클래스의 `equals`와 이를 호출하는 저장소 전체 검색(`src`, `tests`, `scripts`, `docs`, `README`: 소스 외 호출처는 테스트뿐이며 `scripts/verify.mjs`의 `equals`는 Node `Buffer.equals`), 변경 전후 직접 실행, 새 테스트와 기존 테스트 전체 실행.

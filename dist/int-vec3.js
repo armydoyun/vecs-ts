@@ -815,9 +815,9 @@ export default class IntVec3 {
      * @returns 사용하는 모든 성분이 `===`로 정확히 같은지 비교합니다. `+0`과 `-0`은 같고 `NaN`은 자기 자신과도 다릅니다. 오차를 허용하려면 {@link IntVec3.equalsApprox}를 사용합니다.
      */
     equals(vec) {
-        return this.values[0] === vec.x &&
-            this.values[1] === vec.y &&
-            this.values[2] === vec.z;
+        return this.x === vec.x &&
+            this.y === vec.y &&
+            this.z === vec.z;
     }
     /**
      * @param vec 비교할 벡터
@@ -829,17 +829,17 @@ export default class IntVec3 {
         if (!Number.isFinite(epsilon) || epsilon < 0) {
             throw new RangeError('epsilon must be a finite non-negative number');
         }
-        const ax = this.values[0];
+        const ax = this.x;
         const bx = vec.x;
         if (ax !== bx && !(Math.abs(ax - bx) <= epsilon)) {
             return false;
         }
-        const ay = this.values[1];
+        const ay = this.y;
         const by = vec.y;
         if (ay !== by && !(Math.abs(ay - by) <= epsilon)) {
             return false;
         }
-        const az = this.values[2];
+        const az = this.z;
         const bz = vec.z;
         if (az !== bz && !(Math.abs(az - bz) <= epsilon)) {
             return false;

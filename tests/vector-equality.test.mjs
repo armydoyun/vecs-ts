@@ -327,3 +327,64 @@ test('documented numerical limit: the difference is rounded before it is compare
         assert.equal(new Vector(...pad([1], dim)).equalsApprox(operand(dim, [-(2 ** -60)]), 1), true, Vector.name);
     }
 });
+
+// EXPANSION-01C-F2: IntVec2/3/4 compare through their public x/y/z/w accessors (as 1.6.0 did), so
+// a subclass overriding an accessor changes equals() and equalsApprox() consistently.
+for (const [Vector, dim] of [[IntVec2, 2], [IntVec3, 3], [IntVec4, 4]]) {
+    test(`IntVec${dim}: equals and equalsApprox read the public accessors`, () => {
+        for (let i = 0; i < dim; i++) {
+            const key = axes[i];
+            const reads = [];
+            class Shifted extends Vector {
+                get [key]() {
+                    reads.push(key);
+                    return super[key] + 10;
+                }
+                set [key](value) {
+                    super[key] = value;
+                }
+            }
+            const shifted = new Shifted(...Array(dim).fill(1));
+            const plain = operand(dim, Array(dim).fill(1));
+            const lifted = withComponent(dim, Array(dim).fill(1), i, 11);
+            assert.equal(shifted.equals(plain), false, `component ${i}`);
+            assert.equal(shifted.equals(lifted), true);
+            assert.equal(shifted.equalsApprox(plain, 0), false);
+            assert.equal(shifted.equalsApprox(lifted, 0), true);
+            assert.equal(shifted.equalsApprox(plain, 10), true);
+            assert.equal(shifted.equalsApprox(plain, 9.5), false);
+            reads.length = 0;
+            shifted.equalsApprox(lifted, 0);
+            assert.equal(reads.length, 1, 'receiver accessor is read once');
+        }
+    });
+
+    test(`IntVec${dim}: each operand component is read at most once`, () => {
+        for (const method of ['equals', 'equalsApprox']) {
+            for (const epsilon of [undefined, 0, 1]) {
+                const counts = { x: 0, y: 0, z: 0, w: 0 };
+                const spy = {};
+                for (const key of axes.slice(0, dim)) {
+                    Object.defineProperty(spy, key, { get() { counts[key]++; return 1.5; } });
+                }
+                const receiver = new Vector(...Array(dim).fill(1));
+                if (method === 'equals') receiver.equals(spy); else receiver.equalsApprox(spy, epsilon);
+                for (const key of axes.slice(0, dim)) assert.ok(counts[key] <= 1, `${method} ${key} read ${counts[key]} times`);
+                assert.equal(counts.w + counts.z <= 2, true);
+            }
+        }
+    });
+
+    test(`IntVec${dim}: equalsApprox(vec, 0) matches equals(vec) with overridden accessors`, () => {
+        class Floor extends Vector {
+            get x() { return Math.round(super.x / 2); }
+            set x(value) { super.x = value; }
+        }
+        for (const x of [0, 1, 2, 3]) {
+            const a = new Floor(...pad([x, 4], dim));
+            for (const other of [[0], [1], [2], [1.5]].map(v => operand(dim, [...v, 4]))) {
+                assert.equal(a.equalsApprox(other, 0), a.equals(other));
+            }
+        }
+    });
+}
