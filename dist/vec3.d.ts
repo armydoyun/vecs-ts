@@ -524,7 +524,7 @@ export default class Vec3 {
      * @param vec 벡터
      * @returns 원본 벡터를 벡터에 투영한 후 반환합니다.
      */
-    project(vec: Vec3Like | Vec4Like): Vec3;
+    project(vec: VecLike): Vec3;
     /**
      * @returns 원본 벡터의 요소를 소수점 이하로 변경한 후 반환합니다.
      */
@@ -555,7 +555,7 @@ export default class Vec3 {
      * @param normal 반사할 법선 벡터
      * @returns 원본 벡터를 주어진 법선 벡터에 대해 반사한 후 반환합니다.
      */
-    reflect(normal: Vec3Like): Vec3;
+    reflect(normal: VecLike): Vec3;
     /**
      * @param vec 비교할 벡터
      * @returns 사용하는 모든 성분이 `===`로 정확히 같은지 비교합니다. `+0`과 `-0`은 같고 `NaN`은 자기 자신과도 다릅니다. 오차를 허용하려면 {@link Vec3.equalsApprox}를 사용합니다.

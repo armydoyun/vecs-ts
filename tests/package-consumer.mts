@@ -58,3 +58,10 @@ new Vec4(1, 2, 3, 4).equals(xyz);
 new Vec4(1, 2, 3, 4).equalsApprox(xyz);
 // @ts-expect-error IntVec3.equals still requires z
 new IntVec3(1, 2, 3).equals(xy2);
+
+export const mixedDimension: [Vec3, Vec3, Vec4, Vec4] = [
+    new Vec3(1, 2, 3).project({ x: 0, y: 1 }),
+    new Vec3(1, 2, 3).reflect({ x: 0, y: 1 }),
+    new Vec4(1, 2, 3, 4).project({ x: 0, y: 1, w: 1 }),
+    new Vec4(1, 2, 3, 4).reflect({ x: 0, y: 1 }),
+];
