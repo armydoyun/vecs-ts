@@ -178,12 +178,15 @@ Node.js 22/24 CI, `dist/` 재현성, 실제 tarball 설치, README 예제, NodeN
 - 런타임 의존성은 추가하지 않는다.
 - 구현 완료 후 `docs/CONTRACTS.md`, README 예제, `docs/CURRENT.md`, `docs/HANDOFF.md`를 갱신한다. 이 설계 PR에서는 실제 구현 계약인 것처럼 문서화하지 않는다.
 
-## 8. 소유자 검토가 필요한 결정
+## 8. 결정 상태 및 소유자 검토
 
-다음은 권장안이며 구현 전 명시적 승인을 받는다.
+### 확정된 결정
 
-1. **API 이름과 배치:** `MatN.multiplyVector` 정적/인스턴스, `Mat3/Mat4.transformPoint`, `Mat3/Mat4.transformDirection` 정적/인스턴스 형태를 채택한다. API 이름은 소유자 확인을 반영해 `multiplyVector`로 확정했다.
+1. **API 이름과 배치:** `Mat2`/`Mat3`/`Mat4`에 `multiplyVector` 정적·인스턴스 API를 제공한다. `Mat3`/`Mat4`에는 `transformPoint`, `transformDirection` 정적·인스턴스 API를 제공한다. `multiplyVector`는 약어보다 의미가 직접 드러나는 이름으로 확정했다.
+
+### 02B2 구현 전 승인할 결정
+
 2. **점 변환의 `wh = 0`:** 예외를 던지지 않고 IEEE-754 나눗셈 결과를 반환한다. (권장: 다른 수학 연산처럼 산술 결과를 보존하고 새 예외 정책을 만들지 않음)
 3. **방향 변환 전제:** affine 행렬만 지원하고 런타임 검사는 하지 않으며 결과를 정규화하지 않는다. (권장: projective 방향은 점 위치에 따른 미분/Jacobian 문제이므로 단순 API로 가장하지 않음)
 
-02B1은 이 중 1번의 승인으로 구현할 수 있다. 02B2는 2번과 3번까지 승인된 뒤 별도 PR로 진행한다.
+02B1은 확정된 1번 API 계약으로 별도 구현 PR을 진행할 수 있다. 02B2는 2번과 3번을 승인한 뒤 별도 PR로 진행한다.
