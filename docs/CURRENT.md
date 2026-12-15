@@ -2,6 +2,11 @@
 
 복구 기준은 npm에서 복구한 vecs-ts 1.6.0이다. RECOVERY-01은 개발용 잠금 파일, 검증 명령, Node.js 22/24 CI를 추가했으며 PR #1에서 병합됐다.
 
+## EXPANSION-00 (현재)
+
+RECOVERY는 종료됐고 개발 정책이 정립됐다. 제품 코드와 공개 선언은 변경하지 않았다. 규칙은 [DEVELOPMENT.md](DEVELOPMENT.md)와 [AGENTS.md](../AGENTS.md), 문제 분류는 [ISSUES.md](ISSUES.md), 결정 근거와 VEC-008 선택지 비교는 [EXPANSION-00 설계](design/EXPANSION-00.md)에 있다. 다음 작업 후보는 VEC-008이며 방향은 소유자 결정 대기다. 아래 기록은 각 RECOVERY 단계 시점의 서술이다.
+
+
 ```sh
 npm ci
 npm run typecheck
@@ -36,4 +41,4 @@ npm run bench -- --baseline-ref <git 리비전>
 | 04A–04B | 저장 타입 정합, TS2835 해결, 측정 기반 최적화(`Mat3.invert`, `.fill(0)`) | 후속 성능 후보(Quat 임시 할당, Mat3 저장소, `getMinor`) |
 | 05 | 선언 재현성, 배포 파일 구성, 실제 tarball 설치 검증, 출시 전 점검표 | 라이선스·버전 결정, 실제 배포, `exports` 정책 |
 
-RECOVERY-05가 병합되면 기술적인 복구 단계는 완료된다. 이는 출시 승인이 아니다. 라이선스와 버전, 호환성 안내, 배포 권한 확인, 최종 배포 승인은 소유자의 결정이며 [출시 전 점검 절차](design/RECOVERY-05.md#출시-전-점검-절차)를 따른다. 다음 단계는 공개 API 발전과 기능 확장(EXPANSION) 설계이며 아직 시작하지 않았다.
+RECOVERY-05가 병합되면 기술적인 복구 단계는 완료된다. 이는 출시 승인이 아니다. 라이선스와 버전, 호환성 안내, 배포 권한 확인, 최종 배포 승인은 소유자의 결정이며 [출시 전 점검 절차](design/RECOVERY-05.md#출시-전-점검-절차)를 따른다. RECOVERY-05 병합으로 RECOVERY는 종료됐고, 다음 단계인 EXPANSION의 정책은 EXPANSION-00에서 정립했다. 기능 개발은 아직 시작하지 않았다.
