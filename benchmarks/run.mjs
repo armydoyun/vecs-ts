@@ -7,15 +7,21 @@
 // process; build order alternates between cases and rounds. Options:
 //   --baseline-ref REV | --baseline-dist DIR   comparison baseline (default: HEAD)
 //   --candidate-dist DIR                       default: build of the working tree
+//   --baseline-revision TEXT --candidate-revision TEXT   labels recorded for external dist directories
 //   --rounds N (5)  --samples N (9)  --warmup MS (100)  --min-time MS (30)
-//   --filter REGEX  --out FILE.json  --markdown FILE.md
+//   --filter REGEX  --out FILE.json (raw samples, see stats.mjs)  --markdown FILE.md
+// Recompute any saved result later with: node benchmarks/report.mjs FILE.json
 // Passing the same directory twice is an A/A run that estimates the noise floor.
+// With at most 9 rounds the permutation test is exact; the smallest possible p
+// is 2 / C(2 * rounds, rounds), so many separate tests cannot reach a small
+// family-wise p with 5 rounds (see the Holm column of report.mjs).
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { cpus, tmpdir, totalmem } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SCHEMA, renderMarkdown, renderSummary, renderTable, renderText, summarize } from './stats.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const tsc = join(root, 'node_modules/typescript/bin/tsc');
@@ -29,8 +35,8 @@ const samples = Number(option('samples', 9));
 const warmup = Number(option('warmup', 100));
 const minTime = Number(option('min-time', 30));
 const filter = option('filter') ? new RegExp(option('filter')) : null;
-if (!(rounds >= 3) || !(samples >= 9)) {
-    throw new Error('Use at least 3 rounds and 9 samples per process');
+if (!(rounds >= 3 && rounds <= 9) || !(samples >= 9)) {
+    throw new Error('Use 3 to 9 rounds (exact permutation test) and at least 9 samples per process');
 }
 
 function run(command, commandArgs, options = {}) {
@@ -65,7 +71,7 @@ const dirty = run('git', ['status', '--porcelain', '--', 'src', 'tsconfig.json']
 const head = run('git', ['rev-parse', 'HEAD']).trim();
 let baseline;
 if (option('baseline-dist')) {
-    baseline = describeTarget('baseline', resolve(option('baseline-dist')), null, 'external dist');
+    baseline = describeTarget('baseline', resolve(option('baseline-dist')), null, option('baseline-revision', 'external dist'));
 } else {
     const ref = option('baseline-ref', 'HEAD');
     const sha = run('git', ['rev-parse', ref]).trim();
@@ -78,7 +84,7 @@ if (option('baseline-dist')) {
 }
 let candidate;
 if (option('candidate-dist')) {
-    candidate = describeTarget('candidate', resolve(option('candidate-dist')), null, 'external dist');
+    candidate = describeTarget('candidate', resolve(option('candidate-dist')), null, option('candidate-revision', 'external dist'));
 } else {
     candidate = describeTarget('candidate', build(root, 'candidate'), root, `${head}${dirty ? '+working-tree' : ''}`);
 }
@@ -96,7 +102,8 @@ const environment = {
 };
 console.error(JSON.stringify({ environment, baseline, candidate }, null, 2));
 
-const results = new Map(selected.map(entry => [entry.name, { ...entry, runs: [[], []] }]));
+const cases = new Map(selected.map(entry => [entry.name, { name: entry.name, group: entry.group, builds: { baseline: [], candidate: [] } }]));
+const names = ['baseline', 'candidate'];
 for (let round = 0; round < rounds; round++) {
     selected.forEach((entry, position) => {
         // The build measured first alternates with both the round and the case.
@@ -105,82 +112,37 @@ for (let round = 0; round < rounds; round++) {
             const output = run(process.execPath, ['--expose-gc', join(root, 'benchmarks/worker.mjs'),
                 '--lib', targets[targetIndex].distDir, '--case', String(entry.index),
                 '--warmup', String(warmup), '--samples', String(samples), '--min-time', String(minTime)]);
-            results.get(entry.name).runs[targetIndex].push({ round, ...JSON.parse(output) });
+            const { digest, finiteSink, nsPerOp } = JSON.parse(output);
+            cases.get(entry.name).builds[names[targetIndex]].push({
+                round, measuredFirst: targetIndex === order[0], digest, finiteSink, nsPerOp,
+            });
         }
     });
     console.error(`round ${round + 1}/${rounds} done`);
 }
 rmSync(work, { recursive: true, force: true });
 
-const median = values => {
-    const sorted = [...values].sort((a, b) => a - b);
-    const mid = sorted.length >> 1;
-    return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+const describe = ({ label, revision, srcSha256, distJsSha256 }) => ({ label, revision, srcSha256, distJsSha256 });
+const archive = {
+    schema: SCHEMA,
+    environment,
+    options: { rounds, samplesPerProcess: samples, warmupMs: warmup, minTimeMs: minTime, filter: option('filter') ?? null,
+        blockSize: 1024, orderRule: 'baseline first when (round + caseIndex) is even', orderRecorded: true },
+    baseline: describe(baseline),
+    candidate: describe(candidate),
+    cases: [...cases.values()],
 };
-
-// Two-sided exact permutation test on process medians (difference of means).
-function permutationP(a, b) {
-    const all = [...a, ...b];
-    const total = all.reduce((sum, value) => sum + value, 0);
-    const observed = Math.abs(a.reduce((s, v) => s + v, 0) / a.length - (total - a.reduce((s, v) => s + v, 0)) / b.length);
-    let extreme = 0;
-    let count = 0;
-    const pick = (start, chosen, sum) => {
-        if (chosen === a.length) {
-            const diff = Math.abs(sum / a.length - (total - sum) / b.length);
-            count++;
-            if (diff >= observed - 1e-12 * Math.abs(observed)) extreme++;
-            return;
-        }
-        for (let index = start; index <= all.length - (a.length - chosen); index++) {
-            pick(index + 1, chosen + 1, sum + all[index]);
-        }
-    };
-    pick(0, 0, 0);
-    return extreme / count;
-}
-
-const rows = [];
-let mismatches = 0;
-for (const entry of results.values()) {
-    const [base, cand] = entry.runs;
-    const digests = new Set([...base, ...cand].map(item => item.digest));
-    const sameDigest = digests.size === 1;
-    if (!sameDigest) mismatches++;
-    const processMedians = runs => runs.map(item => median(item.nsPerOp));
-    const baseMedians = processMedians(base);
-    const candMedians = processMedians(cand);
-    const baseMedian = median(base.flatMap(item => item.nsPerOp));
-    const candMedian = median(cand.flatMap(item => item.nsPerOp));
-    const pairedRatios = baseMedians.map((value, index) => candMedians[index] / value);
-    rows.push({
-        name: entry.name, group: entry.group, digest: sameDigest ? [...digests][0] : [...digests].join('/'), sameDigest,
-        baseNs: baseMedian, candNs: candMedian, ratio: candMedian / baseMedian,
-        p: permutationP(baseMedians, candMedians),
-        baseProcessMedians: baseMedians, candProcessMedians: candMedians,
-        ratioMin: Math.min(...pairedRatios), ratioMax: Math.max(...pairedRatios),
-        finite: [...base, ...cand].every(item => item.finiteSink),
-    });
-}
-const classify = row => row.p <= 0.05 && Math.abs(row.ratio - 1) >= 0.03
-    ? (row.ratio < 1 ? 'faster' : 'SLOWER') : 'no change';
-for (const row of rows) row.verdict = classify(row);
-
-const fmt = (value, digits = 2) => value.toFixed(digits);
-const header = ['case', 'group', 'base ns/op', 'cand ns/op', 'cand/base', 'range', 'p', 'verdict', 'digest'];
-const table = rows.map(row => [row.name, row.group, fmt(row.baseNs), fmt(row.candNs), fmt(row.ratio, 3),
-    `${fmt(row.ratioMin, 3)}-${fmt(row.ratioMax, 3)}`, fmt(row.p, 3), row.verdict, row.sameDigest ? `${row.digest} ok` : `MISMATCH ${row.digest}`]);
-const widths = header.map((title, column) => Math.max(title.length, ...table.map(cells => cells[column].length)));
-const line = cells => cells.map((cell, column) => cell.padEnd(widths[column])).join('  ');
-console.log([line(header), ...table.map(line)].join('\n'));
-console.log(`\n${rows.filter(r => r.verdict === 'faster').length} faster, ${rows.filter(r => r.verdict === 'SLOWER').length} slower, `
-    + `${rows.filter(r => r.verdict === 'no change').length} no change of ${rows.length}; digest mismatches: ${mismatches}`);
+const rows = summarize(archive);
+console.log(renderText(renderTable(rows)));
+console.log(`\n${renderSummary(rows)}`);
 
 if (option('out')) {
-    writeFileSync(option('out'), JSON.stringify({ environment, baseline, candidate, rows, runs: [...results.values()] }, null, 2));
+    // One case per line keeps the file small and reviewable in diffs.
+    const { cases: list, ...meta } = archive;
+    const body = list.map(entry => `    ${JSON.stringify(entry)}`).join(',\n');
+    writeFileSync(option('out'), `${JSON.stringify(meta, null, 4).replace(/\n}$/, ',')}\n    "cases": [\n${body}\n    ]\n}\n`);
 }
 if (option('markdown')) {
-    const md = [`| ${header.join(' | ')} |`, `| ${header.map(() => '---').join(' | ')} |`, ...table.map(cells => `| ${cells.join(' | ')} |`)];
-    writeFileSync(option('markdown'), md.join('\n') + '\n');
+    writeFileSync(option('markdown'), renderMarkdown(renderTable(rows)));
 }
-if (mismatches) process.exitCode = 2;
+if (rows.some(row => !row.sameDigest)) process.exitCode = 2;

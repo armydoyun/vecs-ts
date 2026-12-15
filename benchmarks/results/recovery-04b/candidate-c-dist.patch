@@ -1,0 +1,95 @@
+diff -u -x '*.d.ts' a/dist/int-vec2.js b/dist/int-vec2.js
+--- a/dist/int-vec2.js
++++ b/dist/int-vec2.js
+@@ -1,22 +1,22 @@
+ export default class IntVec2 {
+     constructor(x, y) {
+         this.values = new Int32Array(2);
+-        this.x = Math.floor(x);
+-        this.y = Math.floor(y);
++        this.x = x;
++        this.y = y;
+     }
+     static from(vec) {
+-        return new IntVec2(Math.floor(vec.x), Math.floor(vec.y));
++        return new IntVec2(vec.x, vec.y);
+     }
+     static fromScalar(scalar) {
+         const floor = Math.floor(scalar);
+         return new IntVec2(floor, floor);
+     }
+     static fromArray(arr) {
+-        return new IntVec2(Math.floor(arr[0]), Math.floor(arr[1]));
++        return new IntVec2(arr[0], arr[1]);
+     }
+     static fromString(str) {
+         const [x, y] = str.slice(1, -1).split(", ").map(parseFloat);
+-        return new IntVec2(Math.floor(x), Math.floor(y));
++        return new IntVec2(x, y);
+     }
+     /**
+      * 두 벡터를 더한 새로운 Vec2 객체를 반환합니다.
+diff -u -x '*.d.ts' a/dist/int-vec3.js b/dist/int-vec3.js
+--- a/dist/int-vec3.js
++++ b/dist/int-vec3.js
+@@ -3,23 +3,23 @@
+ export default class IntVec3 {
+     constructor(x, y, z) {
+         this.values = new Int32Array(3);
+-        this.x = Math.floor(x);
+-        this.y = Math.floor(y);
+-        this.z = Math.floor(z);
++        this.x = x;
++        this.y = y;
++        this.z = z;
+     }
+     static from(vec) {
+-        return new IntVec3(Math.floor(vec.x), Math.floor(vec.y), Math.floor(vec.z ?? 0));
++        return new IntVec3(vec.x, vec.y, vec.z ?? 0);
+     }
+     static fromScalar(scalar) {
+         const floor = Math.floor(scalar);
+         return new IntVec3(floor, floor, floor);
+     }
+     static fromArray(arr) {
+-        return new IntVec3(Math.floor(arr[0]), Math.floor(arr[1]), Math.floor(arr[2] ?? 0));
++        return new IntVec3(arr[0], arr[1], arr[2] ?? 0);
+     }
+     static fromString(str) {
+         const [x, y, z] = str.slice(1, -1).split(", ").map(parseFloat);
+-        return new IntVec3(Math.floor(x), Math.floor(y), Math.floor(z));
++        return new IntVec3(x, y, z);
+     }
+     /**
+      * 두 벡터를 더한 새로운 Vec3 객체를 반환합니다.
+diff -u -x '*.d.ts' a/dist/int-vec4.js b/dist/int-vec4.js
+--- a/dist/int-vec4.js
++++ b/dist/int-vec4.js
+@@ -1,13 +1,13 @@
+ export default class IntVec4 {
+     constructor(x, y, z, w) {
+         this.values = new Int32Array(4);
+-        this.x = Math.floor(x);
+-        this.y = Math.floor(y);
+-        this.z = Math.floor(z);
+-        this.w = Math.floor(w);
++        this.x = x;
++        this.y = y;
++        this.z = z;
++        this.w = w;
+     }
+     static from(vec) {
+-        return new IntVec4(Math.floor(vec.x), Math.floor(vec.y), Math.floor(vec.z ?? 0), Math.floor(vec.w ?? 0));
++        return new IntVec4(vec.x, vec.y, vec.z ?? 0, vec.w ?? 0);
+     }
+     static fromScalar(scalar) {
+         const floor = Math.floor(scalar);
+@@ -18,7 +18,7 @@
+     }
+     static fromString(str) {
+         const [x, y, z, w] = str.slice(1, -1).split(", ").map(parseFloat);
+-        return new IntVec4(Math.floor(x), Math.floor(y), Math.floor(z), Math.floor(w));
++        return new IntVec4(x, y, z, w);
+     }
+     /**
+      * 두 벡터를 더한 새로운 Vec4 객체를 반환합니다.
