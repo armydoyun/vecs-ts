@@ -3,7 +3,7 @@ import Vec3 from "./vec3.js";
 import type { Vec3Like, Vec4Array, Vec4Like, VecArray, VecLike } from "./vec.js";
 
 export default class Vec4 {
-    private readonly values = new Float64Array(4).fill(0);
+    private readonly values = new Float64Array(4);
 
     public constructor(x: number, y: number, z: number, w: number) {
         this.values[0] = x;

@@ -3,7 +3,7 @@ import { RotationPriority } from "./rotation-priority.js";
 import Vec2 from "./vec2.js";
 export default class Vec3 {
     constructor(x, y, z) {
-        this.values = new Float64Array(3).fill(0);
+        this.values = new Float64Array(3);
         this.values[0] = x;
         this.values[1] = y;
         this.values[2] = z;

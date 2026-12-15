@@ -37,6 +37,15 @@ try {
 
     copyFileSync(join(root, 'package.json'), join(packageDir, 'package.json'));
     mkdirSync(join(packageDir, 'tests'));
+    mkdirSync(join(packageDir, 'benchmarks'));
+    mkdirSync(join(packageDir, 'benchmarks/results/recovery-04b'), { recursive: true });
+    for (const file of ['cases.mjs', 'stats.mjs']) {
+        copyFileSync(join(root, 'benchmarks', file), join(packageDir, 'benchmarks', file));
+    }
+    const archiveDir = join(root, 'benchmarks/results/recovery-04b');
+    for (const file of readdirSync(archiveDir).filter(name => name.endsWith('.json'))) {
+        copyFileSync(join(archiveDir, file), join(packageDir, 'benchmarks/results/recovery-04b', file));
+    }
     const passingTests = [
         'baseline.test.mjs',
         'vector-arithmetic.test.mjs',
@@ -46,6 +55,9 @@ try {
         'vector-contracts.test.mjs',
         'matrix-contracts.test.mjs',
         'module-initialization.test.mjs',
+        'performance-contracts.test.mjs',
+        'benchmark-cases.test.mjs',
+        'benchmark-archive.test.mjs',
     ];
     for (const file of [...passingTests, 'known-bugs.test.mjs', 'package-entry.mjs']) {
         copyFileSync(join(root, 'tests', file), join(packageDir, 'tests', file));

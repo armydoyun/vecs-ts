@@ -1,6 +1,6 @@
 export default class IntVec2 {
     constructor(x, y) {
-        this.values = new Int32Array(2).fill(0);
+        this.values = new Int32Array(2);
         this.x = Math.floor(x);
         this.y = Math.floor(y);
     }

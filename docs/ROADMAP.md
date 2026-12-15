@@ -13,6 +13,6 @@
 | RECOVERY-03B | 벡터 API 및 정수 연산 계약. 양자화와 오버플로를 포함한 기존 동작 검증. [설계](design/RECOVERY-03B.md) |
 | RECOVERY-03C | 행 우선 저장, 열벡터 합성, 산술·역행렬·노름 계약을 독립 참조로 검증. [설계](design/RECOVERY-03C.md) |
 | RECOVERY-04A | TypedArray 저장 타입 정합화, 런타임 배럴 의존성 정리, NodeNext 소스 TS2835 해결. [설계](design/RECOVERY-04A.md) |
-| RECOVERY-04B | 다음 단계. 벤치마크 기반으로 초기화, 정수 변환, Mat3 역행렬, 회전 할당 최적화 검토 |
+| RECOVERY-04B | 벤치마크 도구 추가, `Mat3.invert`의 수반행렬 반복 계산과 중복 `.fill(0)` 제거 채택, 정수 벡터 `Math.floor` 제거는 효과 미확인으로 미채택. [설계](design/RECOVERY-04B.md) |
 | RECOVERY-05 | 공개 진입점과 패키징 호환성 점검, 문서와 배포 절차 정리, 라이선스 표기 결정. NodeNext 소스 TS2835는 RECOVERY-04A에서 해결 |
 | EXPANSION | 호환성과 정확성 기준이 정립된 후 Mat4, 좌표 변환 및 기하 모듈을 별도로 설계 |

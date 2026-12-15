@@ -1,6 +1,6 @@
 export default class Mat2 {
     constructor(a, b, c, d) {
-        this.values = new Float64Array(4).fill(0);
+        this.values = new Float64Array(4);
         this.values[0] = a;
         this.values[1] = b;
         this.values[2] = c;

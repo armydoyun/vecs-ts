@@ -1,5 +1,5 @@
 export default class Mat2 {
-    private readonly values = new Float64Array(4).fill(0);
+    private readonly values = new Float64Array(4);
 
     public constructor(
         a: number, b: number,

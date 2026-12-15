@@ -1,6 +1,6 @@
 export default class Vec2 {
     constructor(x, y) {
-        this.values = new Float64Array(2).fill(0);
+        this.values = new Float64Array(2);
         this.values[0] = x;
         this.values[1] = y;
     }
