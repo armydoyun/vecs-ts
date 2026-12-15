@@ -1,4 +1,5 @@
-import { RotationPriority, Vec3 } from "./vec.js";
+import { RotationPriority } from "./rotation-priority.js";
+import Vec3 from "./vec3.js";
 export default class Quat {
     constructor(x, y, z, w) {
         this.values = new Float64Array(4).fill(0);

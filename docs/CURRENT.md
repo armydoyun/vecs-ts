@@ -12,7 +12,6 @@ npm run verify
 `npm run verify`는 임시 경로에서 빌드한다. `npm test`와 `npm run test:known`은 저장소의 `dist/`를 다시 쓰고 공개 선언의 iterator 타입 추론 차이를 생성하므로 배포 파일을 비교할 때는 임시 복사본에서 실행한다. [RECOVERY-01 설계](design/RECOVERY-01.md) · [복구 기준 검증](RECOVERY-01-verification.md)
 
 - PR #2에서 병합된 RECOVERY-02A는 `Vec4.w`, `IntVec4.w`, Swizzle 자기 참조를 수정하고 VEC-001, VEC-002, VEC-009를 기본 회귀 테스트로 승격했다. [RECOVERY-02A 설계](design/RECOVERY-02A.md)
-- NodeNext 소스 검사에서 `src/mat3.ts`의 `./mat`에 TS2835가 발생한다. 이 문제는 패키지 소비자 검증과 별도로 추적한다.
 - README의 MIT 표기와 패키지의 ISC 메타데이터는 소유자가 결정할 때까지 유지한다.
 - RECOVERY-02B는 `Vec4`와 `IntVec4`의 인스턴스 `distanceSquared`에 네 번째 성분을 포함한다. 별도 연산 테스트가 여섯 벡터 클래스의 정적·인스턴스 API를 독립 공식과 고정 시드로 검증하고, `verify`에서 배포 JavaScript를 임시 빌드와 대조한다. [RECOVERY-02B 설계](design/RECOVERY-02B.md)
 - RECOVERY-02C는 `Vec3.slerp`의 정적·인스턴스 계산을 통합하고, 단위 방향 보간과 평행·반평행·영벡터 처리를 검증한다. VEC-003과 VEC-004는 정상 회귀 테스트로 승격했다. [RECOVERY-02C 설계](design/RECOVERY-02C.md)
@@ -22,4 +21,5 @@ npm run verify
 - RECOVERY-03B는 벡터 API와 정수 연산 계약을 명세한다. `Vec2.angleTo`의 acos 정의역, `IntVec3.slerp`의 중간 양자화, 실수 벡터의 사영·반사 피연산자 읽기 순서를 수정한다. [RECOVERY-03B 설계](design/RECOVERY-03B.md)
 - RECOVERY-03C는 Mat2/Mat3의 행 우선 저장, 열벡터 적용과 합성, 산술·역행렬·노름 규약을 독립 배열 기준으로 검증하고 README의 특이행렬 예제를 교체한다. [RECOVERY-03C 설계](design/RECOVERY-03C.md)
 - RECOVERY-03A~03C 병합으로 회전, 벡터·정수 연산, 행렬 규약 검증을 마친다. 켤레·역원, 벡터 비교·각도 반환값, 행렬 인덱스·노름은 공개 API 개편 후보이며 극단적 입력의 수치 안정성도 후속 과제로 남는다. [RECOVERY-03A](design/RECOVERY-03A.md) · [RECOVERY-03B](design/RECOVERY-03B.md) · [RECOVERY-03C](design/RECOVERY-03C.md)
-- RECOVERY-03C 병합 후 다음 단계는 RECOVERY-04 구조 및 성능 개선이다. 내부 저장 타입과 cast, 순환 참조, Mat3 역행렬의 반복 수반행렬 계산을 검토한다. NodeNext 소스 import는 RECOVERY-05에서 다룬다. [로드맵](ROADMAP.md)
+- RECOVERY-04A는 아홉 클래스의 내부 저장 타입을 실제 TypedArray와 일치시키고 내부 런타임 배럴 참조를 제거한다. `Mat3`의 불필요한 타입 import를 제거해 NodeNext 소스 오류 TS2835를 해결했으며 `verify`에서 정상 성공을 검사한다. 이 오류는 RECOVERY-05에서 중복 처리하지 않는다. [RECOVERY-04A 설계](design/RECOVERY-04A.md)
+- 다음 단계는 RECOVERY-04B다. 벤치마크를 바탕으로 초기화, 정수 변환, Mat3 역행렬 및 회전의 임시 할당을 검토한다. [로드맵](ROADMAP.md)

@@ -1,7 +1,5 @@
-import { Mat2Array } from "./mat.js";
-
 export default class Mat2 {
-    private readonly values: Mat2Array = new Float64Array(4).fill(0) as unknown as Mat2Array;
+    private readonly values = new Float64Array(4).fill(0);
 
     public constructor(
         a: number, b: number,

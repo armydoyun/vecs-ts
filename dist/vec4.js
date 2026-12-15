@@ -1,4 +1,5 @@
-import { Vec2, Vec3 } from "./vec.js";
+import Vec2 from "./vec2.js";
+import Vec3 from "./vec3.js";
 export default class Vec4 {
     constructor(x, y, z, w) {
         this.values = new Float64Array(4).fill(0);

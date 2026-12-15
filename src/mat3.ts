@@ -1,7 +1,5 @@
-import { Mat3Array } from "./mat";
-
 export default class Mat3 {
-    private readonly values: Mat3Array = new Float64Array(9).fill(0) as unknown as Mat3Array;
+    private readonly values = new Float64Array(9).fill(0);
     public constructor(
         a: number, b: number, c: number,
         d: number, e: number, f: number,

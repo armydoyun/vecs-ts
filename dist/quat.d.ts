@@ -1,4 +1,6 @@
-import { RotationPriority, Vec3, Vec3Like } from "./vec.js";
+import { RotationPriority } from "./rotation-priority.js";
+import Vec3 from "./vec3.js";
+import type { Vec3Like } from "./vec.js";
 export default class Quat {
     private readonly values;
     constructor(x: number, y: number, z: number, w: number);
