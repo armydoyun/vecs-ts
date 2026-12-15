@@ -1,6 +1,6 @@
 export default class IntVec4 {
     constructor(x, y, z, w) {
-        this.values = new Int32Array(4).fill(0);
+        this.values = new Int32Array(4);
         this.x = Math.floor(x);
         this.y = Math.floor(y);
         this.z = Math.floor(z);

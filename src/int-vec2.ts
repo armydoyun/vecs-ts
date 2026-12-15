@@ -1,7 +1,7 @@
 import type { Vec2Array, VecLike, Vec2Like, VecArray } from "./vec.js";
 
 export default class IntVec2 {
-    private readonly values = new Int32Array(2).fill(0);
+    private readonly values = new Int32Array(2);
 
     public constructor(x: number, y: number) {
         this.x = Math.floor(x);

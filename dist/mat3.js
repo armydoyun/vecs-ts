@@ -1,6 +1,6 @@
 export default class Mat3 {
     constructor(a, b, c, d, e, f, g, h, i) {
-        this.values = new Float64Array(9).fill(0);
+        this.values = new Float64Array(9);
         this.values[0] = a;
         this.values[1] = b;
         this.values[2] = c;
