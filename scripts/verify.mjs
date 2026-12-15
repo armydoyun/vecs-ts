@@ -37,6 +37,8 @@ try {
 
     copyFileSync(join(root, 'package.json'), join(packageDir, 'package.json'));
     mkdirSync(join(packageDir, 'tests'));
+    mkdirSync(join(packageDir, 'benchmarks'));
+    copyFileSync(join(root, 'benchmarks/cases.mjs'), join(packageDir, 'benchmarks/cases.mjs'));
     const passingTests = [
         'baseline.test.mjs',
         'vector-arithmetic.test.mjs',
@@ -46,6 +48,7 @@ try {
         'vector-contracts.test.mjs',
         'matrix-contracts.test.mjs',
         'module-initialization.test.mjs',
+        'benchmark-cases.test.mjs',
     ];
     for (const file of [...passingTests, 'known-bugs.test.mjs', 'package-entry.mjs']) {
         copyFileSync(join(root, 'tests', file), join(packageDir, 'tests', file));
