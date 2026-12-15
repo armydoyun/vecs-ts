@@ -181,6 +181,46 @@ console.log(m.clone.invert().mul(m).trace);       // 4
 정확한 특이성 판정은 보장하지 않고, 조건수가 매우 큰 가역 행렬도 거부될 수 있습니다.
 [Mat4 설계와 수치 한계](https://github.com/armydoyun/vecs-ts/blob/main/docs/design/EXPANSION-02A.md)
 
+#### 행렬-벡터 곱 (`multiplyVector`)
+
+```typescript
+import { Mat2, Mat3, Mat4, Vec3 } from 'vecs-ts';
+
+// 행 우선으로 저장하고 열벡터에 Mv를 적용합니다. 각 결과 성분은 행렬의 행과 벡터의 내적입니다.
+const m3 = new Mat3(
+    1, 2, 3,
+    0, 1, 4,
+    5, 6, 0
+);
+const v = new Vec3(2, -1, 3);
+
+console.log(Mat3.multiplyVector(m3, v).toArray()); // [9, 11, 4]
+console.log(m3.multiplyVector(v).toArray());       // [9, 11, 4] (정적 형태와 같은 결과)
+console.log(v.toArray(), [...m3]);                 // 행렬과 입력 벡터는 바뀌지 않습니다
+
+const quarterTurn = new Mat2(
+    0, -1,
+    1,  0
+);
+console.log(quarterTurn.multiplyVector({ x: 1, y: 0 }).toArray()); // [0, 1]
+
+const m4 = new Mat4(
+    1, 0, 0, 2,
+    0, 2, 0, 3,
+    0, 0, 4, 4,
+    0, 0, 0, 1
+);
+console.log(m4.multiplyVector({ x: 1, y: 1, z: 1, w: 1 }).toArray()); // [3, 5, 8, 1]
+```
+
+`Mat2.multiplyVector(matrix, vector)`와 `matrix.multiplyVector(vector)`는 `Vec2Like`를 받아 새 `Vec2`를,
+`Mat3`는 `Vec3Like` → `Vec3`, `Mat4`는 `Vec4Like` → `Vec4`를 반환합니다. 필요한 성분이 모두 있는 구조적
+객체만 받으며(선택 성분이 있는 `VecLike`, 낮은 차원의 벡터, 배열은 타입 오류) 상위 차원의 추가 성분은 읽지
+않습니다. 인스턴스 형태도 receiver 행렬을 바꾸지 않는 읽기 연산입니다(행렬을 바꾸는 `matrix.mul(other)`와
+다릅니다). 입력 검증·epsilon·예외는 없으며 `NaN`/`Infinity`와 overflow/underflow는 JavaScript 산술 규칙을
+따릅니다. `Mat4.multiplyVector`는 원시 4성분 곱이며 동차 나눗셈을 하지 않습니다.
+[설계](https://github.com/armydoyun/vecs-ts/blob/main/docs/design/EXPANSION-02B.md)
+
 ---
 
 ## 📖 API 문서 (API Documentation)
