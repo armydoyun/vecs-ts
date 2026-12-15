@@ -318,3 +318,12 @@ test('seeded properties: symmetry, identity, epsilon 0 equivalence, monotonicity
         }
     }
 });
+
+test('documented numerical limit: the difference is rounded before it is compared with epsilon', () => {
+    // The exact difference 1 + 2^-60 exceeds epsilon 1, but its double rounding is exactly 1.
+    // No rational arithmetic is added to the product code; the limit is documented instead.
+    for (const Vector of [Vec2, Vec3, Vec4, IntVec2, IntVec3, IntVec4]) {
+        const dim = Vector.name.endsWith('2') ? 2 : Vector.name.endsWith('3') ? 3 : 4;
+        assert.equal(new Vector(...pad([1], dim)).equalsApprox(operand(dim, [-(2 ** -60)]), 1), true, Vector.name);
+    }
+});

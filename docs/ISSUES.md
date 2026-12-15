@@ -21,7 +21,7 @@ RECOVERY-02A~03A에서 VEC-001~007, VEC-009는 해결되어 정상 회귀 테스
 | ID | 문제 | 근거 | 선택지(요약) |
 | --- | --- | --- | --- |
 | ISS-01 | **해결(EXPANSION-01B, 소유자 승인 호환성 파괴).** `Vec3.angleTo`/`Vec4.angleTo`가 같은 각을 3·4개 성분에 반복한 벡터를 반환했다. 이제 `Vec2/3/4.angleTo`는 모두 부호 없는 각도(라디안 `number`)이며 계산은 스케일링한 `atan2(|a ∧ b|, a · b)`다. 기존 `acos` 구현의 거의 평행 입력의 0 반올림과 극단적 크기의 `NaN`도 같이 해결됐다. | 실행 / [EXPANSION-01B](design/EXPANSION-01B.md), [마이그레이션](MIGRATION.md) | 해결: 선택지 (b) |
-| ISS-02 | `equals` 정책이 클래스마다 다르다. `Vec2`/`Vec3`는 `epsilon`(기본 1e-6, 엄격한 `<`) 근사 비교, `Vec4`와 정수 벡터는 `===` 정확 비교, 시그니처에 epsilon이 없다. 실행: `Vec3(1,2,3).equals({x:1+5e-7,y:2,z:3})`는 `true`. | 코드 `equals` 7곳 / 실행 / 기록 [RECOVERY-03B](design/RECOVERY-03B.md) | 정확·근사 비교를 별도 이름으로 분리하고 일관 적용. 기존 `equals`의 의미는 호환성 파괴 여부를 결정해 처리 |
+| ISS-02 | **해결(EXPANSION-01C, 소유자 승인 호환성 파괴).** `equals` 정책이 클래스마다 달랐다(`Vec2`/`Vec3`는 `epsilon` 기본 1e-6의 엄격한 `<` 근사 비교, `Vec4`와 정수 벡터는 `===`). 이제 여섯 클래스 모두 `equals(vec)`는 `===` 정확 비교이고 `equalsApprox(vec, epsilon = 1e-6)`가 포함 경계의 성분별 절대 오차 비교다. | 실행 / [EXPANSION-01C](design/EXPANSION-01C.md), [마이그레이션](MIGRATION.md) | 해결: 별도 이름으로 분리하고 기존 `equals`를 정확 비교로 변경 |
 | ISS-03 | 행렬 `norm`은 첫 행의 유클리드 길이, `norm1`은 모든 성분 절댓값 합, `normInf`는 최대 절댓값으로 표준 행렬 노름과 다르다. 첫 행이 0이고 나머지가 비영이어도 `norm`은 0이다. | 기록 [RECOVERY-03C](design/RECOVERY-03C.md#노름) / 코드 `src/mat2.ts`, `src/mat3.ts` | (a) 의미 유지 + 유도 노름·정확한 이름의 신규 API 추가 (b) 기존 getter 의미 변경(호환성 파괴) |
 | ISS-04 | 행렬 `get(i, j)`/`set(i, j, v)`와 `getMinor`/`getCofactor`가 범위 밖 인덱스를 검증하지 않는다. 실행: `Mat3.get(9,9)`는 `undefined`, `Mat2.set(5,5,9)`는 조용히 무시, `Mat3.getMinor(5,5)`는 숫자 `-2`를 반환한다. | 실행 / 코드 `src/mat3.ts:109-180` / 기록 [RECOVERY-03C](design/RECOVERY-03C.md) | 예외 정책(`RangeError`)과 반환 타입(`number`인데 `undefined` 반환) 중 선택. 새 예외 정책이므로 소유자 승인 필요 |
 | ISS-05 | 정적 Manhattan 거리 이름이 일관되지 않는다. `Vec2`/`IntVec2`는 `manhattanDistance`, `Vec3/4`와 `IntVec3/4`는 `distanceManhattan`(+`distanceTaxicab`)이다. 인스턴스는 `manhattanDistance` 계열이다. | 코드: `grep` 결과 `src/*.ts` | 별칭을 추가해 일관성 확보(호환 추가). 기존 이름 제거는 호환성 파괴 |
@@ -64,7 +64,8 @@ RECOVERY-02A~03A에서 VEC-001~007, VEC-009는 해결되어 정상 회귀 테스
 | --- | --- | --- |
 | 1 | VEC-008 | **완료(EXPANSION-01A).** 선택지 비교는 [EXPANSION-00 §5](design/EXPANSION-00.md#5-vec-008-해결-방향-비교), 구현은 [EXPANSION-01A](design/EXPANSION-01A.md). |
 | 1 | ISS-01 | **완료(EXPANSION-01B).** [설계](design/EXPANSION-01B.md). |
-| 이후 | ISS-02~08 | 소유자 결정이 필요한 API 정책. 결정되면 EXPANSION-01 안에서 기능 단위로 분리해 설계하고, 결정 전에는 결함으로 등록하지 않는다. |
+| 1 | ISS-02 | **완료(EXPANSION-01C).** [설계](design/EXPANSION-01C.md). |
+| 이후 | ISS-03~08 | 소유자 결정이 필요한 API 정책. 결정되면 EXPANSION-01 안에서 기능 단위로 분리해 설계하고, 결정 전에는 결함으로 등록하지 않는다. |
 | 이후 | ISS-09~12 | 연산별 수치 계약 설계 후 처리. |
 | 측정 후 | ISS-13 | 측정으로 효과가 확인될 때만. |
 

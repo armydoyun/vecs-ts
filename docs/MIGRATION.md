@@ -2,6 +2,31 @@
 
 vecs-ts 2.0 방향의 호환성 파괴 변경과 이전 방법을 기록한다. 패키지 버전은 아직 1.6.0이며 이 변경은 배포되지 않았다. 버전 확정과 배포는 소유자 결정이다.
 
+## `equals()`는 정확 비교이고 근사 비교는 `equalsApprox()`다 (EXPANSION-01C, ISS-02)
+
+| | 1.6.0 | 변경 후 |
+| --- | --- | --- |
+| `Vec2/Vec3.equals(v)` | 성분별 `abs(a - b) < 1e-6` | `===` 정확 비교 |
+| `Vec2/Vec3.equals(v, epsilon)` | 성분별 `abs(a - b) < epsilon` | 두 번째 인수 제거(TypeScript 오류) |
+| `Vec4.equals(v)`, `IntVec2/3/4.equals(v)` | `===` 정확 비교 | 변경 없음 |
+| `equalsApprox(v, epsilon = 1e-6)` | 없음 | 여섯 클래스 모두: 성분별 `a === b \|\| abs(a - b) <= epsilon` |
+
+```ts
+// 기존 (근사 비교를 의도한 코드)
+a.equals(b);
+a.equals(b, epsilon);
+// 변경 후
+a.equalsApprox(b);
+a.equalsApprox(b, epsilon);
+```
+
+- **경계 조건이 다르다.** 기존 `Vec2/Vec3.equals`는 엄격한 `<`라서 오차가 `epsilon`과 정확히 같으면 `false`였고 `equals(a, 0)`은 자기 자신과 비교해도 항상 `false`였다. `equalsApprox`는 `<=`이므로 오차가 `epsilon`과 같으면 `true`이고 `epsilon = 0`은 `equals`와 같다. 경계에 걸리는 값의 결과가 바뀔 수 있다.
+- **소리 없는 변경 위험.** TypeScript 소비자는 `equals(vec, epsilon)`에서 컴파일 오류를 받는다. JavaScript 소비자는 초과 인수가 조용히 무시되어 `equals(b, 0.01)`이 정확 비교로 바뀐다. `.equals(` 호출을 모두 검색해 근사 비교 의도였는지 확인한다. 의도가 정확 비교였다면(예: 정수 벡터, `Vec4`) 바꿀 필요가 없다.
+- `Vec2/Vec3.equals(v)`를 기본 인수로 부르던 코드는 이제 `1e-6` 이하의 차이를 다르다고 판정한다(`NaN`은 이전과 같이 다르고, 같은 부호의 `Infinity`는 이전 `Vec2/Vec3`에서 `Infinity - Infinity = NaN` 때문에 다르다고 판정했으나 이제 같다).
+- `epsilon`은 유한하고 음수가 아닌 `number`여야 하며 `NaN`, `±Infinity`, 음수는 `RangeError`다(결과가 자명해도 던진다). 기존 `equals`는 이런 입력을 검증하지 않고 `false`를 반환했다.
+- `equalsApprox`는 최대 성분 오차 기준이다. 유클리드 거리 비교가 필요하면 `a.distance(b) <= epsilon`을 쓴다.
+- `Quat`/`Mat2`/`Mat3`에는 비교 API가 없고 이번에 추가하지 않았다.
+
 ## `Vec3.angleTo()`와 `Vec4.angleTo()`는 이제 스칼라를 반환한다 (EXPANSION-01B, ISS-01)
 
 | | 1.6.0 | 변경 후 |
