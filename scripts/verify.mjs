@@ -38,7 +38,7 @@ try {
 
     copyFileSync(join(root, 'package.json'), join(packageDir, 'package.json'));
     mkdirSync(join(packageDir, 'tests'));
-    const passingTests = ['baseline.test.mjs', 'vector-arithmetic.test.mjs', 'vec3-slerp.test.mjs', 'quat-rotation-to.test.mjs', 'rotation-contracts.test.mjs'];
+    const passingTests = ['baseline.test.mjs', 'vector-arithmetic.test.mjs', 'vec3-slerp.test.mjs', 'quat-rotation-to.test.mjs', 'rotation-contracts.test.mjs', 'vector-contracts.test.mjs'];
     for (const file of [...passingTests, 'known-bugs.test.mjs']) {
         copyFileSync(join(root, 'tests', file), join(packageDir, 'tests', file));
     }
