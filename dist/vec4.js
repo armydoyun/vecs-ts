@@ -874,8 +874,9 @@ export default class Vec4 {
         return new Vec4(angle, angle, angle, angle); // 모든 축에 동일한 각도를 반환
     }
     project(vec) {
-        const dot = this.dot(vec);
-        const lengthSquared = vec.x * vec.x + vec.y * vec.y + vec.z * vec.z + vec.w * vec.w;
+        const { x, y, z, w } = vec;
+        const dot = this.values[0] * x + this.values[1] * y + this.values[2] * (z ?? 0) + this.values[3] * (w ?? 0);
+        const lengthSquared = x * x + y * y + z * z + w * w;
         if (lengthSquared === 0) {
             this.values[0] = 0;
             this.values[1] = 0;
@@ -885,10 +886,10 @@ export default class Vec4 {
         }
         ;
         const scale = dot / lengthSquared;
-        this.values[0] = vec.x * scale;
-        this.values[1] = vec.y * scale;
-        this.values[2] = vec.z * scale;
-        this.values[3] = vec.w * scale;
+        this.values[0] = x * scale;
+        this.values[1] = y * scale;
+        this.values[2] = z * scale;
+        this.values[3] = w * scale;
         return this;
     }
     /**
@@ -941,11 +942,12 @@ export default class Vec4 {
      * @returns 원본 벡터를 법선 벡터에 대해 반사한 후 반환합니다.
      */
     reflect(normal) {
-        const dot = this.dot(normal);
-        this.values[0] -= 2 * dot * normal.x;
-        this.values[1] -= 2 * dot * normal.y;
-        this.values[2] -= 2 * dot * normal.z;
-        this.values[3] -= 2 * dot * normal.w;
+        const { x, y, z, w } = normal;
+        const dot = this.values[0] * x + this.values[1] * y + this.values[2] * (z ?? 0) + this.values[3] * (w ?? 0);
+        this.values[0] -= 2 * dot * x;
+        this.values[1] -= 2 * dot * y;
+        this.values[2] -= 2 * dot * z;
+        this.values[3] -= 2 * dot * w;
         return this;
     }
     /**

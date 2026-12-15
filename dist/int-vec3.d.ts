@@ -414,9 +414,11 @@ export default class IntVec3 {
      */
     lerp(vec: Vec3Like, t: number): IntVec3;
     /**
-     * @param vec 목표 벡터
-     * @param t 진행도
-     * @returns 원본 벡터를 목표 벡터로 구형 보간한 후 반환합니다.
+     * 원본 크기를 유지하는 최단 부분 회전을 계산하고 결과를 정수 성분으로 저장합니다.
+     * 영벡터와 같은 방향은 회전하지 않으며 반대 방향의 경로는 Quat.rotationTo를 따릅니다.
+     * @param v 목표 방향
+     * @param t 진행도 (보간은 0에서 1 사이)
+     * @returns 회전 결과를 저장한 this
      */
     slerp(v: Vec3Like, t: number): this;
     /**

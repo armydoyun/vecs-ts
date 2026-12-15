@@ -807,23 +807,25 @@ export default class Vec2 {
         const lengthB = Math.hypot(vec.x, vec.y);
         if (lengthA === 0 || lengthB === 0)
             return 0;
-        return Math.acos(dot / (lengthA * lengthB));
+        const cosTheta = dot / (lengthA * lengthB);
+        return Math.acos(Math.max(-1, Math.min(1, cosTheta)));
     }
     /**
      * @param vec 벡터
      * @returns 원본 벡터를 벡터에 투영한 후 반환합니다.
      */
     project(vec) {
-        const dot = this.dot(vec);
-        const lengthSquared = vec.x * vec.x + vec.y * vec.y;
+        const { x, y } = vec;
+        const dot = this.values[0] * x + this.values[1] * y;
+        const lengthSquared = x * x + y * y;
         if (lengthSquared === 0) {
             this.values[0] = 0;
             this.values[1] = 0;
             return this;
         }
         const scale = dot / lengthSquared;
-        this.values[0] = vec.x * scale;
-        this.values[1] = vec.y * scale;
+        this.values[0] = x * scale;
+        this.values[1] = y * scale;
         return this;
     }
     /**
@@ -872,9 +874,10 @@ export default class Vec2 {
      * @returns 원본 벡터를 법선 벡터에 대해 반사한 후 반환합니다.
      */
     reflect(normal) {
-        const dot = this.dot(normal);
-        this.values[0] -= 2 * dot * normal.x;
-        this.values[1] -= 2 * dot * normal.y;
+        const { x, y } = normal;
+        const dot = this.values[0] * x + this.values[1] * y;
+        this.values[0] -= 2 * dot * x;
+        this.values[1] -= 2 * dot * y;
         return this;
     }
     /**

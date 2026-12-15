@@ -836,19 +836,31 @@ export default class IntVec3 {
     }
 
     /**
-     * @param vec 목표 벡터
-     * @param t 진행도
-     * @returns 원본 벡터를 목표 벡터로 구형 보간한 후 반환합니다.
+     * 원본 크기를 유지하는 최단 부분 회전을 계산하고 결과를 정수 성분으로 저장합니다.
+     * 영벡터와 같은 방향은 회전하지 않으며 반대 방향의 경로는 Quat.rotationTo를 따릅니다.
+     * @param v 목표 방향
+     * @param t 진행도 (보간은 0에서 1 사이)
+     * @returns 회전 결과를 저장한 this
      */
     public slerp(v: Vec3Like, t: number) {
-        const vector = new IntVec3(v.x, v.y, v.z);
-        const dot = this.normalized.dot(vector.normalized);
-        const theta = Math.acos(dot) * t;
-        const surface = this.clone.cross(v).normalized;
-        const rotated = this.rotationFromQuaternion(surface, theta);
-        this.x = rotated.x;
-        this.y = rotated.y;
-        this.z = rotated.z;
+        if (t === 0) return this;
+
+        const rotation = Quat.rotationTo(this, v);
+        const { x, y, z, w } = rotation;
+        const sinHalf = Math.hypot(x, y, z);
+        if (sinHalf === 0) return this;
+        if (t === 1) {
+            rotation.rotateVec3(this);
+            return this;
+        }
+
+        const halfAngle = t * Math.atan2(sinHalf, w);
+        const sin = Math.sin(halfAngle);
+        rotation.x = (x / sinHalf) * sin;
+        rotation.y = (y / sinHalf) * sin;
+        rotation.z = (z / sinHalf) * sin;
+        rotation.w = Math.cos(halfAngle);
+        rotation.rotateVec3(this);
         return this;
     }
 
