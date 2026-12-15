@@ -38,11 +38,11 @@ try {
 
     copyFileSync(join(root, 'package.json'), join(packageDir, 'package.json'));
     mkdirSync(join(packageDir, 'tests'));
-    const passingTests = ['baseline.test.mjs', 'vector-arithmetic.test.mjs', 'vec3-slerp.test.mjs'];
+    const passingTests = ['baseline.test.mjs', 'vector-arithmetic.test.mjs', 'vec3-slerp.test.mjs', 'quat-rotation-to.test.mjs'];
     for (const file of [...passingTests, 'known-bugs.test.mjs']) {
         copyFileSync(join(root, 'tests', file), join(packageDir, 'tests', file));
     }
-    check('Baseline, vector arithmetic and Vec3 slerp tests', ['--test', ...passingTests.map(file => join(packageDir, 'tests', file))]);
+    check('Passing regression tests', ['--test', ...passingTests.map(file => join(packageDir, 'tests', file))]);
     check('Known defect verifier tests', ['--test', 'tests/known-defect-verifier.test.mjs']);
     check('Known defect cases', ['scripts/verify-known-defects.mjs', join(packageDir, 'tests/known-bugs.test.mjs')]);
 

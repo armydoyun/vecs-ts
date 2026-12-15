@@ -17,6 +17,10 @@ export default class Quat {
      * @returns 생성된 쿼터니언
      */
     static fromEuler(x: number, y: number, z: number, priority?: RotationPriority): Quat;
+    /**
+     * 두 유한한 비영벡터의 방향을 잇는 최단 회전의 단위 쿼터니언을 반환합니다.
+     * 어느 한 입력이 영벡터이면 항등 회전을 반환합니다.
+     */
     static rotationTo(a: Vec3Like, b: Vec3Like): Quat;
     /**
      * 두 쿼터니언 사이를 구면 선형 보간한 새로운 쿼터니언을 반환합니다.
