@@ -143,9 +143,9 @@ npm ci
 npm run typecheck
 npm test
 npm run verify
-npm run test:known   # 현재 VEC-008 한 건에서 의도적으로 실패(종료 코드 1)
+npm run test:known   # 등록된 결함이 있으면 의도적으로 실패, 등록부가 비면 통과(현재 비어 있음)
 ```
 
-- `npm run test:known`의 실패를 숨기거나 기댓값을 구현에 맞추지 않는다. VEC-008의 기존 assertion은 해결 PR이 승인된 계약에 따라 정상 회귀로 승격할 때까지 유지한다.
+- 등록된 결함이 있을 때 `npm run test:known`의 실패를 숨기거나 기댓값을 구현에 맞추지 않는다. 등록된 assertion은 해결 PR이 승인된 계약에 따라 정상 회귀로 승격할 때까지 유지한다. 등록부가 비면 `test:known`은 통과해야 하며 검증기와 CI가 이를 확인한다.
 - CI는 Node.js 22/24에서 위 절차와 `dist/` 불변을 확인한다.
 - 소스·생성 선언·패키지 진입점·실제 import 동작을 함께 검증한다. 제품 코드를 바꾸지 않는 문서 PR은 소스와 `dist/`, `package.json`의 불변을 확인한다.

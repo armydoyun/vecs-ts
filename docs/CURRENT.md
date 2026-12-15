@@ -4,7 +4,7 @@
 
 ## EXPANSION-00 (현재)
 
-RECOVERY는 종료됐고 개발 정책이 정립됐다. 제품 코드와 공개 선언은 변경하지 않았다. 규칙은 [DEVELOPMENT.md](DEVELOPMENT.md)와 [AGENTS.md](../AGENTS.md), 문제 분류는 [ISSUES.md](ISSUES.md), 결정 근거와 VEC-008 선택지 비교는 [EXPANSION-00 설계](design/EXPANSION-00.md)에 있다. 다음 작업 후보는 VEC-008이며 방향은 소유자 결정 대기다. 아래 기록은 각 RECOVERY 단계 시점의 서술이다.
+RECOVERY는 종료됐고 개발 정책이 정립됐다. 제품 코드와 공개 선언은 변경하지 않았다. 규칙은 [DEVELOPMENT.md](DEVELOPMENT.md)와 [AGENTS.md](../AGENTS.md), 문제 분류는 [ISSUES.md](ISSUES.md), 결정 근거와 VEC-008 선택지 비교는 [EXPANSION-00 설계](design/EXPANSION-00.md)에 있다. 첫 제품 작업은 EXPANSION-01A다: 소유자가 승인한 B안(2.0 방향)으로 `Quat.conjugate()`를 실제 켤레로 바꾸고 `invert()`/`inversed`를 추가했으며 VEC-008을 해결했다(패키지 버전은 1.6.0 유지, 미배포). [설계](design/EXPANSION-01A.md) · [마이그레이션](MIGRATION.md) 아래 기록은 각 RECOVERY 단계 시점의 서술이다.
 
 
 ```sh

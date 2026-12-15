@@ -60,6 +60,7 @@ try {
         'vector-arithmetic.test.mjs',
         'vec3-slerp.test.mjs',
         'quat-rotation-to.test.mjs',
+        'quat-conjugate-inverse.test.mjs',
         'rotation-contracts.test.mjs',
         'vector-contracts.test.mjs',
         'matrix-contracts.test.mjs',

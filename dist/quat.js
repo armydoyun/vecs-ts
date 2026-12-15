@@ -314,17 +314,41 @@ export default class Quat {
         return this;
     }
     /**
-     * 기존 동작에 따라 비영쿼터니언을 역원 q* / |q|²로 변경하고 this를 반환합니다.
+     * 수학적 켤레 q*로 this를 변경하고 this를 반환합니다. 벡터부의 부호를 반전하고 스칼라부는 유지합니다.
+     * 2.0 방향의 변경: 1.6.0까지는 역원을 저장했습니다. 역원은 invert()를 사용합니다.
      */
     conjugate() {
-        const dot = this.lengthSquared;
-        if (dot > 0) {
-            const invDot = 1 / dot;
-            this.x *= -invDot;
-            this.y *= -invDot;
-            this.z *= -invDot;
-            this.w *= invDot;
+        this.x = -this.x;
+        this.y = -this.y;
+        this.z = -this.z;
+        return this;
+    }
+    /**
+     * 역원 q* / |q|²을 새 쿼터니언으로 반환합니다. 영쿼터니언이면 RangeError를 던집니다.
+     */
+    get inversed() {
+        return this.clone.invert();
+    }
+    /**
+     * this를 역원 q* / |q|²로 변경하고 this를 반환합니다.
+     * 영쿼터니언은 역원이 없으므로 RangeError를 던지며 this는 변경되지 않습니다.
+     * |q|²을 직접 계산하지 않고 최대 성분으로 나눈 값을 쓰므로 유한한 입력의 |q|²이
+     * overflow/underflow해도 결과가 유지됩니다. 역원 자체가 유한 범위를 넘으면 Infinity가 됩니다.
+     * NaN/Infinity 성분은 정책 밖이며 NaN이 전파됩니다.
+     */
+    invert() {
+        const x = this.values[0], y = this.values[1], z = this.values[2], w = this.values[3];
+        const max = Math.max(Math.abs(x), Math.abs(y), Math.abs(z), Math.abs(w));
+        if (max === 0) {
+            throw new RangeError("The zero quaternion has no inverse.");
         }
+        const sx = x / max, sy = y / max, sz = z / max, sw = w / max;
+        const scaledLengthSquared = sx * sx + sy * sy + sz * sz + sw * sw;
+        // q* / |q|² = (q*/max) / (max · |q/max|²). 대입은 모든 성분을 계산한 뒤에 한다.
+        this.values[0] = -sx / scaledLengthSquared / max;
+        this.values[1] = -sy / scaledLengthSquared / max;
+        this.values[2] = -sz / scaledLengthSquared / max;
+        this.values[3] = sw / scaledLengthSquared / max;
         return this;
     }
     /**

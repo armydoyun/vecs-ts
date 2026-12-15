@@ -116,7 +116,7 @@ README와 `docs/CONTRACTS.md`에 소비자용으로 정리했다. 극단적 크�
 4. `npm ci`
 5. `npm run typecheck`
 6. `npm test` (정상 회귀 전체)
-7. `npm run test:known` — VEC-008 한 건의 실패(종료 코드 1)만 있어야 한다.
+7. `npm run test:known` — 등록된 결함의 실패만 있어야 한다. 등록부가 비어 있으면(EXPANSION-01A 이후) 통과해야 한다. (RECOVERY-05 시점에는 VEC-008 한 건의 실패, 종료 코드 1)
 8. `npm run verify` — JavaScript·선언 재현성, 알려진 결함 검증기, tarball 구성·크기, 설치 소비자 검증.
 9. `npm pack --dry-run --json`으로 파일 목록과 크기를 직접 확인한다.
 10. 병합 대상 커밋의 Node.js 22/24 CI가 모두 성공했는지 확인한다.

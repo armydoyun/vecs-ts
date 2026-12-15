@@ -27,8 +27,13 @@ jobs:
       - run: npm run typecheck
       - run: npm run verify
       - run: npm test
-      - name: Known defects still fail only on VEC-008
+      - name: Known defect run matches the registry
+        # Registered defects must make test:known fail; with an empty registry it must pass.
         run: |
-          if npm run test:known; then echo "test:known unexpectedly passed"; exit 1; fi
+          registered=$(node -e "import('./scripts/known-defects.mjs').then(m => console.log(m.knownDefects.length))")
+          if npm run test:known; then status=0; else status=1; fi
+          echo "registered defects: $registered, test:known exit: $status"
+          if [ "$registered" -gt 0 ] && [ "$status" -eq 0 ]; then echo "test:known unexpectedly passed"; exit 1; fi
+          if [ "$registered" -eq 0 ] && [ "$status" -ne 0 ]; then echo "test:known failed with an empty registry"; exit 1; fi
       - name: Builds leave the tracked distribution unchanged
         run: git diff --exit-code -- dist && test -z "$(git status --porcelain)"

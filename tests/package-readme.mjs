@@ -30,4 +30,7 @@ assert.equal(Mat3.mul(matrix, Mat3.identity).toString(), '┌ 1 2 3 ┐\n│ 0 1
 
 const quat = new Quat(1, 2, 3, 4);
 assert.deepEqual([...quat.conjugated], [-1, -2, -3, 4]);
+assert.deepEqual([...quat.clone.conjugate()], [-1, -2, -3, 4]);
+assert.deepEqual([...quat.inversed].map(v => Math.round(v * 30)), [-1, -2, -3, 4]);
+assert.throws(() => new Quat(0, 0, 0, 0).inversed, RangeError);
 console.log('README examples verified against the installed package.');
