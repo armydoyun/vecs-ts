@@ -7,8 +7,8 @@
 - ESM 전용 패키지다(`"type": "module"`). CommonJS 빌드와 `exports` 필드는 없다.
 - `main`은 `dist/vec.js`, `types`는 `dist/vec.d.ts`다. `import { Vec3 } from 'vecs-ts'`가 기본 경로다.
 - 기존 deep import(`vecs-ts/dist/vec3.js`, `vecs-ts/dist/mat.js` 등)는 `exports`로 막지 않았고 그대로 동작한다.
-- 공개 클래스 아홉 개: `Vec2`, `Vec3`, `Vec4`, `IntVec2`, `IntVec3`, `IntVec4`, `Quat`, `Mat2`, `Mat3`. 값 `RotationPriority`(`XYZ=0, XZY=1, YXZ=2, YZX=3, ZXY=4, ZYX=5`, 숫자와 이름의 양방향 매핑)도 `dist/vec.js`에서 내보낸다.
-- 공개 타입: `Vec2Array`, `Vec3Array`, `Vec4Array`, `VecArray`, `Vec2Like`, `Vec3Like`, `Vec4Like`, `VecLike`(구조적 입력), `Mat2Array`, `Mat3Array`(`dist/mat.js`).
+- 공개 클래스 열 개: `Vec2`, `Vec3`, `Vec4`, `IntVec2`, `IntVec3`, `IntVec4`, `Quat`, `Mat2`, `Mat3`, `Mat4`. 값 `RotationPriority`(`XYZ=0, XZY=1, YXZ=2, YZX=3, ZXY=4, ZYX=5`, 숫자와 이름의 양방향 매핑)도 `dist/vec.js`에서 내보낸다.
+- 공개 타입: `Vec2Array`, `Vec3Array`, `Vec4Array`, `VecArray`, `Vec2Like`, `Vec3Like`, `Vec4Like`, `VecLike`(구조적 입력), `Mat2Array`, `Mat3Array`, `Mat4Array`(`dist/mat.js`).
 - `RotationPriority`의 구현은 `dist/rotation-priority.js`로 옮겨졌고 `dist/vec.js`가 다시 내보낸다. 두 경로는 같은 객체를 가리킨다. 1.6.0 tarball에는 이 파일이 없었으므로 추가된 deep import 경로다.
 
 ## 가변·불변 연산과 반환값
