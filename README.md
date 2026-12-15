@@ -110,7 +110,7 @@ console.log(point.round(5).toString()); // "(-1.00, 0.00, 0.00)"
 이전 방향에 의존하는 호출은 전달하는 각도의 부호를 바꾸면 기존 방향을 얻을 수 있습니다.
 `IntVec3`의 회전 결과는 성분별 `Math.floor` 후 Int32에 저장하며, 정수 경계에서는 회전 공식의 반올림 차이가 결과에 반영될 수 있습니다.
 
-`Quat.conjugated`는 켤레를 새 객체로 반환합니다. 기존 `Quat.conjugate()`는 비영쿼터니언을 역원으로 바꿉니다.
+`Quat.conjugate()`는 `this`를 켤레로 바꾸고, `Quat.conjugated`는 켤레를 새 객체로 반환합니다. 역원 `q*/|q|²`은 `invert()`(`this` 변경)와 `inversed`(새 객체)이며 영쿼터니언이면 `RangeError`를 던집니다. 이전에 `conjugate()`가 역원을 저장했으므로 [마이그레이션 안내](https://github.com/armydoyun/vecs-ts/blob/main/docs/MIGRATION.md)를 참고하세요.
 [Euler 순서, 입력 전제 및 호환성 상세](https://github.com/armydoyun/vecs-ts/blob/main/docs/design/RECOVERY-03A.md)
 
 ### 행렬 (Matrix) 사용 예시
@@ -197,7 +197,6 @@ console.log(vec[0]);  // 1
 
 ### 알려진 한계
 
-* `Quat.conjugate()`는 켤레가 아니라 역원을 저장합니다(켤레는 `Quat.conjugated`). 알려진 결함 VEC-008로 추적 중이며 이번 복구에서 바꾸지 않았습니다.
 * 행렬 `norm`은 첫 행의 길이이고 `norm1`/`normInf`는 모든 성분의 절댓값 합/최댓값으로, 표준 유도 노름과 다릅니다.
 * 극단적인 크기나 NaN/Infinity 입력의 수치 안정성, 행렬 인덱스 검증, 벡터 비교와 `angleTo` 반환 타입은 개편 후보입니다.
 * 특이 행렬의 `inversed`는 `Error`를 던집니다.

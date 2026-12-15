@@ -31,7 +31,9 @@
 - 오른손 능동 회전, 라디안, 열벡터. +Z축으로 `π/2` 회전하면 +X는 +Y로 간다.
 - `RotationPriority.XYZ`는 고정 좌표축을 기준으로 X, Y, Z 순서로 적용한다(행렬 `Rz·Ry·Rx`, 쿼터니언 `qz·qy·qx`).
 - `Quat.rotateVec3`는 단위 쿼터니언을, 축·각도 API는 단위 축을 전제로 한다. 비단위 입력의 결과는 계약 밖이다.
-- `Quat.conjugated`는 켤레를 새 객체로 반환한다. 기존 `Quat.conjugate()`는 켤레가 아니라 **역원**을 `this`에 저장한다(단위 쿼터니언에서만 둘이 같다). 이 불일치는 알려진 결함 VEC-008로 남아 있다.
+- 켤레는 벡터부의 부호를 반전하고 스칼라부를 유지한다. `Quat.conjugate()`는 `this`를 켤레로 바꾸고 `this`를 반환하며, `Quat.conjugated`는 켤레를 새 객체로 반환한다.
+- 역원은 `q*/|q|²`이다. `Quat.invert()`는 `this`를 역원으로 바꾸고 `this`를 반환하며, `Quat.inversed`는 새 객체를 반환한다. 영쿼터니언은 역원이 없으므로 둘 다 `RangeError`를 던지고 `this`는 바뀌지 않는다. `|q|²`의 overflow/underflow와 subnormal 성분 소실을 피해 극단적인 유한 크기에서도 결과가 유지된다(일반적인 반올림 오차 수준이며 모든 입력의 완전한 반올림은 보장하지 않고, 역원이 유한 범위를 넘으면 `Infinity`). NaN/Infinity 입력의 정책은 없다. 단위 쿼터니언에서는 켤레와 역원이 같다.
+- **호환성 파괴:** 1.6.0까지 `conjugate()`는 켤레가 아니라 역원을 저장했다. 비단위 쿼터니언에서 결과가 다르며 타입 오류로 드러나지 않는다. [마이그레이션 안내](https://github.com/armydoyun/vecs-ts/blob/main/docs/MIGRATION.md)
 - Minecraft Bedrock의 좌표·카메라·Euler 규약과의 변환은 검증하지 않았다.
 
 ## 행렬
@@ -42,6 +44,6 @@
 ## 알려진 한계
 
 - 특이 행렬의 `inversed`는 `Error`를 던진다.
-- 극단적인 크기·반평행 입력, NaN/Infinity에 대한 수치 안정성 정책은 정하지 않았다.
+- 극단적인 크기·반평행 입력, NaN/Infinity에 대한 수치 안정성 정책은 정하지 않았다(쿼터니언 역원의 극단적 유한 크기는 예외로 계약에 포함).
 - 벡터 비교 정책, `Vec3/4.angleTo`의 반환 타입, 행렬 인덱스 검증, 정수 벡터 정규화 의미는 개편 후보다.
 - 성능과 동작은 Node.js 22/24 환경의 테스트로만 확인했다. 다른 JavaScript 엔진(Bedrock 포함)과 브라우저 번들러는 검증하지 않았다.

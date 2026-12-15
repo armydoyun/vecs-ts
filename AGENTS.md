@@ -4,7 +4,7 @@ Recovered from the published npm package vecs-ts@1.6.0. Original TypeScript impl
 
 ## Code and verification
 - Prefer simple, explicit TypeScript and fixed-dimension arithmetic. Avoid deep inheritance, unnecessary abstractions, frameworks, or new runtime dependencies (the runtime dependency count is zero). Use four-space indentation and ES modules.
-- Install with `npm ci` (the lockfile is committed). Run `npm run typecheck`, `npm test`, `npm run verify` and `npm run test:known`. `test:known` is intentionally failing on exactly one assertion (VEC-008) until it is resolved; do not suppress, delete or redefine it to fit the implementation.
+- Install with `npm ci` (the lockfile is committed). Run `npm run typecheck`, `npm test`, `npm run verify` and `npm run test:known`. `test:known` fails intentionally only while a defect is registered in `scripts/known-defects.mjs` (currently none, so it passes); do not suppress, delete or redefine a registered assertion to fit the implementation.
 - Reproduce each defect with a failing test before fixing it. Verify source, generated declarations, package entry points and real import behavior. Distinguish direct execution from code inspection and untested hypotheses. Never report a check you did not run.
 - Performance claims require measurement (`npm run bench`); do not state them otherwise.
 

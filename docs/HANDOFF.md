@@ -8,8 +8,8 @@
 | --- | --- |
 | 기준 | `main` 31286f4 (RECOVERY-05 병합, CI Node.js 22/24 성공) |
 | 공개 클래스 | 9개(`Vec2/3/4`, `IntVec2/3/4`, `Quat`, `Mat2/3`) |
-| 테스트 | 정상 회귀 401건, 결함 검증기 11건 |
-| 등록 결함 | 최초 9건 중 8건 해결, **VEC-008 미해결** |
+| 테스트 | 정상 회귀 `npm test`, 결함 검증기 테스트(`tests/known-defect-verifier.test.mjs`). 개수는 CI 결과 참고 |
+| 등록 결함 | 최초 9건 모두 해결(VEC-008은 EXPANSION-01A에서 해결). 등록부는 비어 있음 |
 | 런타임 의존성 | 없음. 개발 의존성은 TypeScript 5.8.3 |
 | 버전 / 라이선스 | 1.6.0 유지. ISC(package.json) 대 MIT(README) 충돌은 미결. 실제 배포 보류 |
 

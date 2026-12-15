@@ -84,9 +84,24 @@ export default class Quat {
      */
     slerp(other: Quat, t: number): this;
     /**
-     * 기존 동작에 따라 비영쿼터니언을 역원 q* / |q|²로 변경하고 this를 반환합니다.
+     * 수학적 켤레 q*로 this를 변경하고 this를 반환합니다. 벡터부의 부호를 반전하고 스칼라부는 유지합니다.
+     * 2.0 방향의 변경: 1.6.0까지는 역원을 저장했습니다. 역원은 invert()를 사용합니다.
      */
     conjugate(): this;
+    /**
+     * 역원 q* / |q|²을 새 쿼터니언으로 반환합니다. 영쿼터니언이면 RangeError를 던집니다.
+     */
+    get inversed(): Quat;
+    /**
+     * this를 역원 q* / |q|²로 변경하고 this를 반환합니다.
+     * 영쿼터니언은 역원이 없으므로 RangeError를 던지며 this는 변경되지 않습니다.
+     * |q|²이 안전한 범위에 있으면 직접 계산해 q*를 한 번만 나눕니다. 그렇지 않으면(|q|²이
+     * overflow/underflow할 수 있는 크기) 최대 성분으로 나눈 값으로 계산합니다. 두 경로 모두
+     * 유한한 입력의 |q|² overflow/underflow에도 결과가 유지됩니다. 역원 자체가 유한 범위를
+     * 넘으면 Infinity가 됩니다. 직접 경로는 성분이 subnormal인 역원도 한 번의 나눗셈으로 구합니다.
+     * NaN/Infinity 성분은 정책 밖이며 NaN이 전파됩니다.
+     */
+    invert(): this;
     /**
      * 쿼터니언의 회전 각만 반환합니다.
      */

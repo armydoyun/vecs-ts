@@ -1,14 +1,10 @@
-// Intentionally red at the recovered v1.6.0 baseline. These are desired-behavior tests.
+// Desired-behavior tests for open defects. Each test added here must fail intentionally and
+// be registered in scripts/known-defects.mjs with its exact assertion. No defect is open
+// (VEC-008 moved to tests/quat-conjugate-inverse.test.mjs in EXPANSION-01A), so the file holds
+// only the sentinel below. `npm run test:known` then succeeds and the verifier requires exactly
+// this one passing test: a file without tests or any other test is rejected. Remove the sentinel
+// when the first defect is registered. Its name must match emptyRegistryTestName in
+// scripts/verify-known-defects.mjs.
 import test from 'node:test';
-import assert from 'node:assert/strict';
-import { Quat } from '../dist/vec.js';
 
-const near = (actual, expected, eps = 1e-10) => {
-    assert.equal(actual.length, expected.length);
-    actual.forEach((v, i) => assert.ok(Math.abs(v - expected[i]) <= eps, `${v} != ${expected[i]} at ${i}`));
-};
-
-test('conjugate agrees with conjugated for a non-unit quaternion', () => {
-    const q = new Quat(1, 2, 3, 4), a = q.clone.conjugate(), b = q.conjugated;
-    near([a.x, a.y, a.z, a.w], [b.x, b.y, b.z, b.w]);
-});
+test('no known defects are registered', () => {});
