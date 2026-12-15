@@ -81,6 +81,16 @@ function samples(n) {
     }));
 }
 
+function referenceNorms(rows) {
+    const abs = rows.map(row => row.map(Math.abs));
+    const sum = values => values.reduce((total, value) => total + value, 0);
+    return {
+        frobenius: Math.sqrt(sum(abs.flat().map(value => value * value))),
+        one: Math.max(...transpose(abs).map(sum)),
+        inf: Math.max(...abs.map(sum)),
+    };
+}
+
 const mat3Integer = [[1, 2, 3], [0, 1, 4], [5, 6, 0]];
 const mat3Singular = [[1, 2, 3], [4, 5, 6], [5, 7, 9]];
 
@@ -167,24 +177,46 @@ for (const [Matrix, integer, singular, pivotSwap] of [
         }
     });
 
-    test(`${name} snapshots unchecked numeric index behavior`, () => {
-        const matrix = make(Matrix, integer);
-        for (const [i, j] of [[n, 0], [-1, 0], [0, 0.5]]) {
-            assert.equal(matrix.get(i, j), undefined);
-            matrix.set(i, j, 77);
+    test(`${name} get, set, getRow and getColumn keep valid-coordinate behavior, including -0`, () => {
+        for (const i of [...Array(n).keys()]) {
+            for (const j of [...Array(n).keys()]) {
+                assert.equal(Object.is(make(Matrix, integer).get(i, j), integer[i][j]), true, `get(${i}, ${j})`);
+            }
         }
+        const matrix = make(Matrix, integer);
+        assert.equal(matrix.get(-0, -0), integer[0][0]);
+        assert.deepEqual(matrix.getRow(-0), integer[0]);
+        assert.deepEqual(matrix.getColumn(-0), transpose(integer)[0]);
+        assert.equal(matrix.set(-0, -0, 55), undefined);
+        assert.equal(matrix.get(0, 0), 55);
+        // Returned rows and columns remain independent copies.
+        matrix.getRow(0)[0] = 99;
+        matrix.getColumn(0)[0] = 99;
+        assert.equal(matrix.get(0, 0), 55);
+    });
+
+    test(`${name} rejects invalid row and column indices with RangeError`, () => {
+        const nonNumbers = ['0', '1', '', null, undefined, true, 1n, [], [0], {}, Symbol('i')];
+        const invalid = [n, n + 1, -1, 0.5, 1 / n, NaN, Infinity, -Infinity, 2 ** 53, ...nonNumbers];
+        const matrix = make(Matrix, integer);
+        for (const bad of invalid) {
+            const label = typeof bad === 'symbol' ? 'symbol' : typeof bad === 'bigint' ? `${bad}n` : JSON.stringify(bad) ?? String(bad);
+            // Each axis is checked on its own while the other axis is valid.
+            for (const [i, j] of [[bad, 0], [0, bad], [1, bad], [bad, 1]]) {
+                assert.throws(() => matrix.get(i, j), RangeError, `get with ${label}`);
+                assert.throws(() => matrix.set(i, j, 77), RangeError, `set with ${label}`);
+            }
+            assert.throws(() => matrix.getRow(bad), RangeError, `getRow(${label})`);
+            assert.throws(() => matrix.getColumn(bad), RangeError, `getColumn(${label})`);
+        }
+        for (const [i, j] of [[0, n], [1, -1], [1 / n, 0], [n, n], [-1, -1]]) {
+            assert.throws(() => matrix.get(i, j), RangeError);
+            assert.throws(() => matrix.set(i, j, 77), RangeError);
+        }
+        // Failed set calls never modify any element.
         assert.deepEqual([...matrix], integer.flat());
-        assert.equal(matrix.get(0, n), integer[1][0]);
-        assert.equal(matrix.get(1, -1), integer[0][n - 1]);
-        assert.equal(matrix.get(1 / n, 0), integer[0][1]);
-        assert.deepEqual(matrix.getRow(n), Array(n).fill(undefined));
-        assert.deepEqual(matrix.getRow(0.5), n === 2 ? [integer[0][1], integer[1][0]] : Array(n).fill(undefined));
-        assert.deepEqual(matrix.getColumn(n), [...integer.slice(1).map(row => row[0]), undefined]);
-        assert.deepEqual(matrix.getColumn(0.5), Array(n).fill(undefined));
-        matrix.set(0, n, 77);
-        matrix.set(1 / n, 0, 88);
-        assert.equal(matrix.get(1, 0), 77);
-        assert.equal(matrix.get(0, 1), 88);
+        assert.throws(() => matrix.get(), RangeError);
+        assert.throws(() => matrix.getRow(), RangeError);
     });
 
     test(`${name} static and mutating arithmetic match independent arrays`, () => {
@@ -335,17 +367,101 @@ for (const [Matrix, integer, singular, pivotSwap] of [
         }
     });
 
-    test(`${name} norms preserve the Frobenius, first-row and entrywise definitions`, () => {
-        const rows = square(n, (i, j) => (i + 1) * (j + 0.5) * (-1) ** j);
-        const matrix = make(Matrix, rows);
-        const entries = rows.flat();
-        near([matrix.frobeniusNorm, matrix.norm], [Math.hypot(...entries), Math.hypot(...rows[0])], 'Euclidean lengths');
-        assert.equal(matrix.norm1, entries.reduce((sum, value) => sum + Math.abs(value), 0));
-        assert.equal(matrix.normInf, Math.max(...entries.map(Math.abs)));
+    test(`${name} norms follow the Frobenius, maximum column sum and maximum row sum definitions`, () => {
+        const fixed = [
+            zero, identity, integer, pivotSwap, one,
+            square(n, (i, j) => (i + 1) * (j + 0.5) * (-1) ** j),
+            square(n, (i, j) => -(i * n + j + 1)),
+            square(n, i => i === 0 ? 0 : i + 1),
+            square(n, (i, j) => j === 0 ? 0 : i - j),
+        ];
+        for (const [index, rows] of [...fixed, ...randomSamples.map(sample => sample.a)].entries()) {
+            const matrix = make(Matrix, rows);
+            const label = `sample ${index}`;
+            const reference = referenceNorms(rows);
+            near([matrix.frobeniusNorm, matrix.norm, matrix.norm1, matrix.normInf],
+                [reference.frobenius, reference.frobenius, reference.one, reference.inf], label);
+            assert.equal(matrix.norm, matrix.frobeniusNorm, `${label}: norm aliases frobeniusNorm`);
+            const transposed = make(Matrix, transpose(rows));
+            assert.equal(matrix.norm1, transposed.normInf, `${label}: norm1(A) = normInf(A^T)`);
+            assert.equal(matrix.normInf, transposed.norm1, `${label}: normInf(A) = norm1(A^T)`);
+            near([matrix.transposed.frobeniusNorm], [matrix.frobeniusNorm], `${label}: transpose invariance`);
+        }
+    });
 
+    test(`${name} norms are positive for a zero first row and exact for simple matrices`, () => {
         const zeroFirstRow = make(Matrix, square(n, i => i === 0 ? 0 : 1));
-        assert.equal(zeroFirstRow.norm, 0);
-        assert.ok(zeroFirstRow.frobeniusNorm > 0);
+        assert.ok(zeroFirstRow.norm > 0);
+        assert.equal(zeroFirstRow.norm, Math.sqrt(n * (n - 1)));
+        assert.equal(make(Matrix, zero).norm, 0);
+        assert.equal(Matrix.identity.norm, Math.sqrt(n));
+        assert.equal(Matrix.identity.norm1, 1);
+        assert.equal(Matrix.identity.normInf, 1);
+        assert.equal(Matrix.one.norm1, n);
+        assert.equal(Matrix.one.normInf, n);
+        // Asymmetric: only the last row is nonzero, so row and column sums differ.
+        const lastRow = make(Matrix, square(n, (i, j) => i === n - 1 ? -(j + 1) : 0));
+        assert.equal(lastRow.norm1, n);
+        assert.equal(lastRow.normInf, (n * (n + 1)) / 2);
+    });
+
+    test(`${name} norms satisfy homogeneity, the triangle inequality and submultiplicativity`, () => {
+        const slack = 1 + 1e-12;
+        for (const [sample, { a, b, scalar }] of randomSamples.entries()) {
+            const A = make(Matrix, a);
+            const B = make(Matrix, b);
+            const sum = Matrix.add(A, B);
+            const product = Matrix.mul(A, B);
+            const scaled = Matrix.mul(Matrix.scalar(scalar), A);
+            for (const key of ['frobeniusNorm', 'norm', 'norm1', 'normInf']) {
+                const label = `${key}, sample ${sample}`;
+                near([scaled[key]], [Math.abs(scalar) * A[key]], `${label}: |s| ||A||`);
+                assert.ok(sum[key] <= (A[key] + B[key]) * slack, `${label}: triangle`);
+                assert.ok(product[key] <= A[key] * B[key] * slack, `${label}: submultiplicative`);
+            }
+        }
+    });
+
+    test(`${name} frobeniusNorm avoids needless overflow and underflow`, () => {
+        for (const scale of [1e200, 1e300, 1e-200, 1e-300, 1e-310]) {
+            const matrix = Matrix.scalar(scale);
+            const expected = Math.sqrt(n) * scale;
+            const all = make(Matrix, square(n, () => scale));
+            for (const [value, target] of [[matrix.frobeniusNorm, expected], [all.frobeniusNorm, n * scale]]) {
+                assert.ok(Number.isFinite(value) && value > 0, `scale ${scale}: ${value}`);
+                // Relative error only, so returning 0 or Infinity cannot pass.
+                assert.ok(Math.abs(value - target) <= 1e-14 * target + Number.MIN_VALUE, `scale ${scale}: ${value} vs ${target}`);
+            }
+            assert.equal(matrix.norm, matrix.frobeniusNorm);
+        }
+        const tiny = make(Matrix, square(n, (i, j) => i === n - 1 && j === n - 1 ? Number.MIN_VALUE : 0));
+        assert.equal(tiny.frobeniusNorm, Number.MIN_VALUE);
+        assert.equal(tiny.norm, Number.MIN_VALUE);
+        assert.equal(tiny.norm1, Number.MIN_VALUE);
+        assert.equal(tiny.normInf, Number.MIN_VALUE);
+        const subnormals = make(Matrix, square(n, () => Number.MIN_VALUE));
+        assert.ok(subnormals.frobeniusNorm >= Number.MIN_VALUE);
+        assert.ok(Math.abs(subnormals.frobeniusNorm - n * Number.MIN_VALUE) <= Number.MIN_VALUE);
+        // The true norm exceeds Number.MAX_VALUE, so Infinity is the correct rounded result.
+        assert.equal(make(Matrix, square(n, () => Number.MAX_VALUE)).frobeniusNorm, Infinity);
+    });
+
+    test(`${name} norms follow JavaScript semantics for NaN and Infinity without throwing`, () => {
+        const withEntry = value => make(Matrix, square(n, (i, j) => i === 0 && j === 0 ? value : 1));
+        for (const infinite of [Infinity, -Infinity]) {
+            const matrix = withEntry(infinite);
+            assert.deepEqual([matrix.frobeniusNorm, matrix.norm, matrix.norm1, matrix.normInf],
+                [Infinity, Infinity, Infinity, Infinity]);
+        }
+        const nan = withEntry(NaN);
+        assert.ok(Number.isNaN(nan.frobeniusNorm) && Number.isNaN(nan.norm));
+        assert.ok(Number.isNaN(nan.norm1) && Number.isNaN(nan.normInf));
+        // Math.hypot lets Infinity win over NaN; Math.max propagates NaN.
+        const mixed = make(Matrix, square(n, (i, j) => i === 0 && j === 0 ? NaN : i === 0 && j === 1 ? Infinity : 1));
+        assert.equal(mixed.frobeniusNorm, Infinity);
+        assert.equal(mixed.norm, Infinity);
+        assert.ok(Number.isNaN(mixed.norm1));
+        assert.ok(Number.isNaN(mixed.normInf));
     });
 }
 
@@ -374,6 +490,40 @@ test('Mat3 minors, cofactors and adjugate match independent determinants', () =>
         adjugate.set(0, 0, 99);
         assert.deepEqual([...matrix], rows.flat());
     }
+});
+
+test('Mat3 getMinor and getCofactor reject invalid coordinates and keep calling the public get', () => {
+    const rows = mat3Integer;
+    const matrix = make(Mat3, rows);
+    const invalid = [3, -1, 0.5, 1 / 3, NaN, Infinity, -Infinity, '1', null, undefined, 1n];
+    for (const bad of invalid) {
+        for (const [i, j] of [[bad, 0], [0, bad], [bad, 1], [1, bad], [bad, bad]]) {
+            assert.throws(() => matrix.getMinor(i, j), RangeError);
+            assert.throws(() => matrix.getCofactor(i, j), RangeError);
+        }
+    }
+    assert.throws(() => matrix.getMinor(0, 3), RangeError);
+    assert.throws(() => matrix.getCofactor(5, 5), RangeError);
+    assert.equal(matrix.getMinor(-0, -0), matrix.getMinor(0, 0));
+    assert.equal(matrix.getCofactor(-0, 1), matrix.getCofactor(0, 1));
+    assert.deepEqual([...matrix], rows.flat());
+
+    const calls = [];
+    class Spy extends Mat3 {
+        get(i, j) {
+            calls.push([i, j]);
+            return super.get(i, j);
+        }
+    }
+    const spy = new Spy(...rows.flat());
+    assert.equal(spy.getMinor(1, 1), matrix.getMinor(1, 1));
+    assert.deepEqual(calls, [[0, 0], [0, 2], [2, 0], [2, 2]]);
+    calls.length = 0;
+    assert.throws(() => spy.getMinor(3, 1), RangeError);
+    assert.throws(() => spy.getCofactor(1, 3), RangeError);
+    assert.deepEqual(calls, []);
+    near([...spy.adjugate], [...matrix.adjugate], 'adjugate through a subclass');
+    near([...spy.inversed], [...matrix.inversed], 'inversed through a subclass');
 });
 
 test('Mat2 rotation and noncommuting composition act on column vectors', () => {
