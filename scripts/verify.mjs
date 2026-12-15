@@ -63,6 +63,7 @@ try {
         'quat-conjugate-inverse.test.mjs',
         'rotation-contracts.test.mjs',
         'vector-contracts.test.mjs',
+        'vector-angle.test.mjs',
         'matrix-contracts.test.mjs',
         'module-initialization.test.mjs',
         'performance-contracts.test.mjs',

@@ -475,10 +475,13 @@ export default class Vec4 {
      */
     taxicabDistance(vec: Vec4Like): number;
     /**
+     * 두 벡터의 방향 사이의 부호 없는 최소 각도를 라디안 스칼라로 반환합니다.
+     * 유한 비영 입력의 범위는 [0, π]입니다. 한쪽이 영벡터이면 0, 사용 성분에 NaN 또는 ±Infinity가
+     * 있으면 NaN을 반환합니다. 어느 쪽도 변경하지 않으며 x, y, z, w를 모두 사용합니다.
      * @param vec 벡터
-     * @returns 두 벡터 사이의 각도를 반환합니다.
+     * @returns 두 벡터 사이의 각도(라디안)를 반환합니다.
      */
-    angleTo(vec: Vec4Like): Vec4;
+    angleTo(vec: Vec4Like): number;
     project(vec: Vec4Like): Vec4;
     /**
      * @returns 원본 벡터의 요소를 소수점 이하로 변경한 후 반환합니다.
