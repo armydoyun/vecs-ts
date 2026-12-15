@@ -698,10 +698,35 @@ export default class IntVec2 {
 
     /**
      * @param vec 비교할 벡터
-     * @returns 두 벡터가 같은지 비교합니다.
+     * @returns 사용하는 모든 성분이 `===`로 정확히 같은지 비교합니다. `+0`과 `-0`은 같고 `NaN`은 자기 자신과도 다릅니다. 오차를 허용하려면 {@link IntVec2.equalsApprox}를 사용합니다.
      */
     public equals(vec: Vec2Like): boolean {
-        return this.x === vec.x && this.y === vec.y;
+        return this.values[0] === vec.x &&
+            this.values[1] === vec.y;
+    }
+
+    /**
+     * @param vec 비교할 벡터
+     * @param epsilon 성분별 허용 절대 오차입니다. 유한하고 음수가 아닌 숫자여야 합니다.
+     * @returns 사용하는 모든 성분에서 `a === b || Math.abs(a - b) <= epsilon`이면 `true`입니다. 최대 성분 오차 기준이며 유클리드 거리 기준이 아닙니다.
+     * @throws {RangeError} `epsilon`이 음수이거나 `NaN`, `±Infinity`, 숫자가 아닌 경우
+     */
+    public equalsApprox(vec: Vec2Like, epsilon: number = 1e-6): boolean {
+        if (!Number.isFinite(epsilon) || epsilon < 0) {
+            throw new RangeError('epsilon must be a finite non-negative number');
+        }
+        const ax = this.values[0];
+        const bx = vec.x;
+        if (ax !== bx && !(Math.abs(ax - bx) <= epsilon)) {
+            return false;
+        }
+
+        const ay = this.values[1];
+        const by = vec.y;
+        if (ay !== by && !(Math.abs(ay - by) <= epsilon)) {
+            return false;
+        }
+        return true;
     }
 
     /**
