@@ -7,6 +7,7 @@ npm ci
 npm run typecheck
 npm test
 npm run verify
+npm run bench -- --baseline-ref <git 리비전>
 ```
 
 `npm run verify`는 임시 경로에서 빌드한다. `npm test`와 `npm run test:known`은 저장소의 `dist/`를 다시 쓰고 공개 선언의 iterator 타입 추론 차이를 생성하므로 배포 파일을 비교할 때는 임시 복사본에서 실행한다. [RECOVERY-01 설계](design/RECOVERY-01.md) · [복구 기준 검증](RECOVERY-01-verification.md)
@@ -22,4 +23,5 @@ npm run verify
 - RECOVERY-03C는 Mat2/Mat3의 행 우선 저장, 열벡터 적용과 합성, 산술·역행렬·노름 규약을 독립 배열 기준으로 검증하고 README의 특이행렬 예제를 교체한다. [RECOVERY-03C 설계](design/RECOVERY-03C.md)
 - RECOVERY-03A~03C 병합으로 회전, 벡터·정수 연산, 행렬 규약 검증을 마친다. 켤레·역원, 벡터 비교·각도 반환값, 행렬 인덱스·노름은 공개 API 개편 후보이며 극단적 입력의 수치 안정성도 후속 과제로 남는다. [RECOVERY-03A](design/RECOVERY-03A.md) · [RECOVERY-03B](design/RECOVERY-03B.md) · [RECOVERY-03C](design/RECOVERY-03C.md)
 - RECOVERY-04A는 아홉 클래스의 내부 저장 타입을 실제 TypedArray와 일치시키고 내부 런타임 배럴 참조를 제거한다. `Mat3`의 불필요한 타입 import를 제거해 NodeNext 소스 오류 TS2835를 해결했으며 `verify`에서 정상 성공을 검사한다. 이 오류는 RECOVERY-05에서 중복 처리하지 않는다. [RECOVERY-04A 설계](design/RECOVERY-04A.md)
-- 다음 단계는 RECOVERY-04B다. 벤치마크를 바탕으로 초기화, 정수 변환, Mat3 역행렬 및 회전의 임시 할당을 검토한다. [로드맵](ROADMAP.md)
+- RECOVERY-04B는 `npm run bench`의 재현 가능한 벤치마크(외부 의존성 없음, 기준과 후보를 교대 측정, A/A 대조 포함)로 세 후보를 평가했다. `Mat3.invert`가 수반행렬을 한 번만 계산해 10.8 µs에서 1.18 µs가 됐고, 아홉 클래스의 중복 `.fill(0)` 제거로 64바이트 이하 객체의 생성이 약 27% 줄었다. 정수 벡터의 중복 `Math.floor` 제거는 효과가 측정되지 않아 채택하지 않았다. 공개 API와 저장 타입은 그대로이며 측정은 Node.js v22.23.5 한 환경이다. [RECOVERY-04B 설계](design/RECOVERY-04B.md)
+- 다음 단계는 RECOVERY-05다. 공개 진입점과 패키징 호환성, 문서와 배포 절차, 라이선스 표기를 다룬다. 후속 성능 후보(회전의 임시 `Quat` 할당, `Mat3`의 72바이트 저장소 비용, `getMinor`의 배열 할당)는 04B 문서에 기록했으며 각각 별도 승인과 비트 단위 비교가 필요하다. [로드맵](ROADMAP.md)
