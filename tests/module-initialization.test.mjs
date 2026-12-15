@@ -7,7 +7,7 @@ const fixture = fileURLToPath(new URL('./package-entry.mjs', import.meta.url));
 for (const file of [
     'vec.js', 'mat.js',
     'vec2.js', 'vec3.js', 'vec4.js', 'int-vec2.js', 'int-vec3.js', 'int-vec4.js',
-    'quat.js', 'mat2.js', 'mat3.js',
+    'quat.js', 'mat2.js', 'mat3.js', 'mat4.js',
 ]) {
     test(`dist/${file} initializes as the first library module in a fresh process`, () => {
         const first = new URL(`../dist/${file}`, import.meta.url).href;

@@ -15,7 +15,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit --strict",
-    "test": "npm run build && node --test tests/baseline.test.mjs tests/vector-arithmetic.test.mjs tests/vec3-slerp.test.mjs tests/quat-rotation-to.test.mjs tests/quat-conjugate-inverse.test.mjs tests/rotation-contracts.test.mjs tests/vector-contracts.test.mjs tests/vector-angle.test.mjs tests/vector-equality.test.mjs tests/matrix-contracts.test.mjs tests/module-initialization.test.mjs tests/performance-contracts.test.mjs tests/benchmark-cases.test.mjs tests/benchmark-archive.test.mjs tests/package-contract.test.mjs",
+    "test": "npm run build && node --test tests/baseline.test.mjs tests/vector-arithmetic.test.mjs tests/vec3-slerp.test.mjs tests/quat-rotation-to.test.mjs tests/quat-conjugate-inverse.test.mjs tests/rotation-contracts.test.mjs tests/vector-contracts.test.mjs tests/vector-angle.test.mjs tests/vector-equality.test.mjs tests/matrix-contracts.test.mjs tests/mat4.test.mjs tests/module-initialization.test.mjs tests/performance-contracts.test.mjs tests/benchmark-cases.test.mjs tests/benchmark-archive.test.mjs tests/package-contract.test.mjs",
     "test:known": "npm run build && node --test tests/known-bugs.test.mjs",
     "verify": "node scripts/verify.mjs",
     "bench": "node benchmarks/run.mjs"

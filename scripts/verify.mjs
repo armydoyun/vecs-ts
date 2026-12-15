@@ -66,6 +66,7 @@ try {
         'vector-angle.test.mjs',
         'vector-equality.test.mjs',
         'matrix-contracts.test.mjs',
+        'mat4.test.mjs',
         'module-initialization.test.mjs',
         'performance-contracts.test.mjs',
         'benchmark-cases.test.mjs',
