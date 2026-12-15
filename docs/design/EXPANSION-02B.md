@@ -22,13 +22,13 @@ EXPANSION-02A에서 `Mat4`의 기본 행렬 시스템이 완성됐다. 다음은
 
 | 클래스 | 정적 API | 인스턴스 API | 입력 | 반환 |
 | --- | --- | --- | --- | --- |
-| `Mat2` | `Mat2.mulVec(matrix, vector)` | `matrix.mulVec(vector)` | `Vec2Like` | 새 `Vec2` |
-| `Mat3` | `Mat3.mulVec(matrix, vector)` | `matrix.mulVec(vector)` | `Vec3Like` | 새 `Vec3` |
-| `Mat4` | `Mat4.mulVec(matrix, vector)` | `matrix.mulVec(vector)` | `Vec4Like` | 새 `Vec4` |
+| `Mat2` | `Mat2.multiplyVector(matrix, vector)` | `matrix.multiplyVector(vector)` | `Vec2Like` | 새 `Vec2` |
+| `Mat3` | `Mat3.multiplyVector(matrix, vector)` | `matrix.multiplyVector(vector)` | `Vec3Like` | 새 `Vec3` |
+| `Mat4` | `Mat4.multiplyVector(matrix, vector)` | `matrix.multiplyVector(vector)` | `Vec4Like` | 새 `Vec4` |
 
 정적 메서드는 행렬과 벡터를 인수로 받는다. 인스턴스 메서드는 receiver 행렬에 벡터를 적용한다. 두 형태는 같은 계산을 수행하며 행렬이나 입력 벡터를 변경하지 않고 독립된 새 벡터를 반환한다.
 
-`mulVec`를 선택한다. 기존 `mul`이 행렬-행렬 곱을 뜻하므로 `mul`을 벡터까지 받도록 넓히거나 유니언 타입으로 만들지 않는다. 벡터 클래스에 `applyMatrix` 계열 메서드를 추가하지 않는다. 행렬 측 API로 통일하면 정적·인스턴스 연산의 기존 배치를 유지하면서 여섯 벡터 클래스의 공개 API를 불필요하게 늘리지 않는다.
+`multiplyVector`를 선택한다. `mulVec`보다 길지만 약어 해석 없이 행렬이 벡터를 곱한다는 의미를 바로 전달한다. 기존 `mul`이 행렬-행렬 곱을 뜻하므로 `mul`을 벡터까지 받도록 넓히거나 유니언 타입으로 만들지 않는다. 벡터 클래스에 `applyMatrix` 계열 메서드를 추가하지 않는다. 행렬 측 API로 통일하면 정적·인스턴스 연산의 기존 배치를 유지하면서 여섯 벡터 클래스의 공개 API를 불필요하게 늘리지 않는다.
 
 ### 2.2 수학적 정의
 
@@ -62,7 +62,7 @@ Mat4: (x', y', z', w') = (
 - 반환은 실수 벡터 `Vec2`/`Vec3`/`Vec4`다. 정수 벡터 입력을 위한 별도 오버로드는 추가하지 않는다.
 - 행렬과 입력 벡터는 변경하지 않는다. 결과는 입력과 독립된 객체다.
 - 입력 검증, epsilon, 정규화, 예외를 새로 도입하지 않는다. 계산은 기존 `Float64Array` 및 JavaScript 숫자 연산을 따르며 `NaN`/Infinity, overflow/underflow는 일반 산술 규칙에 따라 전파된다.
-- `matrix.mulVec(vector)`는 행렬 receiver를 변경하지 않는 읽기 연산이다. 기존의 가변 인스턴스 산술(`matrix.mul(otherMatrix)`)과 혼동하지 않도록 문서와 JSDoc에 명시한다.
+- `matrix.multiplyVector(vector)`는 행렬 receiver를 변경하지 않는 읽기 연산이다. 기존의 가변 인스턴스 산술(`matrix.mul(otherMatrix)`)과 혼동하지 않도록 문서와 JSDoc에 명시한다.
 
 ## 3. EXPANSION-02B2 — 동차 점·방향 변환
 
@@ -118,7 +118,7 @@ result = Vec3(xh / wh, yh / wh, zh / wh)
 - 각 행렬 파일은 해당 벡터 클래스(`vec2.js`, `vec3.js`, `vec4.js`)를 직접 가져와 결과 객체를 생성한다. 벡터 shape 타입은 `vec.js`에서 type-only import한다.
 - `vec.ts` 배럴은 행렬과 벡터를 함께 재수출하지만, 벡터 구현 파일의 `vec.js` 참조는 type-only다. 따라서 행렬에서 벡터 클래스를 직접 가져와도 런타임 순환 의존성이 생기지 않아야 한다. 이 점은 Node ESM 모듈 초기화 및 모든 공개 진입점 테스트로 확인한다.
 - NxN 범용 행렬 클래스, 상속, 공통 행렬 베이스, 동적 차원 루프 추상화는 만들지 않는다. 현재 고정 차원 클래스 구조에 맞춰 각 차원의 산술을 명시적으로 구현한다.
-- `mulVec`는 결과 벡터 외에 임시 배열이나 임시 벡터를 만들지 않는다. `transformPoint`도 중간 동차 벡터를 생성하지 않고 성분을 직접 계산한다.
+- `multiplyVector`는 결과 벡터 외에 임시 배열이나 임시 벡터를 만들지 않는다. `transformPoint`도 중간 동차 벡터를 생성하지 않고 성분을 직접 계산한다.
 - 기존 `Mat2Array`/`Mat3Array`/`Mat4Array`, 패키지 진입점, `exports` 정책은 바꾸지 않는다. 공개 타입 선언은 빌드 결과와 일치해야 한다.
 
 ## 5. 구현에서 제외하는 항목
@@ -182,7 +182,7 @@ Node.js 22/24 CI, `dist/` 재현성, 실제 tarball 설치, README 예제, NodeN
 
 다음은 권장안이며 구현 전 명시적 승인을 받는다.
 
-1. **API 이름과 배치:** `MatN.mulVec` 정적/인스턴스, `Mat3/Mat4.transformPoint`, `Mat3/Mat4.transformDirection` 정적/인스턴스 형태를 채택한다. (권장)
+1. **API 이름과 배치:** `MatN.multiplyVector` 정적/인스턴스, `Mat3/Mat4.transformPoint`, `Mat3/Mat4.transformDirection` 정적/인스턴스 형태를 채택한다. API 이름은 소유자 확인을 반영해 `multiplyVector`로 확정했다.
 2. **점 변환의 `wh = 0`:** 예외를 던지지 않고 IEEE-754 나눗셈 결과를 반환한다. (권장: 다른 수학 연산처럼 산술 결과를 보존하고 새 예외 정책을 만들지 않음)
 3. **방향 변환 전제:** affine 행렬만 지원하고 런타임 검사는 하지 않으며 결과를 정규화하지 않는다. (권장: projective 방향은 점 위치에 따른 미분/Jacobian 문제이므로 단순 API로 가장하지 않음)
 
