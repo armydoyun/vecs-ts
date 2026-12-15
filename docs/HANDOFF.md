@@ -1,5 +1,37 @@
 # vecs-ts 개발 인수인계
 
+## 현재 상태 (EXPANSION-00 기준)
+
+**RECOVERY 단계(00–05)는 종료됐다.** 프로젝트는 EXPANSION 단계에 있다. 이 문서의 아래 "복구 기록"은 역사적 맥락이며 현재 작업 지시가 아니다.
+
+| 항목 | 값 |
+| --- | --- |
+| 기준 | `main` 31286f4 (RECOVERY-05 병합, CI Node.js 22/24 성공) |
+| 공개 클래스 | 9개(`Vec2/3/4`, `IntVec2/3/4`, `Quat`, `Mat2/3`) |
+| 테스트 | 정상 회귀 401건, 결함 검증기 11건 |
+| 등록 결함 | 최초 9건 중 8건 해결, **VEC-008 미해결** |
+| 런타임 의존성 | 없음. 개발 의존성은 TypeScript 5.8.3 |
+| 버전 / 라이선스 | 1.6.0 유지. ISC(package.json) 대 MIT(README) 충돌은 미결. 실제 배포 보류 |
+
+어디를 볼 것인가:
+
+- 필수 규칙: [AGENTS.md](../AGENTS.md)
+- 개발 정책(API·수학 규약·호환성·개발 사이클·PR 보고): [DEVELOPMENT.md](DEVELOPMENT.md)
+- 남은 문제와 분류: [ISSUES.md](ISSUES.md). 실행 가능한 등록부는 [scripts/known-defects.mjs](../scripts/known-defects.mjs)
+- 현재 상태와 단계별 기록: [CURRENT.md](CURRENT.md), 로드맵: [ROADMAP.md](ROADMAP.md)
+- 소비자 계약: [CONTRACTS.md](CONTRACTS.md)
+- 이번 정책의 근거와 VEC-008 선택지 비교: [EXPANSION-00 설계](design/EXPANSION-00.md)
+
+기본 개발 사이클은 기능 설계 → 구현 및 Draft PR → PR의 결함 보고 → 독립 검증 → 결함 수정(신규 결함은 같은 PR, 기존 별개 결함은 병합 직후 별도 PR) → 다음 기능이다. 마지막에 결함을 일괄 수정하지 않는다. 버전 변경, 라이선스 결정, npm 배포, 호환성 파괴, 새 수치 정책은 소유자 결정이다.
+
+금지 사항은 유지한다: 대규모 재작성, 근거 없는 성능 주장, 자동 npm publish, 자동 merge, 토큰/인증정보 커밋, 테스트 삭제로 실패 은폐. 개발 버전 변경과 공개 API 호환성 변경은 사용자와 합의한다.
+
+---
+
+# 복구 기록 (역사, RECOVERY-00~05 종료)
+
+> 아래는 복구 시작 시점(1.6.0 복구 직후)의 인수인계 원문이다. 우선 수정 후보 중 VEC-008을 제외한 항목은 RECOVERY-02A~05에서 처리됐으며 현재 상태는 위 표와 [CURRENT.md](CURRENT.md)를 따른다. 켤레와 역원, 정수·파싱·인덱스·노름 정책은 [ISSUES.md](ISSUES.md)로 이어진다.
+
 ## 복구 기준
 - 원본: https://www.npmjs.com/package/vecs-ts (1.6.0 배포 tarball)
 - Minecraft Bedrock Edition 스크립트에서 사용하기 위해 개발한 TypeScript 선형대수 라이브러리. Vec2/3/4, IntVec2/3/4, Quat, Mat2/3 제공. ESM, 런타임 의존성 없음.
