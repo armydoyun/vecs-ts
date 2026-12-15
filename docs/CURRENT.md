@@ -2,9 +2,11 @@
 
 복구 기준은 npm에서 복구한 vecs-ts 1.6.0이다. RECOVERY-01은 개발용 잠금 파일, 검증 명령, Node.js 22/24 CI를 추가했으며 PR #1에서 병합됐다.
 
-## EXPANSION-00 (현재)
+## 현재 상태 (EXPANSION-02A 병합)
 
-RECOVERY는 종료됐고 개발 정책이 정립됐다. 제품 코드와 공개 선언은 변경하지 않았다. 규칙은 [DEVELOPMENT.md](DEVELOPMENT.md)와 [AGENTS.md](../AGENTS.md), 문제 분류는 [ISSUES.md](ISSUES.md), 결정 근거와 VEC-008 선택지 비교는 [EXPANSION-00 설계](design/EXPANSION-00.md)에 있다. 첫 제품 작업은 EXPANSION-01A다: 소유자가 승인한 B안(2.0 방향)으로 `Quat.conjugate()`를 실제 켤레로 바꾸고 `invert()`/`inversed`를 추가했으며 VEC-008을 해결했다(패키지 버전은 1.6.0 유지, 미배포). [설계](design/EXPANSION-01A.md) · [마이그레이션](MIGRATION.md) 아래 기록은 각 RECOVERY 단계 시점의 서술이다.
+RECOVERY는 종료됐다. EXPANSION-02A가 PR #18로 `main`에 병합됐으며 기준 HEAD는 `63a69a5`다. 병합 커밋에서 Node.js 22/24 CI가 모두 성공했다. `Mat4` 기본 행렬 시스템이 추가됐고 ISS-17은 역행렬 양방향 잔차 검사로 부분 완화됐다. ISS-11과 ISS-18은 기존 `Mat2`/`Mat3`의 별도 후속 이슈로 남아 있다. 패키지 버전 1.6.0, ISC/MIT 라이선스 충돌, 실제 npm 배포 보류는 그대로다.
+
+현재 설계 대상은 [EXPANSION-02B](design/EXPANSION-02B.md)다. 동일 차원 행렬-벡터 곱(02B1)과 동차 점·방향 변환(02B2)을 별도 구현 PR로 나누는 제안이며, 소유자 승인 전에는 구현을 시작하지 않는다. 아래 개발 기록은 각 단계의 변경 사항을 보존한다.
 
 
 ```sh
