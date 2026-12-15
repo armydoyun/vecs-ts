@@ -4,6 +4,9 @@ import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 
+// Name of the one test that tests/known-bugs.test.mjs holds while the registry is empty.
+export const emptyRegistryTestName = 'no known defects are registered';
+
 export async function verifyKnownDefects(events, defects, file) {
     const byName = new Map(defects.map(defect => [defect.name, defect]));
     if (byName.size !== defects.length || new Set(defects.map(defect => defect.id)).size !== defects.length) {
@@ -11,13 +14,10 @@ export async function verifyKnownDefects(events, defects, file) {
     }
 
     const seen = new Set();
-    // With no registered defect the runner reports a file without tests as one passing,
-    // file-level result named by its path. Node.js 22 omits the `file` field there and Node.js 24
-    // sets it to the same path. Accept exactly that.
-    let emptyFile = 0;
     const matched = [];
     const problems = [];
     const summaries = [];
+    let sentinels = 0;
     for await (const { type, data } of events) {
         if (type === 'test:summary') {
             summaries.push(data);
@@ -26,9 +26,12 @@ export async function verifyKnownDefects(events, defects, file) {
             continue;
         }
         const { name, details, nesting } = data;
-        if (defects.length === 0 && type === 'test:pass' && name === file && (data.file === undefined || data.file === file) &&
-            nesting === 0 && !Object.hasOwn(data, 'skip') && !Object.hasOwn(data, 'todo')) {
-            emptyFile++;
+        // With no registered defect the file holds one passing sentinel test and nothing else.
+        // A file without tests is not accepted: Node.js 24 reports it exactly like a real test
+        // on line 1, column 1 of that file, so the test name is the only reliable discriminator.
+        if (defects.length === 0 && type === 'test:pass' && name === emptyRegistryTestName && sentinels === 0 &&
+            data.file === file && nesting === 0 && !Object.hasOwn(data, 'skip') && !Object.hasOwn(data, 'todo')) {
+            sentinels++;
             continue;
         }
         const defect = byName.get(name);
@@ -66,8 +69,8 @@ export async function verifyKnownDefects(events, defects, file) {
     const expected = defects.length > 0
         ? { success: false, tests: defects.length, failed: defects.length }
         : { success: true, tests: 1, failed: 0 };
-    if (defects.length === 0 && emptyFile !== 1) {
-        problems.push('The known defect file must contain no tests while no defect is registered.');
+    if (defects.length === 0 && sentinels !== 1) {
+        problems.push(`Missing sentinel test while no defect is registered: ${emptyRegistryTestName}`);
     }
     if (!summary || summary.success !== expected.success ||
         summary.counts.tests !== expected.tests || summary.counts.failed !== expected.failed ||

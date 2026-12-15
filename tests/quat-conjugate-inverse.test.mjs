@@ -137,3 +137,98 @@ test('invert() and inversed are visible in the compiled public type', async () =
     assert.match(declaration, /get inversed\(\): Quat;/);
     assert.match(declaration, /get conjugated\(\): Quat;/);
 });
+
+// --- EXPANSION-01A-F3: subnormal results ---------------------------------------------------
+// Exact reference. A double is X · 2^-1074 for an integer X, so for q = (X_i · 2^-1074) the exact
+// component of q* / |q|² in units of 2^-1074 is -X_i · 2^2148 / Σ X_j² (sign for the vector part).
+// The correctly rounded result (ties to even) is an exact double when it is below 2^52 units;
+// larger (normal-range) components return null. The implementation divides by a rounded |q|²,
+// so results above 2^20 units are compared with a relative tolerance of 2^-51; below that exactly.
+const UNIT = 2 ** -1074;
+const toUnits = value => {
+    const bits = new DataView(new ArrayBuffer(8));
+    bits.setFloat64(0, Math.abs(value));
+    const high = bits.getUint32(0), low = bits.getUint32(4);
+    const exponent = (high >>> 20) & 0x7ff;
+    const mantissa = (BigInt(high & 0xfffff) << 32n) | BigInt(low);
+    const units = exponent === 0 ? mantissa : (mantissa | (1n << 52n)) << BigInt(exponent - 1);
+    return value < 0 ? -units : units;
+};
+const exactInverse = components => {
+    const units = components.map(toUnits);
+    const lengthSquared = units.reduce((sum, X) => sum + X * X, 0n);
+    return units.map((X, i) => {
+        const numerator = (X < 0n ? -X : X) << 2148n;
+        let n = numerator / lengthSquared;
+        const remainder = numerator % lengthSquared;
+        if (2n * remainder > lengthSquared || (2n * remainder === lengthSquared && n % 2n === 1n)) n += 1n;
+        if (n >= 1n << 52n) return null;
+        const magnitude = Number(n) * UNIT;
+        const negative = (i < 3) === (X > 0n);
+        return { value: X === 0n ? (i < 3 ? -0 : 0) : negative ? -magnitude : magnitude, units: Number(n) };
+    });
+};
+
+const MIN = Number.MIN_VALUE;
+const subnormalCases = [];
+for (const small of [MIN, 2 * MIN, 3 * MIN, 5e-320, 1e-310, 2.2250738585072009e-308]) {
+    for (const position of [0, 1, 2, 3]) {
+        for (const sign of [1, -1]) {
+            for (const rest of [0.75, -0.75, 1, 3]) {
+                const q = [rest, -rest, rest, -rest];
+                q[position] = sign * small;
+                subnormalCases.push(q);
+            }
+        }
+    }
+}
+
+test('F3: the reported case keeps the representable subnormal x', () => {
+    const q = new Quat(MIN, 0.75, 0.75, 0.75);
+    assert.equal(q.inversed.x, -MIN, 'inversed');
+    assert.equal(q.clone.invert().x, -MIN, 'invert');
+});
+
+test('F3: subnormal components of every position and sign match the exact reference', () => {
+    for (const q of subnormalCases) {
+        const expected = exactInverse(q);
+        for (const [mode, actual] of [['inversed', parts(make(q).inversed)], ['invert', parts(make(q).invert())]]) {
+            actual.forEach((value, i) => {
+                if (expected[i] === null) return;
+                const tolerance = expected[i].units < 2 ** 20 ? 0 : expected[i].units * 2 ** -51 * UNIT;
+                assert.ok(Math.abs(value - expected[i].value) <= tolerance,
+                    `${mode} ${JSON.stringify(q)} component ${i}: ${value} != ${expected[i].value}`);
+            });
+        }
+    }
+});
+
+test('F3: results straddling the direct and scaled computation ranges stay accurate', () => {
+    // |q|² near 1e300 and 1e-250, where an implementation may switch strategy.
+    for (const m of [0.999e150, 1e150, 1.001e150, 0.999e-125, 1e-125, 1.001e-125, 3e-100, 7e100]) {
+        for (const q of [[0, 0, 0, m], [m, 0, 0, 0], [m, -m, m, -m]]) {
+            const length2 = q.reduce((sum, v) => sum + (v / m) ** 2, 0) * m; // |q|² / m
+            const expected = q.map((v, i) => (i < 3 ? -v : v) / length2 / m);
+            close(parts(make(q).inversed), expected, 1e-14, `m=${m} ${JSON.stringify(q)}`);
+        }
+    }
+});
+
+test('F3: subnormal results are also kept on the scaled path (|q|² outside the direct range)', () => {
+    const cases = [
+        [1.1e150, 1e-20, 0, 0],          // |q|² ≈ 1.2e300 is above the direct range; x/|q|² ≈ 8e-321 is subnormal
+        [1.5e160, -1e-30, 2e-300, 1e150], // |q|² overflows
+        [1e-130, 5e-324, 0, 0],            // |q|² ≈ 1e-260 is below the direct range
+        [3e-130, 0, -1e-322, 4e-130],
+    ];
+    for (const q of cases) {
+        const expected = exactInverse(q);
+        for (const actual of [parts(make(q).inversed), parts(make(q).invert())]) {
+            actual.forEach((value, i) => {
+                if (expected[i] === null) return;
+                const tolerance = expected[i].units < 2 ** 20 ? 0 : expected[i].units * 2 ** -51 * UNIT;
+                assert.ok(Math.abs(value - expected[i].value) <= tolerance, `${JSON.stringify(q)} component ${i}: ${value} != ${expected[i].value}`);
+            });
+        }
+    }
+});

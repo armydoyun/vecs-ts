@@ -32,7 +32,7 @@
 - `RotationPriority.XYZ`는 고정 좌표축을 기준으로 X, Y, Z 순서로 적용한다(행렬 `Rz·Ry·Rx`, 쿼터니언 `qz·qy·qx`).
 - `Quat.rotateVec3`는 단위 쿼터니언을, 축·각도 API는 단위 축을 전제로 한다. 비단위 입력의 결과는 계약 밖이다.
 - 켤레는 벡터부의 부호를 반전하고 스칼라부를 유지한다. `Quat.conjugate()`는 `this`를 켤레로 바꾸고 `this`를 반환하며, `Quat.conjugated`는 켤레를 새 객체로 반환한다.
-- 역원은 `q*/|q|²`이다. `Quat.invert()`는 `this`를 역원으로 바꾸고 `this`를 반환하며, `Quat.inversed`는 새 객체를 반환한다. 영쿼터니언은 역원이 없으므로 둘 다 `RangeError`를 던지고 `this`는 바뀌지 않는다. `|q|²`을 직접 계산하지 않아 극단적인 유한 크기에서도 결과가 유지된다(역원이 유한 범위를 넘으면 `Infinity`). NaN/Infinity 입력의 정책은 없다. 단위 쿼터니언에서는 켤레와 역원이 같다.
+- 역원은 `q*/|q|²`이다. `Quat.invert()`는 `this`를 역원으로 바꾸고 `this`를 반환하며, `Quat.inversed`는 새 객체를 반환한다. 영쿼터니언은 역원이 없으므로 둘 다 `RangeError`를 던지고 `this`는 바뀌지 않는다. `|q|²`의 overflow/underflow와 subnormal 성분 소실을 피해 극단적인 유한 크기에서도 결과가 유지된다(일반적인 반올림 오차 수준이며 모든 입력의 완전한 반올림은 보장하지 않고, 역원이 유한 범위를 넘으면 `Infinity`). NaN/Infinity 입력의 정책은 없다. 단위 쿼터니언에서는 켤레와 역원이 같다.
 - **호환성 파괴:** 1.6.0까지 `conjugate()`는 켤레가 아니라 역원을 저장했다. 비단위 쿼터니언에서 결과가 다르며 타입 오류로 드러나지 않는다. [마이그레이션 안내](https://github.com/armydoyun/vecs-ts/blob/main/docs/MIGRATION.md)
 - Minecraft Bedrock의 좌표·카메라·Euler 규약과의 변환은 검증하지 않았다.
 
