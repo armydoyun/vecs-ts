@@ -130,14 +130,15 @@ export default class Mat3 {
         if (det === 0) {
             throw new Error("This matrix is singular and cannot be inversed.");
         }
+        const adjugate = this.adjugate.values;
         [
             this.values[0], this.values[1], this.values[2],
             this.values[3], this.values[4], this.values[5],
             this.values[6], this.values[7], this.values[8],
         ] = [
-            this.adjugate.values[0] / det, this.adjugate.values[1] / det, this.adjugate.values[2] / det,
-            this.adjugate.values[3] / det, this.adjugate.values[4] / det, this.adjugate.values[5] / det,
-            this.adjugate.values[6] / det, this.adjugate.values[7] / det, this.adjugate.values[8] / det,
+            adjugate[0] / det, adjugate[1] / det, adjugate[2] / det,
+            adjugate[3] / det, adjugate[4] / det, adjugate[5] / det,
+            adjugate[6] / det, adjugate[7] / det, adjugate[8] / det,
         ];
         return this;
     }

@@ -48,6 +48,7 @@ try {
         'vector-contracts.test.mjs',
         'matrix-contracts.test.mjs',
         'module-initialization.test.mjs',
+        'performance-contracts.test.mjs',
         'benchmark-cases.test.mjs',
     ];
     for (const file of [...passingTests, 'known-bugs.test.mjs', 'package-entry.mjs']) {
