@@ -191,7 +191,7 @@ export default class Vec2 {
         return new Vec2(vec.x / length, vec.y / length);
     }
 
-    public *[Symbol.iterator]() {
+    public *[Symbol.iterator](): Generator<number, void, undefined> {
         yield* this.values;
     }
 

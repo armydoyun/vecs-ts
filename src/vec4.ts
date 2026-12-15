@@ -187,7 +187,7 @@ export default class Vec4 {
         return Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z) + Math.abs(a.w - b.w);
     }
 
-    public *[Symbol.iterator]() {
+    public *[Symbol.iterator](): Generator<number, void, undefined> {
         yield* this.values;
     }
 
