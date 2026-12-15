@@ -125,3 +125,41 @@ matrix4.get('0', 0);
 // @ts-expect-error the inverse getter is read-only for the type system
 matrix4.inversed = matrix4;
 export const unusedMat4Negatives = [short, long];
+
+// EXPANSION-02B1: MatN.multiplyVector takes the matching VecNLike and returns a new real vector of that dimension.
+const point2: Vec2Like = { x: 1, y: 2 };
+const point3: Vec3Like = { x: 1, y: 2, z: 3 };
+const point4: Vec4Like = { x: 1, y: 2, z: 3, w: 4 };
+const product2: Vec2 = Mat2.multiplyVector(matrix2, point2);
+const product3: Vec3 = Mat3.multiplyVector(matrix3, point3);
+const product4: Vec4 = Mat4.multiplyVector(matrix4, point4);
+const instance2: Vec2 = matrix2.multiplyVector(new Vec2(1, 2));
+const instance3: Vec3 = matrix3.multiplyVector(new IntVec3(1, 2, 3));
+const instance4: Vec4 = matrix4.multiplyVector(new Vec4(1, 2, 3, 4));
+const deepProduct3: DeepVec3 = new DeepMat3(...slice3).multiplyVector({ x: 1, y: 2, z: 3 });
+const barrelProduct4: Vec4 = BarrelMat4.multiplyVector(new DeepMat4(...slice4), point4);
+export const multiplyVectorResults = {
+    product2, product3, product4, instance2, instance3, instance4, deepProduct3, barrelProduct4,
+};
+// @ts-expect-error Vec2Like needs y
+Mat2.multiplyVector(matrix2, { x: 1 });
+// @ts-expect-error Vec3Like needs z
+matrix3.multiplyVector({ x: 1, y: 2 });
+// @ts-expect-error Vec4Like needs w
+Mat4.multiplyVector(matrix4, { x: 1, y: 2, z: 3 });
+// @ts-expect-error a Vec2 is not a Vec3Like
+Mat3.multiplyVector(matrix3, new Vec2(1, 2));
+// @ts-expect-error a Vec3 is not a Vec4Like
+matrix4.multiplyVector(new Vec3(1, 2, 3));
+// @ts-expect-error a VecLike with optional z is not a Vec3Like
+matrix3.multiplyVector(xy);
+// @ts-expect-error array input is not supported
+Mat2.multiplyVector(matrix2, [1, 2]);
+// @ts-expect-error array input is not supported
+matrix4.multiplyVector(slice4);
+// @ts-expect-error the static form takes a matrix first
+Mat3.multiplyVector(point3, matrix3);
+// @ts-expect-error a Mat3 is not a Mat2
+Mat2.multiplyVector(matrix3, point2);
+// @ts-expect-error Mat2 returns a Vec2, not a Vec3
+export const wrongResult: Vec3 = matrix2.multiplyVector(point2);
