@@ -599,23 +599,154 @@ test('exactly singular matrices throw Error with the Mat2/Mat3 message and stay 
     }
 });
 
-test('exactly dependent rows are not always detected: the pivot-only policy has no epsilon (documented limit)', () => {
-    // Row 2 = row 0 + row 1 exactly, det === 0, yet no computed pivot is exactly zero. The result must not be a
-    // plausible-looking inverse: either the singular Error or an inverse with enormous entries (about 4.5e15 here).
+const residualOf = (rows, inverse) => {
+    const x = rowsOf(entries(inverse));
+    const target = identityRows.flat();
+    return Math.max(maxAbs(multiplyRows(rows, x).flat().map((v, k) => v - target[k])),
+        maxAbs(multiplyRows(x, rows).flat().map((v, k) => v - target[k])));
+};
+const residualMessage = /residual/;
+
+test('exactly dependent rows never yield an inverse: the residual check rejects what the pivot test misses', () => {
+    // Row 2 = row 0 + row 1 exactly and det === 0, but no computed pivot is exactly zero: the last pivot is ≈4.4e-16 and
+    // the Gauss–Jordan candidate has entries ≈4.5e15 with maxAbs(A·X − I) = 3 and maxAbs(X·A − I) ≈ 8.34.
     const rows = [[1, 2, 3, 4], [5, 6, 7, 8], [6, 8, 10, 12], [9, 1, 2, 3]];
-    const m = make(rows);
-    assert.equal(m.determinant, 0);
-    let inverse;
-    try {
-        inverse = m.inversed;
-    } catch (error) {
-        assert.equal(error.constructor, Error);
+    assert.equal(make(rows).determinant, 0);
+    for (const call of [m => m.invert(), m => m.inversed]) {
+        const m = make(rows);
+        assert.throws(() => call(m), error => error.constructor === RangeError && residualMessage.test(error.message));
+        assert.deepEqual(entries(m), rows.flat(), 'unchanged after the residual failure');
     }
-    if (inverse) {
-        assert.ok(maxAbs(entries(inverse)) > 1e14, 'a numerically singular matrix produces a huge inverse');
-    }
-    assert.deepEqual(entries(m), rows.flat());
 });
+
+test('seeded exactly dependent small-integer matrices are always rejected and unchanged', () => {
+    const random = lcg(seed + 9);
+    const outcomes = { zeroPivot: 0, residual: 0 };
+    for (let n = 0; n < 60; n++) {
+        const rows = integerRows(random);
+        const dependent = Math.floor(random() * 4);
+        const others = range.filter(row => row !== dependent);
+        const coefficients = others.map(() => Math.floor(random() * 5) - 2);
+        rows[dependent] = range.map(j => others.reduce((sum, row, index) => sum + coefficients[index] * rows[row][j], 0));
+        assert.equal(leibniz(rows), 0, 'the sample is exactly singular');
+        for (const call of [m => m.invert(), m => m.inversed]) {
+            const m = make(rows);
+            let error;
+            try {
+                call(m);
+            } catch (caught) {
+                error = caught;
+            }
+            assert.ok(error, `a singular matrix returned an inverse: ${JSON.stringify(rows)}`);
+            if (error.constructor === RangeError) {
+                assert.match(error.message, residualMessage);
+            } else {
+                assert.equal(error.constructor, Error);
+                assert.equal(error.message, 'This matrix is singular and cannot be inversed.');
+            }
+            assert.deepEqual(entries(m), rows.flat(), 'unchanged');
+        }
+        try {
+            make(rows).inversed;
+        } catch (error) {
+            outcomes[error.constructor === RangeError ? 'residual' : 'zeroPivot']++;
+        }
+    }
+    assert.ok(outcomes.zeroPivot > 0 && outcomes.residual > 0, `both rejection paths are exercised: ${JSON.stringify(outcomes)}`);
+});
+
+test('a small nonzero pivot with a correct inverse is accepted', () => {
+    // 1e-9 · H with H a ±1 Hadamard matrix: every pivot is 1e-9 and the inverse is 1e9 · Hᵀ / 4 exactly.
+    const hadamard = [[1, 1, 1, 1], [1, -1, 1, -1], [1, 1, -1, -1], [1, -1, -1, 1]];
+    const small = make(hadamard.map(row => row.map(v => v * 1e-9)));
+    const inverse = small.inversed;
+    close(entries(inverse), transposeRows(hadamard).flat().map(v => v * 1e9 / 4), 1e-14, 0, 'scaled Hadamard');
+    assert.ok(residualOf(hadamard.map(row => row.map(v => v * 1e-9)), inverse) <= 1e-12);
+    assert.equal(make(diagonalRows(1, 1, 1, 1e-12)).inversed.get(3, 3), 1e12);
+});
+
+test('residual rejection: very ill-conditioned invertible matrices may be refused (documented limit)', () => {
+    // sequence matrix + εI is invertible for every ε > 0 with an inverse of size about 0.7/ε. Measured on the current
+    // implementation: accepted for ε ≥ 1e-8 (residual ≈1.2e-7 at 1e-8), refused for ε ≤ 1e-9.
+    const withEpsilon = epsilon => rowsOf(seq).map((row, i) => row.map((v, j) => v + (i === j ? epsilon : 0)));
+    for (const epsilon of [1e-3, 1e-6, 1e-8]) {
+        const rows = withEpsilon(epsilon);
+        const inverse = make(rows).inversed;
+        const residual = residualOf(rows, inverse);
+        assert.ok(residual <= 1e-6, `ε ${epsilon}: independent residual ${residual}`);
+        assert.ok(residual > 0, 'the residual is not exactly zero for a dense ill-conditioned matrix');
+    }
+    for (const epsilon of [1e-9, 1e-12]) {
+        const rows = withEpsilon(epsilon);
+        assert.notEqual(leibniz(rows), 0, 'the matrix is invertible in exact arithmetic');
+        const m = make(rows);
+        assert.throws(() => m.invert(), error => error.constructor === RangeError && residualMessage.test(error.message));
+        assert.throws(() => m.inversed, error => error.constructor === RangeError && residualMessage.test(error.message));
+        assert.deepEqual(entries(m), rows.flat());
+    }
+});
+
+test('both residual directions are enforced: inputs that pass A·X ≈ I alone or X·A ≈ I alone are still rejected', () => {
+    // Near-dependent rows (row 3 = row 0 + row 1 + a perturbation of about 1e-9). Found by a seeded search: a build that
+    // checked only max|A·X − I| accepted the first matrix, and a build that checked only max|X·A − I| accepted the second.
+    const onlyRightSideFails = [[-2, 0, -3, 0], [2, -3, -3, 3], [-2, 3, 3, -4], [-2e-9, -2.999999999, -6.000000002, 2.999999999]];
+    const onlyLeftSideFails = [[-3, -2, 1, -1], [3, -2, -4, 0], [-1, -3, -1, -4], [1e-9, -4.000000001, -3.000000002, -1.000000001]];
+    for (const rows of [onlyRightSideFails, onlyLeftSideFails]) {
+        for (const call of [m => m.invert(), m => m.inversed]) {
+            const m = make(rows);
+            assert.throws(() => call(m), error => error.constructor === RangeError && residualMessage.test(error.message));
+            assert.deepEqual(entries(m), rows.flat());
+        }
+    }
+});
+
+test('a residual failure does not disturb the shared work buffer or later inversions', () => {
+    const good = make(sampleA);
+    const before = entries(good.inversed);
+    const rejected = [[1, 2, 3, 4], [5, 6, 7, 8], [6, 8, 10, 12], [9, 1, 2, 3]];
+    const afterNonFinite = [new Mat4(NaN, ...Array(15).fill(0)), make(diagonalRows(1, 1, 1, 0))];
+    for (const bad of [make(rejected), ...afterNonFinite]) {
+        assert.throws(() => bad.inversed);
+        assert.deepEqual(entries(good.inversed), before, 'bit-identical to the result before the failure');
+        assert.deepEqual(entries(make(sampleB).inversed), entries(make(sampleB).inversed));
+    }
+    const twice = make(sampleA);
+    twice.invert();
+    assert.deepEqual(entries(twice), before, 'invert() agrees with the earlier inversed');
+    closeNormwise(before, adjugateRef(sampleA).flat().map(v => v / 58), 1e-13, 'still the correct inverse');
+});
+
+test('invert() and inversed apply the same policy and return bit-identical results', () => {
+    const random = lcg(seed + 10);
+    const accepted = [sampleA, sampleB, middleCase(), diagonalRows(2, -4, 0.5, 8), diagonalRows(1e200, 1e-200, 2, 0.5),
+        ...Array.from({ length: 6 }, () => wellConditioned(random))];
+    for (const rows of accepted) {
+        const viaGetter = make(rows).inversed;
+        const viaMethod = make(rows).invert();
+        assert.deepEqual(entries(viaMethod), entries(viaGetter), 'same bits');
+    }
+    const refused = [[[1, 2, 3, 4], [5, 6, 7, 8], [6, 8, 10, 12], [9, 1, 2, 3]], rowsOf(seq), grid(() => 0),
+        [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1e-200, 1e200], [0, 0, 0, 1]]];
+    for (const rows of refused) {
+        const describe = call => {
+            const m = make(rows);
+            try {
+                call(m);
+            } catch (error) {
+                assert.deepEqual(entries(m), rows.flat(), 'unchanged');
+                return `${error.constructor.name}: ${error.message}`;
+            }
+            return 'returned';
+        };
+        const getter = describe(m => m.inversed);
+        assert.notEqual(getter, 'returned');
+        assert.equal(describe(m => m.invert()), getter, 'same error type and message');
+    }
+});
+
+function middleCase() {
+    return [[1, 1, 0, 2], [1, 1, 3, 0], [0, 2, 1, 1], [2, 0, 1, 1]];
+}
 
 test('near-singular matrices are inverted without an epsilon and keep their conditioning', () => {
     // diag(1, 1, 1, 1e-12) is nonsingular and exactly invertible by scaling.
