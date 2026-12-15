@@ -7,7 +7,7 @@
 | 항목 | 값 |
 | --- | --- |
 | 기준 | `main` 31286f4 (RECOVERY-05 병합, CI Node.js 22/24 성공) |
-| 공개 클래스 | 9개(`Vec2/3/4`, `IntVec2/3/4`, `Quat`, `Mat2/3`) |
+| 공개 클래스 | 10개(`Vec2/3/4`, `IntVec2/3/4`, `Quat`, `Mat2/3/4`). `Mat4`는 EXPANSION-02A에서 추가([설계](design/EXPANSION-02A.md)) |
 | 테스트 | 정상 회귀 `npm test`, 결함 검증기 테스트(`tests/known-defect-verifier.test.mjs`). 개수는 CI 결과 참고 |
 | 등록 결함 | 최초 9건 모두 해결(VEC-008은 EXPANSION-01A에서 해결). 등록부는 비어 있음 |
 | 런타임 의존성 | 없음. 개발 의존성은 TypeScript 5.8.3 |
@@ -21,6 +21,8 @@
 - 현재 상태와 단계별 기록: [CURRENT.md](CURRENT.md), 로드맵: [ROADMAP.md](ROADMAP.md)
 - 소비자 계약: [CONTRACTS.md](CONTRACTS.md)
 - 이번 정책의 근거와 VEC-008 선택지 비교: [EXPANSION-00 설계](design/EXPANSION-00.md)
+
+EXPANSION-02A(`Mat4`)는 기본 행렬 연산과 패키지 통합까지이며 벡터 적용, 변환 생성, 투영, `Quat` 변환은 후속 단계(EXPANSION-02B 이후)에서 별도로 설계한다. `Mat4.invert`는 epsilon 없이 정확한 영 피벗만 특이로 판정한다(ISS-17).
 
 기본 개발 사이클은 기능 설계 → 구현 및 Draft PR → PR의 결함 보고 → 독립 검증 → 결함 수정(신규 결함은 같은 PR, 기존 별개 결함은 병합 직후 별도 PR) → 다음 기능이다. 마지막에 결함을 일괄 수정하지 않는다. 버전 변경, 라이선스 결정, npm 배포, 호환성 파괴, 새 수치 정책은 소유자 결정이다.
 

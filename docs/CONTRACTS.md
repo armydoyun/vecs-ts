@@ -54,13 +54,16 @@
 
 ## 행렬
 
-- `Mat2`/`Mat3`는 생성자와 이터레이터가 **행 우선**이다. 벡터는 열벡터로 보고 `Mv`를 적용한다. `Mat3.mul(A, B)`는 `A(Bv)`, 즉 `B`를 먼저 적용한다.
+- `Mat2`/`Mat3`/`Mat4`는 생성자와 이터레이터가 **행 우선**이다. 벡터는 열벡터로 보고 `Mv`를 적용한다. `Mat3.mul(A, B)`는 `A(Bv)`, 즉 `B`를 먼저 적용한다.
 - `frobeniusNorm`은 모든 성분의 제곱합의 제곱근이며 `Math.hypot`으로 계산해 극단적 유한 크기에서 불필요하게 `Infinity`나 `0`이 되지 않는다. `norm`은 `frobeniusNorm`의 별칭이며 유도 2-노름이 아니다. `norm1`은 최대 열 절댓값 합, `normInf`는 최대 행 절댓값 합이다. 비유한 입력은 JavaScript 산술을 따른다: `Math.hypot` 기반 노름은 `Infinity`가 `NaN`보다 우선하고 `Math.max` 기반 `norm1`/`normInf`는 `NaN`을 전파하며 새 예외는 없다(EXPANSION-01D, 이전 `norm`/`norm1`/`normInf` 의미에서 바뀐 호환성 파괴 변경, [마이그레이션](https://github.com/armydoyun/vecs-ts/blob/main/docs/MIGRATION.md)).
 - `get(i, j)`, `set(i, j, v)`, `getRow`, `getColumn`, `Mat3.getMinor`, `Mat3.getCofactor`의 각 인덱스는 `0 ≤ index < 차원`인 정수여야 하며(`-0` 허용) 음수·소수·`NaN`·`±Infinity`·숫자가 아닌 값은 `RangeError`다. `set`은 검증 후에만 쓴다. 근거는 [EXPANSION-01D 설계](https://github.com/armydoyun/vecs-ts/blob/main/docs/design/EXPANSION-01D.md).
+- `Mat4`(EXPANSION-02A, 호환 추가)는 `Mat3`와 같은 API를 4×4로 제공한다: 정적·인스턴스 `add`/`sub`/`mul`, 스칼라 연산(`divScalar(0)`/`(-0)`은 `Error`), `transpose`/`transposed`, 01D와 같은 노름과 인덱스 정책(`getMinor`/`getCofactor` 포함), `determinant`, `cofactorMatrix`, `adjugate`, `invert`/`inversed`. `A.mul(A)`는 변경 전 성분의 `A²`이고 `Mat4Array`는 `vecs-ts/dist/mat.js`의 16개 `number` 튜플이다.
+- `Mat4.determinant`는 행 쌍 전개의 직접 계산이다. 결과가 표현 범위를 벗어나면 `Infinity`/`0`이고 중간 곱의 overflow는 `NaN`을 낼 수 있으며 `0`이 특이성의 증거는 아니다.
+- `Mat4.invert()`/`inversed`는 부분 피벗 Gauss–Jordan이다. 계산된 피벗이 정확히 `0`이면 `Mat2`/`Mat3`와 같은 메시지의 `Error`, 비유한 입력이나 표현할 수 없는 역행렬이면 `RangeError`이며 실패한 `invert()`는 행렬을 바꾸지 않는다. `1e200 I`, `1e-200 I`처럼 행렬식이 표현 범위를 벗어나도 역행렬이 표현 가능하면 성공한다. epsilon을 쓰지 않으므로 정확히 종속인 행이 항상 예외가 되는 것은 아니며 근접 특이행렬은 매우 큰 역행렬을 반환한다. 근거와 한계는 [EXPANSION-02A 설계](https://github.com/armydoyun/vecs-ts/blob/main/docs/design/EXPANSION-02A.md).
 
 ## 알려진 한계
 
-- 특이 행렬의 `inversed`는 `Error`를 던진다.
+- 특이 행렬의 `inversed`는 `Error`를 던진다. `Mat2`/`Mat3`의 역행렬은 비유한 입력에서 예외 없이 `NaN`을 반환하고 극단적 크기에서 실패하지만(ISS-11), `Mat4`는 비유한 입력에 `RangeError`를 던진다.
 - 극단적인 크기·반평행 입력, NaN/Infinity에 대한 수치 안정성 정책은 정하지 않았다(쿼터니언 역원의 극단적 유한 크기는 예외로 계약에 포함).
 - 정수 벡터 정규화 의미는 개편 후보다.
 - 성능과 동작은 Node.js 22/24 환경의 테스트로만 확인했다. 다른 JavaScript 엔진(Bedrock 포함)과 브라우저 번들러는 검증하지 않았다.
