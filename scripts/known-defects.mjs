@@ -2,18 +2,6 @@
 // mismatches reported by near(), which all have the same Boolean operands.
 export const knownDefects = [
     {
-        id: 'VEC-003',
-        name: 'Vec3 static slerp returns the start at t=0',
-        scenario: 'Interpolate +X to +Y at t=0 and compare with +X.',
-        assertion: { operator: '==', actual: false, expected: true, message: 'NaN != 1 at 0' },
-    },
-    {
-        id: 'VEC-004',
-        name: 'Vec3 static slerp follows the expected quarter angle',
-        scenario: 'Interpolate +X to +Y at t=0.25 and compare with the direction at π/8.',
-        assertion: { operator: '==', actual: false, expected: true, message: '0.947446718542787 != 0.9238795325112867 at 0' },
-    },
-    {
         id: 'VEC-005',
         name: 'Y rotation agrees with quaternion rotation',
         scenario: 'Rotate +X by π/2 around +Y through both vector and quaternion paths.',
