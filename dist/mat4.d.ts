@@ -1,3 +1,5 @@
+import Vec4 from "./vec4.js";
+import type { Vec4Like } from "./vec.js";
 export default class Mat4 {
     private readonly values;
     constructor(a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number);
@@ -8,6 +10,12 @@ export default class Mat4 {
     static add(a: Mat4, b: Mat4): Mat4;
     static sub(a: Mat4, b: Mat4): Mat4;
     static mul(a: Mat4, b: Mat4): Mat4;
+    /**
+     * Returns the matrix-vector product `M·v` as a new `Vec4`, treating `vector` as a column vector.
+     * Each result component is the dot product of a matrix row with `vector`.
+     * Neither `matrix` nor `vector` is modified.
+     */
+    static multiplyVector(matrix: Mat4, vector: Vec4Like): Vec4;
     getRows(): Generator<number[], void, unknown>;
     getColumns(): Generator<number[], void, unknown>;
     [Symbol.iterator](): Generator<number>;
@@ -57,6 +65,11 @@ export default class Mat4 {
     sub(matrix: Mat4): Mat4;
     /** this = this · matrix, so `matrix` acts first on a column vector. `A.mul(A)` is the square of the original A. */
     mul(matrix: Mat4): Mat4;
+    /**
+     * Returns `this·v` as a new `Vec4`, treating `vector` as a column vector.
+     * Unlike `mul`, this is a read operation: the receiver matrix and `vector` are not modified.
+     */
+    multiplyVector(vector: Vec4Like): Vec4;
     toString(): string;
     get [Symbol.toStringTag](): string;
 }

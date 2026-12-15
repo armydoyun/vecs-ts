@@ -1,3 +1,5 @@
+import Vec2 from "./vec2.js";
+import type { Vec2Like } from "./vec.js";
 export default class Mat2 {
     private readonly values;
     constructor(a: number, b: number, c: number, d: number);
@@ -8,6 +10,12 @@ export default class Mat2 {
     static add(a: Mat2, b: Mat2): Mat2;
     static sub(a: Mat2, b: Mat2): Mat2;
     static mul(a: Mat2, b: Mat2): Mat2;
+    /**
+     * Returns the matrix-vector product `M·v` as a new `Vec2`, treating `vector` as a column vector.
+     * Each result component is the dot product of a matrix row with `vector`.
+     * Neither `matrix` nor `vector` is modified.
+     */
+    static multiplyVector(matrix: Mat2, vector: Vec2Like): Vec2;
     getRows(): Generator<number[]>;
     getColumns(): Generator<number[]>;
     [Symbol.iterator](): Generator<number>;
@@ -39,6 +47,11 @@ export default class Mat2 {
     add(matrix: Mat2): Mat2;
     sub(matrix: Mat2): Mat2;
     mul(matrix: Mat2): Mat2;
+    /**
+     * Returns `this·v` as a new `Vec2`, treating `vector` as a column vector.
+     * Unlike `mul`, this is a read operation: the receiver matrix and `vector` are not modified.
+     */
+    multiplyVector(vector: Vec2Like): Vec2;
     toString(): string;
     get [Symbol.toStringTag](): string;
 }

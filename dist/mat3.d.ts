@@ -1,3 +1,5 @@
+import Vec3 from "./vec3.js";
+import type { Vec3Like } from "./vec.js";
 export default class Mat3 {
     private readonly values;
     constructor(a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number);
@@ -8,6 +10,12 @@ export default class Mat3 {
     static add(a: Mat3, b: Mat3): Mat3;
     static sub(a: Mat3, b: Mat3): Mat3;
     static mul(a: Mat3, b: Mat3): Mat3;
+    /**
+     * Returns the matrix-vector product `M·v` as a new `Vec3`, treating `vector` as a column vector.
+     * Each result component is the dot product of a matrix row with `vector`.
+     * Neither `matrix` nor `vector` is modified.
+     */
+    static multiplyVector(matrix: Mat3, vector: Vec3Like): Vec3;
     getRows(): Generator<number[], void, unknown>;
     getColumns(): Generator<number[], void, unknown>;
     [Symbol.iterator](): Generator<number>;
@@ -43,6 +51,11 @@ export default class Mat3 {
     add(matrix: Mat3): Mat3;
     sub(matrix: Mat3): Mat3;
     mul(matrix: Mat3): Mat3;
+    /**
+     * Returns `this·v` as a new `Vec3`, treating `vector` as a column vector.
+     * Unlike `mul`, this is a read operation: the receiver matrix and `vector` are not modified.
+     */
+    multiplyVector(vector: Vec3Like): Vec3;
     toString(): string;
     get [Symbol.toStringTag](): string;
 }

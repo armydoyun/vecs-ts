@@ -1,3 +1,6 @@
+import Vec4 from "./vec4.js";
+import type { Vec4Like } from "./vec.js";
+
 const DIMENSION = 4;
 const SINGULAR_MESSAGE = "This matrix is singular and cannot be inversed.";
 /** Largest accepted |A·X − I| and |X·A − I| entry of a computed inverse X. A result-quality bound, not a singularity test. */
@@ -196,6 +199,15 @@ export default class Mat4 {
 
     public static mul(a: Mat4, b: Mat4): Mat4 {
         return a.clone.mul(b);
+    }
+
+    /**
+     * Returns the matrix-vector product `M·v` as a new `Vec4`, treating `vector` as a column vector.
+     * Each result component is the dot product of a matrix row with `vector`.
+     * Neither `matrix` nor `vector` is modified.
+     */
+    public static multiplyVector(matrix: Mat4, vector: Vec4Like): Vec4 {
+        return matrix.multiplyVector(vector);
     }
 
     public *getRows() {
@@ -429,6 +441,21 @@ export default class Mat4 {
     public mul(matrix: Mat4): Mat4 {
         multiply(this.values, matrix.values, this.values);
         return this;
+    }
+
+    /**
+     * Returns `this·v` as a new `Vec4`, treating `vector` as a column vector.
+     * Unlike `mul`, this is a read operation: the receiver matrix and `vector` are not modified.
+     */
+    public multiplyVector(vector: Vec4Like): Vec4 {
+        const v = this.values;
+        const x = vector.x, y = vector.y, z = vector.z, w = vector.w;
+        return new Vec4(
+            v[0] * x + v[1] * y + v[2] * z + v[3] * w,
+            v[4] * x + v[5] * y + v[6] * z + v[7] * w,
+            v[8] * x + v[9] * y + v[10] * z + v[11] * w,
+            v[12] * x + v[13] * y + v[14] * z + v[15] * w,
+        );
     }
 
     public toString(): string {

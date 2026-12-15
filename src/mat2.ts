@@ -1,3 +1,6 @@
+import Vec2 from "./vec2.js";
+import type { Vec2Like } from "./vec.js";
+
 const DIMENSION = 2;
 
 function checkIndex(value: number, kind: "row" | "column"): void {
@@ -67,6 +70,15 @@ export default class Mat2 {
             a.values[0] * b.values[0] + a.values[1] * b.values[2], a.values[0] * b.values[1] + a.values[1] * b.values[3],
             a.values[2] * b.values[0] + a.values[3] * b.values[2], a.values[2] * b.values[1] + a.values[3] * b.values[3]
         );
+    }
+
+    /**
+     * Returns the matrix-vector product `M·v` as a new `Vec2`, treating `vector` as a column vector.
+     * Each result component is the dot product of a matrix row with `vector`.
+     * Neither `matrix` nor `vector` is modified.
+     */
+    public static multiplyVector(matrix: Mat2, vector: Vec2Like): Vec2 {
+        return matrix.multiplyVector(vector);
     }
 
     public *getRows(): Generator<number[]> {
@@ -257,6 +269,18 @@ export default class Mat2 {
         ]
 
         return this;
+    }
+
+    /**
+     * Returns `this·v` as a new `Vec2`, treating `vector` as a column vector.
+     * Unlike `mul`, this is a read operation: the receiver matrix and `vector` are not modified.
+     */
+    public multiplyVector(vector: Vec2Like): Vec2 {
+        const x = vector.x, y = vector.y;
+        return new Vec2(
+            this.values[0] * x + this.values[1] * y,
+            this.values[2] * x + this.values[3] * y
+        );
     }
 
     public toString(): string {
