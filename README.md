@@ -15,7 +15,7 @@
 * **타입 안전성**: TypeScript로 작성되어 개발 단계에서 오류를 줄이고 자동 완성을 완벽하게 지원합니다.
 * **성능 최적화**: 내부적으로 `Float64Array` 및 `Int32Array`를 사용하여 메모리 효율성과 계산 속도를 높였습니다.
 * **불변성 및 가변성 지원**: `.clone` 게터(getter)나 정적 메서드(`Vec3.add()`)를 사용하여 불변성을 유지하거나, 인스턴스 메서드(`vec.add()`)를 통해 가변적으로(in-place) 연산하여 성능을 최적화할 수 있습니다.
-* **포괄적인 기능**: `Vec2`, `Vec3`, `Vec4`, `Quat`, `Mat2`, `Mat3` 등 필수적인 모든 타입을 지원하며, 선형 보간(`lerp`), 구면 선형 보간(`slerp`), 정규화, 반사, 회전 등 풍부한 유틸리티를 제공합니다.
+* **포괄적인 기능**: `Vec2`, `Vec3`, `Vec4`, `Quat`, `Mat2`, `Mat3`, `Mat4` 등 필수적인 모든 타입을 지원하며, 선형 보간(`lerp`), 구면 선형 보간(`slerp`), 정규화, 반사, 회전 등 풍부한 유틸리티를 제공합니다.
 * **이터러블(Iterable)**: 모든 벡터와 행렬 클래스는 이터러블 프로토콜을 구현하여 `for...of` 루프나 스프레드 문법(`...`)과 함께 자연스럽게 사용할 수 있습니다.
 
 ---
@@ -138,17 +138,48 @@ console.log([...inverse]);   // [-24, 18, 5, 20, -15, -4, -5, 4, 1]
 console.log([...transpose]); // [1, 0, 5, 2, 1, 6, 3, 4, 0]
 ```
 
-`Mat2`와 `Mat3`의 생성자와 이터레이터는 행 우선 순서를 사용합니다. 수식에서는
+`Mat2`, `Mat3`, `Mat4`의 생성자와 이터레이터는 행 우선 순서를 사용합니다. 수식에서는
 열벡터에 `Mv`를 적용하며, `Mat3.mul(A, B)`는 `B`를 먼저 적용한 뒤 `A`를
 적용하는 합성 `A(Bv)`에 해당합니다. `scalar(s)`는 배율 `s`를 대각선에 둔
 `sI`입니다.
 
 `frobeniusNorm`은 전체 성분의 제곱합의 제곱근이고 `norm`은 그 별칭입니다(유도
 2-노름이 아닙니다). `norm1`은 최대 열 절댓값 합, `normInf`는 최대 행 절댓값 합입니다.
-`get`, `set`, `getRow`, `getColumn`(`Mat3`는 `getMinor`, `getCofactor`도)은 `0` 이상
+`get`, `set`, `getRow`, `getColumn`(`Mat3`와 `Mat4`는 `getMinor`, `getCofactor`도)은 `0` 이상
 차원 미만의 정수가 아닌 인덱스에 `RangeError`를 던집니다. 이전 동작에서 바뀐 변경은
 [마이그레이션 안내](https://github.com/armydoyun/vecs-ts/blob/main/docs/MIGRATION.md)에 있습니다.
 [행렬 규약 및 수치 한계](https://github.com/armydoyun/vecs-ts/blob/main/docs/design/RECOVERY-03C.md)
+
+#### Mat4
+
+```typescript
+import { Mat4 } from 'vecs-ts';
+import type { Mat4Array } from 'vecs-ts/dist/mat.js';
+
+const entries: Mat4Array = [
+    1, 0, 0, 2,
+    0, 2, 0, 3,
+    0, 0, 4, 4,
+    0, 0, 0, 1,
+];
+const m = new Mat4(...entries);
+
+console.log(m.determinant);                       // 8
+console.log([...m.inversed]);                     // [1, 0, 0, -2, 0, 0.5, 0, -1.5, 0, 0, 0.25, -1, 0, 0, 0, 1]
+console.log(Mat4.mul(m, m.inversed).toString());  // 단위행렬
+console.log(m.clone.invert().mul(m).trace);       // 4
+```
+
+`Mat4`는 `Mat3`와 같은 API(정적 `add`/`sub`/`mul`, 인스턴스 `add`/`sub`/`mul`과 스칼라 연산,
+`transpose`/`transposed`, 노름, `determinant`, `getMinor`/`getCofactor`, `cofactorMatrix`,
+`adjugate`, `invert`/`inversed`)를 4×4로 제공하며 `A.mul(A)`도 변경 전 성분의 `A²`입니다.
+`determinant`는 직접 계산식이며 표현 범위를 벗어나면 `Infinity`/`0`이 됩니다. `invert`/`inversed`는
+부분 피벗 Gauss–Jordan 소거로 계산합니다. 계산된 피벗이 정확히 0이면 `Mat2`/`Mat3`와 같은 메시지의
+`Error`를, 비유한 입력이나 표현할 수 없는 역행렬이면 `RangeError`를 던지고 행렬은 변경되지 않습니다.
+소거 후 역행렬 후보의 두 방향 잔차 `max(maxAbs(A·X − I), maxAbs(X·A − I))`가 비유한 값이거나 `1e-6`을
+넘으면 역시 `RangeError`입니다(결과 품질 기준이며 특이성 판정이 아닙니다). 절대 피벗 epsilon은 쓰지 않으므로
+정확한 특이성 판정은 보장하지 않고, 조건수가 매우 큰 가역 행렬도 거부될 수 있습니다.
+[Mat4 설계와 수치 한계](https://github.com/armydoyun/vecs-ts/blob/main/docs/design/EXPANSION-02A.md)
 
 ---
 
@@ -159,9 +190,9 @@ console.log([...transpose]); // [1, 0, 5, 2, 1, 6, 3, 4, 0]
 
 ### 주요 클래스와 타입
 
-* 클래스: `Vec2`, `Vec3`, `Vec4`, `IntVec2`, `IntVec3`, `IntVec4`, `Quat`, `Mat2`, `Mat3`
+* 클래스: `Vec2`, `Vec3`, `Vec4`, `IntVec2`, `IntVec3`, `IntVec4`, `Quat`, `Mat2`, `Mat3`, `Mat4`
 * 값: `RotationPriority` (`XYZ`=0 … `ZYX`=5, 숫자와 이름의 양방향 매핑)
-* 타입: `Vec2Array`/`Vec3Array`/`Vec4Array`/`VecArray`, 구조적 입력 `Vec2Like`/`Vec3Like`/`Vec4Like`/`VecLike`, `Mat2Array`/`Mat3Array`
+* 타입: `Vec2Array`/`Vec3Array`/`Vec4Array`/`VecArray`, 구조적 입력 `Vec2Like`/`Vec3Like`/`Vec4Like`/`VecLike`, `Mat2Array`/`Mat3Array`/`Mat4Array`
 
 ### 주요 개념
 

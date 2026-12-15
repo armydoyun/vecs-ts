@@ -1,7 +1,8 @@
-import { Vec2, Vec3, Vec4, IntVec2, IntVec3, IntVec4, Mat2, Mat3, Quat, RotationPriority } from 'vecs-ts';
+import { Vec2, Vec3, Vec4, IntVec2, IntVec3, IntVec4, Mat2, Mat3, Mat4, Quat, RotationPriority } from 'vecs-ts';
 import type { Vec2Array, Vec3Array, Vec4Array, VecArray, VecLike, Vec2Like, Vec3Like, Vec4Like } from 'vecs-ts';
-import { Mat2 as DeepMat2, Mat3 as DeepMat3 } from 'vecs-ts/dist/mat.js';
-import type { Mat2Array, Mat3Array } from 'vecs-ts/dist/mat.js';
+import { Mat2 as DeepMat2, Mat3 as DeepMat3, Mat4 as BarrelMat4 } from 'vecs-ts/dist/mat.js';
+import type { Mat2Array, Mat3Array, Mat4Array } from 'vecs-ts/dist/mat.js';
+import DeepMat4 from 'vecs-ts/dist/mat4.js';
 import DeepVec3 from 'vecs-ts/dist/vec3.js';
 import DeepQuat from 'vecs-ts/dist/quat.js';
 import { RotationPriority as DeepRotationPriority } from 'vecs-ts/dist/rotation-priority.js';
@@ -81,3 +82,46 @@ new Vec3(1, 2, 3).reflect({ x: 1, z: 1 });
 new Vec4(1, 2, 3, 4).project({ x: 1, w: 1 });
 // @ts-expect-error x and y are required
 new Vec4(1, 2, 3, 4).reflect({ z: 1, w: 1 });
+
+// EXPANSION-02A: Mat4 is reachable from the root, the mat barrel and its own module with one constructor type.
+const slice4: Mat4Array = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
+const matrix4: Mat4 = new DeepMat4(...slice4);
+const barrelMatrix4: BarrelMat4 = new Mat4(...slice4);
+const sameType: DeepMat4 = barrelMatrix4;
+const rowGenerator: Generator<number[], void, unknown> = matrix4.getRows();
+const columnGenerator: Generator<number[], void, unknown> = matrix4.getColumns();
+const iterator: Generator<number> = matrix4[Symbol.iterator]();
+const flat: number[] = [...matrix4];
+const rows4: number[][] = [...matrix4.getRows()];
+export const mat4Matrices: Mat4[] = [
+    Mat4.identity, Mat4.zero, Mat4.one, Mat4.scalar(2), matrix4.clone, Mat4.add(matrix4, sameType),
+    Mat4.sub(matrix4, sameType), Mat4.mul(matrix4, sameType), matrix4.clone.add(sameType), matrix4.clone.sub(sameType),
+    matrix4.clone.mul(sameType), matrix4.clone.addScalar(1), matrix4.clone.subScalar(1), matrix4.clone.mulScalar(2),
+    matrix4.clone.divScalar(2), matrix4.clone.transpose(), matrix4.transposed, matrix4.cofactorMatrix, matrix4.adjugate,
+    Mat4.identity.inversed, Mat4.identity.invert(),
+];
+export const mat4Numbers: number[] = [
+    matrix4.determinant, matrix4.trace, matrix4.norm, matrix4.frobeniusNorm, matrix4.norm1, matrix4.normInf,
+    matrix4.get(0, 0), matrix4.getMinor(0, 1), matrix4.getCofactor(1, 0),
+];
+export const mat4Arrays: number[][] = [matrix4.getRow(0), matrix4.getColumn(0), matrix4.diagonal, matrix4.antiDiagonal, flat];
+const setResult: void = matrix4.set(0, 0, 1);
+const text: string = matrix4.toString();
+const tag: string = matrix4[Symbol.toStringTag];
+export const mat4Misc = { setResult, text, tag };
+export const mat4Generators = { rowGenerator, columnGenerator, iterator, rows4 };
+// @ts-expect-error Mat4 needs exactly 16 components
+new Mat4(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
+// @ts-expect-error Mat4 needs exactly 16 components
+new Mat4(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17);
+// @ts-expect-error a Mat4Array with a missing component is a type error
+const short: Mat4Array = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+// @ts-expect-error a Mat4Array with an extra component is a type error
+const long: Mat4Array = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
+// @ts-expect-error Mat4 operations take Mat4, not Mat3
+Mat4.add(matrix4, Mat3.identity);
+// @ts-expect-error get needs both indices as numbers
+matrix4.get('0', 0);
+// @ts-expect-error the inverse getter is read-only for the type system
+matrix4.inversed = matrix4;
+export const unusedMat4Negatives = [short, long];

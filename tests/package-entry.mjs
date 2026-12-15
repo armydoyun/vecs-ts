@@ -14,6 +14,7 @@ const { default: IntVec4 } = await load('int-vec4.js');
 const { default: Quat } = await load('quat.js');
 const { default: Mat2 } = await load('mat2.js');
 const { default: Mat3 } = await load('mat3.js');
+const { default: Mat4 } = await load('mat4.js');
 const { RotationPriority } = await load('rotation-priority.js');
 
 function near(actual, expected) {
@@ -57,15 +58,19 @@ assert.deepEqual(intX().slerp(y, 0.5).toArray(), [3, 3, 0]);
 assert.deepEqual([...Mat2.mul(new Mat2(1, 2, 3, 4), Mat2.scalar(2))], [2, 4, 6, 8]);
 assert.deepEqual([...Mat3.mul(new Mat3(1, 2, 3, 4, 5, 6, 7, 8, 9), Mat3.scalar(2))],
     [2, 4, 6, 8, 10, 12, 14, 16, 18]);
+assert.deepEqual([...Mat4.mul(new Mat4(...Array.from({ length: 16 }, (_, k) => k + 1)), Mat4.scalar(2))],
+    Array.from({ length: 16 }, (_, k) => 2 * (k + 1)));
+assert.equal(Mat4.identity.inversed.determinant, 1);
 
 const vec = await load('vec.js');
 const mat = await load('mat.js');
-for (const [name, constructor] of Object.entries({ Vec2, Vec3, Vec4, IntVec2, IntVec3, IntVec4, Mat2, Mat3, Quat })) {
+for (const [name, constructor] of Object.entries({ Vec2, Vec3, Vec4, IntVec2, IntVec3, IntVec4, Mat2, Mat3, Mat4, Quat })) {
     assert.equal(typeof constructor, 'function');
     assert.equal(vec[name], constructor, name);
 }
 assert.equal(mat.Mat2, Mat2);
 assert.equal(mat.Mat3, Mat3);
+assert.equal(mat.Mat4, Mat4);
 assert.equal(vec.RotationPriority, RotationPriority);
 for (const [value, name] of ['XYZ', 'XZY', 'YXZ', 'YZX', 'ZXY', 'ZYX'].entries()) {
     assert.equal(RotationPriority[name], value);
@@ -75,13 +80,14 @@ if (first === 'vecs-ts') {
     // Deep imports by package specifier must keep working and share identity with the entry point.
     const specifiers = {
         Vec2: 'vec2.js', Vec3: 'vec3.js', Vec4: 'vec4.js', IntVec2: 'int-vec2.js', IntVec3: 'int-vec3.js',
-        IntVec4: 'int-vec4.js', Quat: 'quat.js', Mat2: 'mat2.js', Mat3: 'mat3.js',
+        IntVec4: 'int-vec4.js', Quat: 'quat.js', Mat2: 'mat2.js', Mat3: 'mat3.js', Mat4: 'mat4.js',
     };
     for (const [name, file] of Object.entries(specifiers)) {
         assert.equal((await import(`vecs-ts/dist/${file}`)).default, firstModule[name], name);
     }
     assert.equal((await import('vecs-ts/dist/vec.js')).RotationPriority, firstModule.RotationPriority);
     assert.equal((await import('vecs-ts/dist/mat.js')).Mat3, firstModule.Mat3);
+    assert.equal((await import('vecs-ts/dist/mat.js')).Mat4, firstModule.Mat4);
     assert.equal(firstModule, vec);
     console.log('Node ESM package entry point: constructors, enum identity and module operations verified.');
 }

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { Vec3, Quat, Mat3, RotationPriority } from 'vecs-ts';
+import { Vec3, Quat, Mat3, Mat4, RotationPriority } from 'vecs-ts';
 
 // The README examples, run against the installed package.
 const v1 = new Vec3(1, 2, 3);
@@ -27,6 +27,20 @@ assert.deepEqual([...Mat3.mul(matrix, Mat3.identity)], [1, 2, 3, 0, 1, 4, 5, 6, 
 assert.deepEqual([...matrix.inversed], [-24, 18, 5, 20, -15, -4, -5, 4, 1]);
 assert.deepEqual([...matrix.transposed], [1, 0, 5, 2, 1, 6, 3, 4, 0]);
 assert.equal(Mat3.mul(matrix, Mat3.identity).toString(), '┌ 1 2 3 ┐\n│ 0 1 4 │\n└ 5 6 0 ┘');
+
+// The Mat4 README example.
+const entries = [
+    1, 0, 0, 2,
+    0, 2, 0, 3,
+    0, 0, 4, 4,
+    0, 0, 0, 1,
+];
+const m4 = new Mat4(...entries);
+assert.equal(m4.determinant, 8);
+assert.deepEqual([...m4.inversed], [1, 0, 0, -2, 0, 0.5, 0, -1.5, 0, 0, 0.25, -1, 0, 0, 0, 1]);
+assert.equal(Mat4.mul(m4, m4.inversed).toString(), '┌ 1 0 0 0 ┐\n│ 0 1 0 0 │\n│ 0 0 1 0 │\n└ 0 0 0 1 ┘');
+assert.equal(m4.clone.invert().mul(m4).trace, 4);
+assert.deepEqual([...m4], entries, 'the README example leaves its matrix untouched');
 
 const quat = new Quat(1, 2, 3, 4);
 assert.deepEqual([...quat.conjugated], [-1, -2, -3, 4]);

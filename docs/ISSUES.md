@@ -31,6 +31,7 @@ RECOVERY-02A~03A에서 VEC-001~007, VEC-009는 해결되어 정상 회귀 테스
 | ISS-06 | 정수 벡터의 `normalize`/`normalized`는 정규화 후 floor를 적용하므로 거의 모든 입력이 영벡터가 된다. 실행: `IntVec3(3,4,0).normalized`와 `IntVec3(1,1,1).normalized`가 모두 `(0,0,0)`이다. | 실행 / 코드 `src/int-vec3.ts:287` / 기록 [RECOVERY-03B](design/RECOVERY-03B.md) | 의미 정의(축 정렬 입력만 유효 등), 반환 제거, 실수 변환 안내. 정수 정규화의 새 정책은 소유자 승인 필요 |
 | ISS-07 | 정수 연산·혼합 차원 정책: 정수 벡터는 저장 시 floor와 Int32 2³² 모듈로 변환을 하고, 회전·보간은 실수로 계산 후 저장해 실수 클래스와 1 차이가 날 수 있다. 혼합 차원의 누락 성분은 `add/sub/dot`에서 0, `mul/div/mod`에서 1이다. | 기록 [RECOVERY-03B](design/RECOVERY-03B.md), [CONTRACTS](CONTRACTS.md) | 현재 정책을 승인된 정책으로 유지하는 것이 기본. 변경은 별도 설계와 승인 |
 | ISS-08 | 파싱·수치 입력 정책: `fromString`은 정확히 `"(x, y, z)"` 형식(쉼표 뒤 공백)을 가정한다. 실행: `Vec3.fromString("(1,2,3)")`은 `(1, NaN, NaN)`, `"1, 2, 3"`은 `(NaN, 2, NaN)`을 오류 없이 반환한다. 생성자의 NaN/Infinity 입력 정책도 없다. | 실행 / 코드 `src/vec3.ts:27` 외 6곳 | 엄격한 오류 vs 관대한 파서 vs 현재 유지. 예외 정책이므로 소유자 승인 필요 |
+| ISS-18 | 클래스 간 비유한 역행렬 정책 불일치. `Mat2`/`Mat3`의 `inversed`/`invert`는 비유한 성분에서 예외 없이 `NaN` 행렬을 반환한다. 실행: `Mat3(NaN,0,0, 0,1,0, 0,0,1).inversed`는 전부 `NaN`, `Mat3(Infinity,0,0, 0,1,0, 0,0,1).inversed`는 `[0,0,0, 0,NaN,NaN, 0,NaN,NaN]`. 신규 `Mat4`는 같은 입력에 `RangeError`다(EXPANSION-02A 승인 정책). | 실행 / 코드 `src/mat3.ts`(`det === 0`만 검사) / [EXPANSION-02A-F2](design/EXPANSION-02A.md). 선택지: Mat2/Mat3를 `RangeError`로 정렬(호환성 파괴, ISS-11과 함께 설계) 또는 현재 동작 유지와 문서화 |
 
 ## 3. 수치 안정성 문제
 
@@ -42,6 +43,7 @@ RECOVERY-02A~03A에서 VEC-001~007, VEC-009는 해결되어 정상 회귀 테스
 | ISS-10 | `Quat.rotateVec3`가 subnormal 벡터 입력에서 상대 오차가 크다(극소 크기 `qvq*` 계산). | 기록 [RECOVERY-03A](design/RECOVERY-03A.md), [RECOVERY-02D](design/RECOVERY-02D.md). 이번 작업에서는 재실행하지 않음 |
 | ISS-11 | `Mat2`/`Mat3` 역행렬이 극단적 크기에서 실패한다: `1e-200 I`는 행렬식이 0으로 언더플로해 예외, `1e200 I`는 행렬식 Infinity로 대각이 0(Mat2) 또는 NaN(Mat3)이다. 특이성은 정확한 `determinant === 0`으로만 판정한다. | 기록 [RECOVERY-03C](design/RECOVERY-03C.md#표본과-수치-한계) |
 | ISS-12 | `Quat.slerp`가 비단위 입력을 어떻게 다루는지의 계약이 없다. 코드는 `dot < 0`이면 끝 쿼터니언 부호를 바꿔 짧은 경로를 택한다. 실행: `slerp((0,0,0,2),(0,0,0,4),0.5)`는 `(0,0,0,1)`로 크기가 보간되지 않고 단위화된다. `q`와 `-q`의 동등성, 비단위·영 쿼터니언, 극단 각 정책이 명세되지 않았다. | 실행 / 코드 `src/quat.ts:144` / 기록 [RECOVERY-03A](design/RECOVERY-03A.md) |
+| ISS-17 | **부분 완화(EXPANSION-02A 후속 보완).** `Mat4.invert`/`inversed`는 epsilon 없이 정확히 `0`인 피벗만 특이로 판정한다. 그 결과 `Mat4(1,2,3,4, 5,6,7,8, 6,8,10,12, 9,1,2,3)`(`determinant === 0`)이 성분 최대 `≈4.5e15`, `maxAbs(A·X−I)` = 3, `maxAbs(X·A−I)` ≈ 8.34인 잘못된 역행렬을 성공으로 반환했다. 이제 소거 후 두 방향 잔차가 비유한 값이거나 `1e-6`을 넘으면 `RangeError`로 거부하고 원본을 보존한다(결과 품질 기준이며 특이성 판정이 아니다). **남은 한계:** 모든 특이행렬의 거부는 보장하지 않고(잔차 계산의 반올림), 조건수가 대략 `1e9`~`1e10`을 넘는 가역 행렬도 거부될 수 있으며, 극단 혼합 스케일 `Mat4(1e-200,0,0,0, 0,1,0,0, 0,0,1,0, 1e200,0,0,1).inversed`는 `RangeError`가 아니라 영 피벗 `Error`다. | 실행 / [EXPANSION-02A-F1](design/EXPANSION-02A.md). 추가 선택지(소유자 결정): 상대 피벗 임계값(새 수치 정책), `condition`/`rank` 질의 추가 |
 
 ## 4. 개선 후보
 
@@ -71,7 +73,8 @@ RECOVERY-02A~03A에서 VEC-001~007, VEC-009는 해결되어 정상 회귀 테스
 | 1 | VEC-010, VEC-011 | **완료(EXPANSION-01C-FIX).** [설계](design/EXPANSION-01C-FIX.md). |
 | 1 | ISS-03, ISS-04 | **완료(EXPANSION-01D).** [설계](design/EXPANSION-01D.md). |
 | 이후 | ISS-05~08 | 소유자 결정이 필요한 API 정책. 결정되면 EXPANSION-01 안에서 기능 단위로 분리해 설계하고, 결정 전에는 결함으로 등록하지 않는다. |
-| 이후 | ISS-09~12 | 연산별 수치 계약 설계 후 처리. |
+| 이후 | ISS-09~12, ISS-17 | 연산별 수치 계약 설계 후 처리. |
+| 이후 | ISS-18 | Mat2/Mat3 비유한 역행렬 정책. ISS-11과 함께 설계하며 소유자 결정이 필요하다. |
 | 측정 후 | ISS-13 | 측정으로 효과가 확인될 때만. |
 
 이 순서는 제안이다. 새 결함이 확인되면 [개발 사이클](DEVELOPMENT.md#6-기능-및-결함-개발-사이클)에 따라 다음 기능보다 먼저 처리한다.
