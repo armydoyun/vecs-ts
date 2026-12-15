@@ -2,6 +2,26 @@
 
 vecs-ts 2.0 방향의 호환성 파괴 변경과 이전 방법을 기록한다. 패키지 버전은 아직 1.6.0이며 이 변경은 배포되지 않았다. 버전 확정과 배포는 소유자 결정이다.
 
+## `Vec3.angleTo()`와 `Vec4.angleTo()`는 이제 스칼라를 반환한다 (EXPANSION-01B, ISS-01)
+
+| | 1.6.0 | 변경 후 |
+| --- | --- | --- |
+| `Vec2.angleTo(v)` | `number` | `number` (수치만 개선) |
+| `Vec3.angleTo(v)` | 같은 각도를 반복한 `Vec3` | `number` |
+| `Vec4.angleTo(v)` | 같은 각도를 반복한 `Vec4` | `number` |
+
+```ts
+// 기존
+const theta = a.angleTo(b).x;
+// 변경 후
+const theta = a.angleTo(b);
+```
+
+- 반환값은 두 방향 사이의 부호 없는 각도(라디안, `[0, π]`)다. 영벡터가 있으면 `0`, 사용 성분에 `NaN`/`Infinity`가 있으면 `NaN`이다. `Vec3`는 `w`를 무시하고 `Vec4`는 `w`를 쓴다.
+- TypeScript 소비자는 `.x`/`.y`/구조 분해/`for...of`에서 컴파일 오류가 난다. JavaScript 소비자는 `.x`가 `undefined`가 되어 `NaN`으로 번질 수 있으므로 `angleTo(` 호출을 검색해 확인한다.
+- 반복된 각도 벡터가 정말 필요했다면 스칼라로 직접 만든다: `const t = a.angleTo(b); new Vec3(t, t, t)`. 축별 정보는 원래 없었다.
+- `Vec2.angleTo`는 극단적인 크기(`1e±200` 등)에서 `NaN`이던 입력이 올바른 각도를 반환하고, `1e-9` 같은 거의 평행한 입력이 `0`이 아니라 실제 각도를 반환한다. 이 수치 변화는 호환되지 않는 동작을 고친 것이다.
+
 ## `Quat.conjugate()`는 이제 켤레다 (EXPANSION-01A, VEC-008)
 
 | | 1.6.0 | 변경 후 |

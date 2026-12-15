@@ -36,6 +36,12 @@
 - **호환성 파괴:** 1.6.0까지 `conjugate()`는 켤레가 아니라 역원을 저장했다. 비단위 쿼터니언에서 결과가 다르며 타입 오류로 드러나지 않는다. [마이그레이션 안내](https://github.com/armydoyun/vecs-ts/blob/main/docs/MIGRATION.md)
 - Minecraft Bedrock의 좌표·카메라·Euler 규약과의 변환은 검증하지 않았다.
 
+## 벡터 각도
+
+- `Vec2/3/4.angleTo(vec)`는 두 방향 사이의 부호 없는 최소 각도를 라디안 `number`로 반환한다(유한 비영벡터에서 `[0, π]`). 어느 인수도 바꾸지 않고 새 객체를 만들지 않는다. `Vec3`는 `x, y, z`(`w` 무시), `Vec4`는 `x, y, z, w`를 쓴다.
+- 유한 입력에서 한쪽이 영벡터면 `+0`, 사용 성분에 `NaN`/`±Infinity`가 있으면 `NaN`이다. 각 벡터를 최대 성분으로 나눈 뒤 `atan2(|a ∧ b|, a · b)`로 계산하므로 `1e±200`, `MAX_VALUE`, `MIN_VALUE` 크기와 거의 평행한 입력도 방향으로만 결정된다. 절대 오차는 약 1e-16~4.4e-16(π 근처 1 ulp)이며 참 각도가 약 1e-16 미만이면 상대 오차는 보장하지 않는다. 근거는 [EXPANSION-01B 설계](https://github.com/armydoyun/vecs-ts/blob/main/docs/design/EXPANSION-01B.md).
+- **호환성 파괴:** 1.6.0까지 `Vec3/4.angleTo`는 같은 각도를 반복한 벡터를 반환했다. [마이그레이션 안내](https://github.com/armydoyun/vecs-ts/blob/main/docs/MIGRATION.md).
+
 ## 행렬
 
 - `Mat2`/`Mat3`는 생성자와 이터레이터가 **행 우선**이다. 벡터는 열벡터로 보고 `Mv`를 적용한다. `Mat3.mul(A, B)`는 `A(Bv)`, 즉 `B`를 먼저 적용한다.
@@ -45,5 +51,5 @@
 
 - 특이 행렬의 `inversed`는 `Error`를 던진다.
 - 극단적인 크기·반평행 입력, NaN/Infinity에 대한 수치 안정성 정책은 정하지 않았다(쿼터니언 역원의 극단적 유한 크기는 예외로 계약에 포함).
-- 벡터 비교 정책, `Vec3/4.angleTo`의 반환 타입, 행렬 인덱스 검증, 정수 벡터 정규화 의미는 개편 후보다.
+- 벡터 비교 정책, 행렬 인덱스 검증, 정수 벡터 정규화 의미는 개편 후보다.
 - 성능과 동작은 Node.js 22/24 환경의 테스트로만 확인했다. 다른 JavaScript 엔진(Bedrock 포함)과 브라우저 번들러는 검증하지 않았다.

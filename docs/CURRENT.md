@@ -31,6 +31,8 @@ npm run bench -- --baseline-ref <git 리비전>
 - RECOVERY-04B는 `npm run bench`의 재현 가능한 벤치마크(외부 의존성 없음, 기준과 후보를 교대 측정, A/A 대조 포함)로 세 후보를 평가했다. `Mat3.invert`가 수반행렬을 한 번만 계산해 10.8 µs에서 1.18 µs가 됐고, 아홉 클래스의 중복 `.fill(0)` 제거로 64바이트 이하 객체의 생성이 약 27% 줄었다. 정수 벡터의 중복 `Math.floor` 제거는 효과가 측정되지 않아 채택하지 않았다. 공개 API와 저장 타입은 그대로이며 측정은 Node.js v22.23.5 한 환경이다. 원시 표본은 `benchmarks/results/recovery-04b/`에 보존했고 `node benchmarks/report.mjs <파일>`로 통계를 다시 계산한다. 케이스별 판정은 다중 비교 보정을 거치지 않은 선별 표지이며 '차이 미검출'은 동등성의 증명이 아니다(`Mat3.new`의 회귀 가능성 포함). 이 보완으로 RECOVERY-04를 종료한다. [RECOVERY-04B 설계](design/RECOVERY-04B.md)
 - RECOVERY-05는 일곱 클래스의 `Symbol.iterator` 반환 타입을 명시해 선언 파일 재빌드를 재현 가능하게 했고, `files` 허용 목록으로 tarball을 86개/333,773 B에서 40개/66,119 B로 줄였다(npm 1.6.0은 36개/55,608 B). `verify`가 실제 tarball을 설치해 Node ESM과 NodeNext·Bundler 타입 해석을 검사한다. 버전(1.6.0)과 라이선스(ISC/MIT 충돌, LICENSE 없음)는 변경하지 않았고 소유자 결정으로 남는다. [RECOVERY-05 설계](design/RECOVERY-05.md)
 
+- EXPANSION-01B는 `Vec2/3/4.angleTo`를 부호 없는 스칼라 라디안으로 통일한다(ISS-01 해결, 소유자 승인 호환성 파괴, 패키지 버전은 1.6.0 그대로). 계산은 최대 성분 스케일링 후 `atan2(|a ∧ b|, a · b)`이며 거의 평행한 입력과 `1e±200` 크기에서 올바르다. 새 테스트 [vector-angle](../tests/vector-angle.test.mjs)로 정상 회귀 446건, 검증기 36건, 등록부는 비어 있다. [EXPANSION-01B 설계](design/EXPANSION-01B.md), [마이그레이션](MIGRATION.md)
+
 ## RECOVERY 요약
 
 | 단계 | 성과 | 보류 |
