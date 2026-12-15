@@ -23,7 +23,7 @@ RECOVERY(00–05)는 종료됐다. 현재는 EXPANSION 단계이며 아래 EXPAN
 | 단계 | 범위 |
 | --- | --- |
 | EXPANSION-00 | 개발 정책 및 API 철학. 문서만 변경. [설계](design/EXPANSION-00.md) |
-| EXPANSION-01 | 기존 API 정확성 및 일관성 개선. 첫 작업 EXPANSION-01A(VEC-008 켤레·역원, B안·2.0 방향). [설계](design/EXPANSION-01A.md). 이어서 EXPANSION-01B(ISS-01 `angleTo` 스칼라 통일과 수치 안정성). [설계](design/EXPANSION-01B.md). 이어서 EXPANSION-01C(ISS-02 `equals` 정확 비교와 `equalsApprox` 분리). [설계](design/EXPANSION-01C.md) |
+| EXPANSION-01 | 기존 API 정확성 및 일관성 개선. 첫 작업 EXPANSION-01A(VEC-008 켤레·역원, B안·2.0 방향). [설계](design/EXPANSION-01A.md). 이어서 EXPANSION-01B(ISS-01 `angleTo` 스칼라 통일과 수치 안정성). [설계](design/EXPANSION-01B.md). 이어서 EXPANSION-01C(ISS-02 `equals` 정확 비교와 `equalsApprox` 분리). [설계](design/EXPANSION-01C.md). 이어서 EXPANSION-01C-FIX(VEC-010/011 혼합 차원 `project`/`reflect`). [설계](design/EXPANSION-01C-FIX.md) |
 | EXPANSION-02 | Mat4 및 행렬·벡터 연산 확장 |
 | EXPANSION-03 | 공간 변환 및 좌표계 |
 | EXPANSION-04 | 그래픽스 수학 및 투영 |

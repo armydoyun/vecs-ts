@@ -59,9 +59,25 @@ new Vec4(1, 2, 3, 4).equalsApprox(xyz);
 // @ts-expect-error IntVec3.equals still requires z
 new IntVec3(1, 2, 3).equals(xy2);
 
-export const mixedDimension: [Vec3, Vec3, Vec4, Vec4] = [
-    new Vec3(1, 2, 3).project({ x: 0, y: 1 }),
-    new Vec3(1, 2, 3).reflect({ x: 0, y: 1 }),
+// EXPANSION-01C-FIX: Vec3/Vec4 project and reflect accept VecLike (required x/y, optional z/w) and keep their return types.
+const xy3: Vec2Like = xy;
+export const mixedDimension: [Vec3, Vec3, Vec4, Vec4, Vec3, Vec3, Vec4, Vec4] = [
+    new Vec3(1, 2, 3).project(xy),
+    new Vec3(1, 2, 3).reflect(xy3),
+    new Vec4(1, 2, 3, 4).project(xyz),
+    new Vec4(1, 2, 3, 4).reflect(xyzw),
+    new Vec3(1, 2, 3).project(xyz),
+    new Vec3(1, 2, 3).reflect(xyzw),
     new Vec4(1, 2, 3, 4).project({ x: 0, y: 1, w: 1 }),
     new Vec4(1, 2, 3, 4).reflect({ x: 0, y: 1 }),
 ];
+const chained: Vec3 = new Vec3(1, 2, 3).project(xy).reflect(xy);
+export const chainedProjection: Vec3 = chained;
+// @ts-expect-error x and y are required
+new Vec3(1, 2, 3).project({ y: 1 });
+// @ts-expect-error x and y are required
+new Vec3(1, 2, 3).reflect({ x: 1, z: 1 });
+// @ts-expect-error x and y are required
+new Vec4(1, 2, 3, 4).project({ x: 1, w: 1 });
+// @ts-expect-error x and y are required
+new Vec4(1, 2, 3, 4).reflect({ z: 1, w: 1 });

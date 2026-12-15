@@ -12,7 +12,10 @@ RECOVERY 종료 시점(기준 `main` 31286f4)에 남은 문제를 현재 코드,
 | --- | --- | --- | --- |
 | VEC-008 | `Quat.conjugate()`는 켤레가 아니라 역원 `q*/|q|²`을 `this`에 저장하고, `Quat.conjugated`는 켤레를 반환한다. `Quat(1,2,3,4)`에서 x 성분이 `-0.0333…`와 `-1`로 다르다. 단위 쿼터니언에서만 일치한다. | 실행: `npm run test:known` 실패(11건 검증기 통과). 소스 `src/quat.ts`의 주석이 "기존 동작"임을 명시. [RECOVERY-03A](design/RECOVERY-03A.md) | **해결(EXPANSION-01A, B안).** [설계](design/EXPANSION-01A.md) · [마이그레이션](MIGRATION.md) |
 
-RECOVERY-02A~03A에서 VEC-001~007, VEC-009는 해결되어 정상 회귀 테스트에 포함되어 있다. 최초 등록 9건 중 8건 해결이다. EXPANSION-01A에서 VEC-008도 해결되어 등록부는 비어 있다(최초 등록 9건 모두 해결).
+| VEC-010 | `Vec3/Vec4.reflect`가 누락된(`undefined`) `z`/`w`에서 갱신 시 `NaN`을 만든다. `Vec3(1,2,3).reflect({x:0,y:1})`은 `[1,-2,NaN]`. 원래 `EXPANSION-01C-F1`. | 실행: 기존 빌드 `7ad3250` 재현. [EXPANSION-01C-FIX](design/EXPANSION-01C-FIX.md) | **해결(EXPANSION-01C-FIX).** 입력을 `VecLike`로 확장하고 `?? 0` 적용 |
+| VEC-011 | `Vec3/Vec4.project`가 누락된 `z`/`w`에서 모든 성분이 `NaN`이 된다. `Vec4(1,2,3,4).project({x:0,y:1})`은 `[NaN,NaN,NaN,NaN]`. | 실행: 기존 빌드 `7ad3250` 재현. [EXPANSION-01C-FIX](design/EXPANSION-01C-FIX.md) | **해결(EXPANSION-01C-FIX).** 같은 수정 |
+
+RECOVERY-02A~03A에서 VEC-001~007, VEC-009는 해결되어 정상 회귀 테스트에 포함되어 있다. 최초 등록 9건 중 8건 해결이다. EXPANSION-01A에서 VEC-008도 해결되어 등록부는 비어 있다(최초 등록 9건 모두 해결). VEC-010, VEC-011은 EXPANSION-01C-FIX에서 확인·해결되어 정상 회귀 테스트로 검증하며 실행 가능한 등록부에는 남기지 않았다.
 
 ## 2. API 정책 문제
 
@@ -65,6 +68,7 @@ RECOVERY-02A~03A에서 VEC-001~007, VEC-009는 해결되어 정상 회귀 테스
 | 1 | VEC-008 | **완료(EXPANSION-01A).** 선택지 비교는 [EXPANSION-00 §5](design/EXPANSION-00.md#5-vec-008-해결-방향-비교), 구현은 [EXPANSION-01A](design/EXPANSION-01A.md). |
 | 1 | ISS-01 | **완료(EXPANSION-01B).** [설계](design/EXPANSION-01B.md). |
 | 1 | ISS-02 | **완료(EXPANSION-01C).** [설계](design/EXPANSION-01C.md). |
+| 1 | VEC-010, VEC-011 | **완료(EXPANSION-01C-FIX).** [설계](design/EXPANSION-01C-FIX.md). |
 | 이후 | ISS-03~08 | 소유자 결정이 필요한 API 정책. 결정되면 EXPANSION-01 안에서 기능 단위로 분리해 설계하고, 결정 전에는 결함으로 등록하지 않는다. |
 | 이후 | ISS-09~12 | 연산별 수치 계약 설계 후 처리. |
 | 측정 후 | ISS-13 | 측정으로 효과가 확인될 때만. |
