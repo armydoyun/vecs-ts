@@ -72,24 +72,67 @@ export default class Quat {
         }
     }
 
+    /**
+     * 두 유한한 비영벡터의 방향을 잇는 최단 회전의 단위 쿼터니언을 반환합니다.
+     * 어느 한 입력이 영벡터이면 항등 회전을 반환합니다.
+     */
     public static rotationTo(a: Vec3Like, b: Vec3Like): Quat {
-        const ax = a.x, ay = a.y, az = a.z;
-        const bx = b.x, by = b.y, bz = b.z;
+        const { x: ax, y: ay, z: az } = a;
+        const { x: bx, y: by, z: bz } = b;
 
-        const dot = ax * bx + ay * by + az * bz;
-        if (dot < -0.999999) {
-            // 180 degrees rotation
-            return new Quat(1, 0, 0, 0);
-        } else if (dot > 0.999999) {
-            // No rotation
+        const aMax = Math.max(Math.abs(ax), Math.abs(ay), Math.abs(az));
+        const bMax = Math.max(Math.abs(bx), Math.abs(by), Math.abs(bz));
+        if (aMax === 0 || bMax === 0) {
             return new Quat(0, 0, 0, 1);
         }
 
-        const crossX = ay * bz - az * by;
-        const crossY = az * bx - ax * bz;
-        const crossZ = ax * by - ay * bx;
+        const ux = ax / aMax, uy = ay / aMax, uz = az / aMax;
+        const vx = bx / bMax, vy = by / bMax, vz = bz / bMax;
+        const dot = ux * vx + uy * vy + uz * vz;
+        const sign = dot < 0 ? -1 : 1;
 
-        return new Quat(crossX, crossY, crossZ, Math.sqrt(1 + dot));
+        // u × (v ∓ u) equals u × v. Taking the shorter sum or difference
+        // first avoids cancellation in products when the directions are close.
+        const dx = vx - sign * ux, dy = vy - sign * uy, dz = vz - sign * uz;
+        const deltaMax = Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz));
+        if (deltaMax === 0) {
+            if (sign > 0) {
+                return new Quat(0, 0, 0, 1);
+            }
+
+            // Match the Vec3 slerp tangent by taking u × e with the same axis e.
+            const absX = Math.abs(ux), absY = Math.abs(uy), absZ = Math.abs(uz);
+            const axis = absX <= absY && absX <= absZ ? 0 : absY <= absZ ? 1 : 2;
+            const nx = axis === 0 ? 0 : axis === 1 ? 0 - uz : uy;
+            const ny = axis === 0 ? uz : axis === 1 ? 0 : 0 - ux;
+            const nz = axis === 0 ? 0 - uy : axis === 1 ? ux : 0;
+            const length = Math.hypot(nx, ny, nz);
+            return new Quat(nx / length, ny / length, nz / length, 0);
+        }
+
+        // Scale before crossing so the axis survives even a subnormal difference.
+        const sx = dx / deltaMax, sy = dy / deltaMax, sz = dz / deltaMax;
+        const cx = uy * sz - uz * sy;
+        const cy = uz * sx - ux * sz;
+        const cz = ux * sy - uy * sx;
+        const crossLength = Math.hypot(cx, cy, cz);
+
+        // Solve for the larger half-angle component, then recover the smaller
+        // one from sin(theta) to retain precision near both 0 and pi.
+        const r = Math.hypot(dot, deltaMax * crossLength);
+        const largeHalf = Math.sqrt((r + Math.abs(dot)) / (2 * r));
+        const denominator = 2 * r * largeHalf;
+        if (sign > 0) {
+            return new Quat(
+                deltaMax * (cx / denominator),
+                deltaMax * (cy / denominator),
+                deltaMax * (cz / denominator),
+                largeHalf
+            );
+        }
+
+        const axisScale = largeHalf / crossLength;
+        return new Quat(cx * axisScale, cy * axisScale, cz * axisScale, deltaMax * (crossLength / denominator));
     }
 
     /**

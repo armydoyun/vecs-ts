@@ -8,18 +8,6 @@ export const knownDefects = [
         assertion: { operator: '==', actual: false, expected: true, message: '1 != -1 at 2' },
     },
     {
-        id: 'VEC-006',
-        name: 'rotationTo maps a unit vector to its target',
-        scenario: 'Apply Quat.rotationTo(+X, +Y) to +X and compare with +Y.',
-        assertion: { operator: '==', actual: false, expected: true, message: '2 != 1 at 1' },
-    },
-    {
-        id: 'VEC-007',
-        name: 'rotationTo maps antiparallel directions',
-        scenario: 'Apply Quat.rotationTo(+X, −X) to +X and compare with −X.',
-        assertion: { operator: '==', actual: false, expected: true, message: '1 != -1 at 0' },
-    },
-    {
         id: 'VEC-008',
         name: 'conjugate agrees with conjugated for a non-unit quaternion',
         scenario: 'Compare both conjugate APIs for Quat(1, 2, 3, 4).',
