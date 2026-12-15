@@ -863,16 +863,26 @@ export default class Vec2 {
     }
 
     /**
+     * 두 벡터의 방향 사이의 부호 없는 최소 각도를 라디안 스칼라로 반환합니다.
+     * 유한 비영 입력의 범위는 [0, π]입니다. 한쪽이 영벡터이면 0, 사용 성분에 NaN 또는 ±Infinity가
+     * 있으면 NaN을 반환합니다. 어느 쪽도 변경하지 않으며 x, y만 사용합니다.
      * @param vec 벡터
-     * @returns 두 벡터 사이의 각도를 반환합니다.
+     * @returns 두 벡터 사이의 각도(라디안)를 반환합니다.
      */
     public angleTo(vec: VecLike): number {
-        const dot = this.dot(vec);
-        const lengthA = this.length;
-        const lengthB = Math.hypot(vec.x, vec.y);
-        if (lengthA === 0 || lengthB === 0) return 0;
-        const cosTheta = dot / (lengthA * lengthB);
-        return Math.acos(Math.max(-1, Math.min(1, cosTheta)));
+        let ax = this.values[0];
+        let ay = this.values[1];
+        let bx = vec.x;
+        let by = vec.y;
+        const scaleA = Math.max(Math.abs(ax), Math.abs(ay));
+        const scaleB = Math.max(Math.abs(bx), Math.abs(by));
+        if (!(scaleA < Infinity) || !(scaleB < Infinity)) return NaN;
+        if (scaleA === 0 || scaleB === 0) return 0;
+        ax /= scaleA;
+        ay /= scaleA;
+        bx /= scaleB;
+        by /= scaleB;
+        return Math.atan2(Math.abs(ax * by - ay * bx), ax * bx + ay * by);
     }
 
     /**

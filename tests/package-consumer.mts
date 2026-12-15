@@ -25,3 +25,10 @@ const slice3: Mat3Array = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 const matrix2: Mat2 = new DeepMat2(...slice2);
 const matrix3: Mat3 = new DeepMat3(...slice3);
 export const compatibility = { v2, v3, v4, mixed, deepQuat, matrix2, matrix3 };
+
+// EXPANSION-01B: angleTo is a scalar query on every vector dimension.
+const angle2: number = new Vec2(1, 0).angleTo(xy);
+const angle3: number = new Vec3(1, 0, 0).angleTo(xyz);
+const angle3FromVec4: number = new Vec3(1, 0, 0).angleTo(xyzw);
+const angle4: number = new Vec4(1, 0, 0, 0).angleTo(xyzw);
+export const angles: number[] = [angle2, angle3, angle3FromVec4, angle4];

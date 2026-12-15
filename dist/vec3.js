@@ -936,18 +936,32 @@ export default class Vec3 {
         return Math.abs(this.values[0] - vec.x) + Math.abs(this.values[1] - vec.y) + Math.abs(this.values[2] - vec.z);
     }
     /**
+     * 두 벡터의 방향 사이의 부호 없는 최소 각도를 라디안 스칼라로 반환합니다.
+     * 유한 비영 입력의 범위는 [0, π]입니다. 한쪽이 영벡터이면 0, 사용 성분에 NaN 또는 ±Infinity가
+     * 있으면 NaN을 반환합니다. 어느 쪽도 변경하지 않으며 x, y, z를 사용하고 w는 무시합니다.
      * @param vec 벡터
-     * @returns 두 벡터 사이의 각도를 반환합니다.
+     * @returns 두 벡터 사이의 각도(라디안)를 반환합니다.
      */
     angleTo(vec) {
-        const dot = this.dot(vec);
-        const lengthA = this.length;
-        const lengthB = Math.hypot(vec.x, vec.y, vec.z);
-        if (lengthA === 0 || lengthB === 0)
-            return new Vec3(0, 0, 0);
-        const cosTheta = dot / (lengthA * lengthB);
-        const angle = Math.acos(Math.max(-1, Math.min(1, cosTheta)));
-        return new Vec3(angle, angle, angle); // 모든 축에 동일한 각도를 반환
+        let ax = this.values[0];
+        let ay = this.values[1];
+        let az = this.values[2];
+        let bx = vec.x;
+        let by = vec.y;
+        let bz = vec.z;
+        const scaleA = Math.max(Math.abs(ax), Math.abs(ay), Math.abs(az));
+        const scaleB = Math.max(Math.abs(bx), Math.abs(by), Math.abs(bz));
+        if (!(scaleA < Infinity) || !(scaleB < Infinity))
+            return NaN;
+        if (scaleA === 0 || scaleB === 0)
+            return 0;
+        ax /= scaleA;
+        ay /= scaleA;
+        az /= scaleA;
+        bx /= scaleB;
+        by /= scaleB;
+        bz /= scaleB;
+        return Math.atan2(Math.hypot(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx), ax * bx + ay * by + az * bz);
     }
     /**
      * @param vec 벡터

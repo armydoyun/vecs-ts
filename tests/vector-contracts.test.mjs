@@ -32,17 +32,17 @@ for (const [label, a, b, angle] of [
     });
 }
 
-test('Vec3/Vec4 angleTo repeat one angle in every component', () => {
+test('Vec3/Vec4 angleTo return a scalar angle (EXPANSION-01B, ISS-01)', () => {
     const a = new Vec3(0, 2, 0);
     const b = new Vec4(0, 0, 0, 2);
     const angle3 = a.angleTo(Object.freeze({ x: 1, y: 1, z: 0, w: 99 }));
     const angle4 = b.angleTo(Object.freeze({ x: 0, y: 2, z: 0, w: 2 }));
-    assert.ok(angle3 instanceof Vec3);
-    assert.ok(angle4 instanceof Vec4);
-    near([...angle3], Array(3).fill(Math.PI / 4), 'Vec3 ignores w');
-    near([...angle4], Array(4).fill(Math.PI / 4), 'Vec4 includes w');
-    assert.deepEqual([...a.angleTo(Vec3.zero)], [0, 0, 0]);
-    assert.deepEqual([...Vec4.zero.angleTo(b)], [0, 0, 0, 0]);
+    assert.equal(typeof angle3, 'number');
+    assert.equal(typeof angle4, 'number');
+    near([angle3], [Math.PI / 4], 'Vec3 ignores w');
+    near([angle4], [Math.PI / 4], 'Vec4 includes w');
+    assert.ok(Object.is(a.angleTo(Vec3.zero), 0));
+    assert.ok(Object.is(Vec4.zero.angleTo(b), 0));
     assert.deepEqual([...a], [0, 2, 0]);
     assert.deepEqual([...b], [0, 0, 0, 2]);
 });
