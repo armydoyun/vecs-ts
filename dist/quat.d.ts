@@ -3,13 +3,14 @@ export default class Quat {
     private readonly values;
     constructor(x: number, y: number, z: number, w: number);
     /**
-     * 지정된 축과 각도로부터 쿼터니언을 생성합니다.
+     * 단위 축과 각도로부터 오른손 규약의 능동 회전을 생성합니다.
      * @param axis 회전 축 (단위 벡터)
      * @param angle 회전 각 (라디안)
      */
     static fromAxisAngle(axis: Vec3Like, angle: number): Quat;
     /**
-     * 오일러 각으로부터 쿼터니언을 생성합니다.
+     * 고정축에 대한 오른손 규약의 능동 회전을 합성합니다.
+     * XYZ는 X, Y, Z 순으로 적용하며 합성 곱은 qz * qy * qx입니다.
      * @param x x축 회전 (라디안)
      * @param y y축 회전 (라디안)
      * @param z z축 회전 (라디안)
@@ -53,11 +54,14 @@ export default class Quat {
     get lengthSquared(): number;
     get length(): number;
     get clone(): Quat;
+    /** 수학적 켤레 q*를 새 쿼터니언으로 반환합니다. */
     get conjugated(): Quat;
     get normalized(): Quat;
     add(quaternion: Quat): this;
     sub(quaternion: Quat): this;
+    /** Hamilton 곱 this * quaternion을 this에 저장합니다. 회전은 오른쪽 피연산자부터 적용됩니다. */
     mul(quaternion: Quat): this;
+    /** 단위 쿼터니언으로 qvq*를 적용하고 변경한 vec를 반환합니다. */
     rotateVec3(vec: Vec3Like): Vec3Like;
     /**
      * 다른 쿼터니언과의 내적을 계산합니다.
@@ -78,7 +82,7 @@ export default class Quat {
      */
     slerp(other: Quat, t: number): this;
     /**
-     * 원본 쿼터니언을 역전시킵니다.
+     * 기존 동작에 따라 비영쿼터니언을 역원 q* / |q|²로 변경하고 this를 반환합니다.
      */
     conjugate(): this;
     /**

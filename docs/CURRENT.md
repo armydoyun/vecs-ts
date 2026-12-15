@@ -12,10 +12,11 @@ npm run verify
 `npm run verify`는 임시 경로에서 빌드한다. `npm test`와 `npm run test:known`은 저장소의 `dist/`를 다시 쓰고 공개 선언의 iterator 타입 추론 차이를 생성하므로 배포 파일을 비교할 때는 임시 복사본에서 실행한다. [RECOVERY-01 설계](design/RECOVERY-01.md) · [복구 기준 검증](RECOVERY-01-verification.md)
 
 - PR #2에서 병합된 RECOVERY-02A는 `Vec4.w`, `IntVec4.w`, Swizzle 자기 참조를 수정하고 VEC-001, VEC-002, VEC-009를 기본 회귀 테스트로 승격했다. [RECOVERY-02A 설계](design/RECOVERY-02A.md)
-- 등록부는 Y축 회전 VEC-005와 켤레 VEC-008을 추적한다. `npm run test:known`은 이 두 assertion 실패로 종료 코드 1을 반환한다. [결함 등록부](../scripts/known-defects.mjs)
 - NodeNext 소스 검사에서 `src/mat3.ts`의 `./mat`에 TS2835가 발생한다. 이 문제는 패키지 소비자 검증과 별도로 추적한다.
 - README의 MIT 표기와 패키지의 ISC 메타데이터는 소유자가 결정할 때까지 유지한다.
 - RECOVERY-02B는 `Vec4`와 `IntVec4`의 인스턴스 `distanceSquared`에 네 번째 성분을 포함한다. 별도 연산 테스트가 여섯 벡터 클래스의 정적·인스턴스 API를 독립 공식과 고정 시드로 검증하고, `verify`에서 배포 JavaScript를 임시 빌드와 대조한다. [RECOVERY-02B 설계](design/RECOVERY-02B.md)
 - RECOVERY-02C는 `Vec3.slerp`의 정적·인스턴스 계산을 통합하고, 단위 방향 보간과 평행·반평행·영벡터 처리를 검증한다. VEC-003과 VEC-004는 정상 회귀 테스트로 승격했다. [RECOVERY-02C 설계](design/RECOVERY-02C.md)
 - RECOVERY-02D는 `Quat.rotationTo`에서 입력 크기와 무관한 단위 최단 회전을 계산하고, 정확한 반평행에 RECOVERY-02C의 좌표축 선택 규칙을 적용한다. VEC-006과 VEC-007은 정상 회귀 테스트로 승격했다. [RECOVERY-02D 설계](design/RECOVERY-02D.md)
-- 다음 RECOVERY-03에서는 수학적 계약을 정립한다. 세부 작업 분할과 우선순위는 조율자가 결정한다. [로드맵](ROADMAP.md)
+- RECOVERY-03A는 3D 회전과 단위 쿼터니언의 계약을 명세하고 `Vec3.rotateY`와 `IntVec3.rotateY`를 오른손 규약에 맞춘다. VEC-005는 정상 회귀 테스트로 승격했다. [RECOVERY-03A 설계](design/RECOVERY-03A.md)
+- 등록부는 켤레와 역원의 차이를 다루는 VEC-008을 추적한다. `npm run test:known`은 이 assertion 실패 한 건으로 종료 코드 1을 반환한다. [결함 등록부](../scripts/known-defects.mjs)
+- RECOVERY-03은 03A 회전 규약 및 쿼터니언 계약, 03B 벡터 API 및 정수 연산 계약, 03C 행렬 규약 및 정확성 검증으로 진행한다. [로드맵](ROADMAP.md)

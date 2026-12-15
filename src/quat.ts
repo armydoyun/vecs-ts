@@ -10,7 +10,7 @@ export default class Quat {
     }
 
     /**
-     * 지정된 축과 각도로부터 쿼터니언을 생성합니다.
+     * 단위 축과 각도로부터 오른손 규약의 능동 회전을 생성합니다.
      * @param axis 회전 축 (단위 벡터)
      * @param angle 회전 각 (라디안)
      */
@@ -26,7 +26,8 @@ export default class Quat {
     }
 
     /**
-     * 오일러 각으로부터 쿼터니언을 생성합니다.
+     * 고정축에 대한 오른손 규약의 능동 회전을 합성합니다.
+     * XYZ는 X, Y, Z 순으로 적용하며 합성 곱은 qz * qy * qx입니다.
      * @param x x축 회전 (라디안)
      * @param y y축 회전 (라디안)
      * @param z z축 회전 (라디안)
@@ -50,9 +51,6 @@ export default class Quat {
         const qy = new Quat(0, sy, 0, cy);
         const qz = new Quat(0, 0, sz, cz);
 
-        // RotationPriority 값에 따라 올바른 순서로 쿼터니언을 곱합니다.
-        // 참고: 오일러 각의 적용 순서는 오른쪽에서 왼쪽으로 곱하는 순서입니다.
-        // 예를 들어 'XYZ' 순서는 실제로는 Z, Y, X 순으로 회전 변환을 적용하는 것과 같습니다.
         switch (priority) {
             case RotationPriority.XYZ:
                 return qz.mul(qy).mul(qx);
@@ -265,6 +263,7 @@ export default class Quat {
         return new Quat(this.values[0], this.values[1], this.values[2], this.values[3]);
     }
 
+    /** 수학적 켤레 q*를 새 쿼터니언으로 반환합니다. */
     public get conjugated() {
         return new Quat(-this.values[0], -this.values[1], -this.values[2], this.values[3]);
     }
@@ -296,6 +295,7 @@ export default class Quat {
         return this;
     }
 
+    /** Hamilton 곱 this * quaternion을 this에 저장합니다. 회전은 오른쪽 피연산자부터 적용됩니다. */
     public mul(quaternion: Quat) {
         const { x, y, z, w } = this;
         const { x: qx, y: qy, z: qz, w: qw } = quaternion;
@@ -306,6 +306,7 @@ export default class Quat {
         return this;
     }
 
+    /** 단위 쿼터니언으로 qvq*를 적용하고 변경한 vec를 반환합니다. */
     public rotateVec3(vec: Vec3Like) {
         const { x, y, z } = vec;
         const { x: qx, y: qy, z: qz, w: qw } = this;
@@ -369,7 +370,7 @@ export default class Quat {
     }
 
     /**
-     * 원본 쿼터니언을 역전시킵니다.
+     * 기존 동작에 따라 비영쿼터니언을 역원 q* / |q|²로 변경하고 this를 반환합니다.
      */
     public conjugate(): this {
         const dot = this.lengthSquared;

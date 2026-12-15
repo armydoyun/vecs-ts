@@ -75,7 +75,13 @@ console.log(`Cross Product: ${crossProduct.toString()}`);
 
 ### Quat (쿼터니언) 및 회전
 
-`vecs-ts`는 쿼터니언을 사용한 3D 회전을 완벽하게 지원합니다.
+3D 벡터 회전은 오른손 규약의 능동 회전이며, 라디안과 열벡터를 기준으로 합니다.
+양의 `Math.PI / 2` 회전은 +X축에서 +Y를 +Z로, +Y축에서 +X를 −Z로, +Z축에서 +X를 +Y로 보냅니다.
+
+`RotationPriority.XYZ`는 고정 좌표축을 기준으로 X, Y, Z 차례로 적용합니다.
+열벡터 행렬 곱은 `Rz * Ry * Rx`이며 쿼터니언 곱은 `qz * qy * qx`입니다.
+`Quat.rotateVec3`는 단위 쿼터니언을, 축·각도 API는 단위 축을 전제로 합니다.
+Minecraft Bedrock의 좌표·카메라·Euler 규약과의 변환은 해당 환경에서 별도로 검증해야 합니다.
 
 ```typescript
 import { Vec3, Quat, RotationPriority } from 'vecs-ts';
@@ -95,6 +101,13 @@ point.rotationFromEuler(eulerAngles, RotationPriority.YXZ);
 
 console.log(point.round(5).toString()); // "(-1, 0, 0)"
 ```
+
+**호환성.** RECOVERY-03A에서 `Vec3.rotateY`와 `IntVec3.rotateY`의 방향을 반전했습니다.
+이전 방향에 의존하는 호출은 전달하는 각도의 부호를 바꾸면 기존 방향을 얻을 수 있습니다.
+`IntVec3`의 회전 결과는 성분별 `Math.floor` 후 Int32에 저장하며, 정수 경계에서는 회전 공식의 반올림 차이가 결과에 반영될 수 있습니다.
+
+`Quat.conjugated`는 켤레를 새 객체로 반환합니다. 기존 `Quat.conjugate()`는 비영쿼터니언을 역원으로 바꿉니다.
+[Euler 순서, 입력 전제 및 호환성 상세](docs/design/RECOVERY-03A.md)
 
 ### 행렬 (Matrix) 사용 예시
 

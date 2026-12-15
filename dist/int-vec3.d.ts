@@ -294,29 +294,29 @@ export default class IntVec3 {
      */
     cross(vec: VecLike): IntVec3;
     /**
-     * @param u 회전 축
-     * @param radians 회전 각도
+     * @param u 단위 회전축 (x, y, z 성분 사용)
+     * @param radians 오른손 규약의 능동 회전 각도 (라디안)
      * @returns 원본 벡터를 주어진 축으로 주어진 각도만큼 회전한 후 반환합니다.
      */
     rotationFromQuaternion(u: Vec3Like | Vec4Like, radians: number): this;
     /**
-     * @param euler 각 축의 회전 각도
-     * @param priority 회전 우선순위
+     * @param euler 고정된 x, y, z축에 대한 오른손 회전각 (라디안)
+     * @param priority 회전 적용 순서 (XYZ는 X, Y, Z 순)
      * @returns 원본 벡터를 주어진 각도만큼 회전한 후 반환합니다.
      */
     rotationFromEuler(euler: IntVec3 | Vec4Like, priority: RotationPriority): this;
     /**
-     * @param radians x축 회전 각도
+     * @param radians +X축에 대한 오른손 규약의 능동 회전 각도 (라디안)
      * @returns 원본 벡터를 x축으로 주어진 각도만큼 회전한 후 반환합니다.
      */
     rotateX(radians: number): this;
     /**
-     * @param radians y축 회전 각도
+     * @param radians +Y축에 대한 오른손 규약의 능동 회전 각도 (라디안)
      * @returns 원본 벡터를 y축으로 주어진 각도만큼 회전한 후 반환합니다.
      */
     rotateY(radians: number): this;
     /**
-     * @param radians z축 회전 각도
+     * @param radians +Z축에 대한 오른손 규약의 능동 회전 각도 (라디안)
      * @returns 원본 벡터를 z축으로 주어진 각도만큼 회전한 후 반환합니다.
      */
     rotateZ(radians: number): this;
