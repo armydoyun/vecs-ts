@@ -273,19 +273,18 @@ test('2D instance and static arithmetic ignore extra dimensions', () => {
     }
 });
 
-test('equals keeps strict epsilon for Vec2/Vec3 and exact components for Vec4 and integers', () => {
-    for (const Vector of [Vec2, Vec3]) {
+// EXPANSION-01C (ISS-02) replaced the 1.6.0 policy test: Vec2/Vec3.equals used a strict `< epsilon`
+// comparison while Vec4 and the integer vectors were exact. All six classes are now exact in equals()
+// and tolerant, with an inclusive bound, in equalsApprox(). The full contract is in vector-equality.test.mjs.
+test('equals is exact on all six classes; the old Vec2/Vec3 tolerance moved to equalsApprox', () => {
+    for (const [Vector, key] of [[Vec2, 'y'], [Vec3, 'z'], [Vec4, 'w'], [IntVec2, 'y'], [IntVec3, 'z'], [IntVec4, 'w']]) {
         const zero = Vector.zero;
         const base = zero.toObject();
-        const key = Vector === Vec2 ? 'y' : 'z';
-        assert.equal(zero.equals({ ...base, [key]: 0.5e-6 }), true);
-        assert.equal(zero.equals({ ...base, [key]: 1e-6 }), false);
-        assert.equal(zero.equals({ ...base, [key]: 1e-6 }, 2e-6), true);
-        assert.equal(zero.equals(zero, 0), false);
-    }
-    for (const [Vector, key] of [[Vec4, 'w'], [IntVec2, 'y'], [IntVec3, 'z'], [IntVec4, 'w']]) {
-        const zero = Vector.zero;
         assert.equal(zero.equals(zero.toObject()), true);
-        assert.equal(zero.equals({ ...zero.toObject(), [key]: 0.5e-6 }), false);
+        assert.equal(zero.equals({ ...base, [key]: 0.5e-6 }), false);
+        assert.equal(zero.equalsApprox({ ...base, [key]: 0.5e-6 }), true);
+        assert.equal(zero.equalsApprox({ ...base, [key]: 1e-6 }), true, 'the epsilon bound is inclusive');
+        assert.equal(zero.equalsApprox({ ...base, [key]: 1e-6 }, 2e-6), true);
+        assert.equal(zero.equalsApprox(zero, 0), true);
     }
 });

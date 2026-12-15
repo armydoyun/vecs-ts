@@ -1,5 +1,5 @@
 import { Vec2, Vec3, Vec4, IntVec2, IntVec3, IntVec4, Mat2, Mat3, Quat, RotationPriority } from 'vecs-ts';
-import type { Vec2Array, Vec3Array, Vec4Array, VecArray, VecLike, Vec3Like, Vec4Like } from 'vecs-ts';
+import type { Vec2Array, Vec3Array, Vec4Array, VecArray, VecLike, Vec2Like, Vec3Like, Vec4Like } from 'vecs-ts';
 import { Mat2 as DeepMat2, Mat3 as DeepMat3 } from 'vecs-ts/dist/mat.js';
 import type { Mat2Array, Mat3Array } from 'vecs-ts/dist/mat.js';
 import DeepVec3 from 'vecs-ts/dist/vec3.js';
@@ -32,3 +32,29 @@ const angle3: number = new Vec3(1, 0, 0).angleTo(xyz);
 const angle3FromVec4: number = new Vec3(1, 0, 0).angleTo(xyzw);
 const angle4: number = new Vec4(1, 0, 0, 0).angleTo(xyzw);
 export const angles: number[] = [angle2, angle3, angle3FromVec4, angle4];
+
+// EXPANSION-01C: equals is an exact boolean query and equalsApprox takes an optional number epsilon.
+const xy2: Vec2Like = xy;
+export const equality: boolean[] = [
+    new Vec2(1, 2).equals(xy2), new Vec2(1, 2).equalsApprox(xy2), new Vec2(1, 2).equalsApprox(xy2, 1e-3),
+    new Vec3(1, 2, 3).equals(xyz), new Vec3(1, 2, 3).equalsApprox(xyz), new Vec3(1, 2, 3).equalsApprox(xyz, 1e-3),
+    new Vec4(1, 2, 3, 4).equals(xyzw), new Vec4(1, 2, 3, 4).equalsApprox(xyzw), new Vec4(1, 2, 3, 4).equalsApprox(xyzw, 1e-3),
+    new IntVec2(1, 2).equals(xy2), new IntVec2(1, 2).equalsApprox(xy2), new IntVec2(1, 2).equalsApprox(xy2, 0.5),
+    new IntVec3(1, 2, 3).equals(xyz), new IntVec3(1, 2, 3).equalsApprox(xyz), new IntVec3(1, 2, 3).equalsApprox(xyz, 0.5),
+    new IntVec4(1, 2, 3, 4).equals(xyzw), new IntVec4(1, 2, 3, 4).equalsApprox(xyzw), new IntVec4(1, 2, 3, 4).equalsApprox(xyzw, 0.5),
+];
+// The input types are unchanged: Vec2/Vec3 receivers still accept Vec2Like/Vec3Like and the others still require
+// their own dimension's components.
+new Vec3(1, 2, 3).equalsApprox(xyz, undefined);
+// @ts-expect-error epsilon must be a number
+new Vec3(1, 2, 3).equalsApprox(xyz, '1e-6');
+// @ts-expect-error Vec3.equals no longer takes a second argument (it was an epsilon before EXPANSION-01C)
+new Vec3(1, 2, 3).equals(xyz, 1e-6);
+// @ts-expect-error Vec2.equals no longer takes a second argument (it was an epsilon before EXPANSION-01C)
+new Vec2(1, 2).equals(xy2, 1e-6);
+// @ts-expect-error Vec4.equals requires w
+new Vec4(1, 2, 3, 4).equals(xyz);
+// @ts-expect-error Vec4.equalsApprox requires w
+new Vec4(1, 2, 3, 4).equalsApprox(xyz);
+// @ts-expect-error IntVec3.equals still requires z
+new IntVec3(1, 2, 3).equals(xy2);
