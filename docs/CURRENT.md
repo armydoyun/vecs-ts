@@ -39,7 +39,7 @@ npm run bench -- --baseline-ref <git 리비전>
 
 - EXPANSION-01D는 `Mat2/Mat3`의 노름을 표준 정의로 바꾸고(`norm`은 `frobeniusNorm`의 별칭, `norm1`은 최대 열 합, `normInf`는 최대 행 합, `frobeniusNorm`은 `Math.hypot`) `get`/`set`/`getRow`/`getColumn`과 `Mat3.getMinor`/`getCofactor`의 잘못된 인덱스를 `RangeError`로 거부한다(ISS-03, ISS-04 해결, 소유자 승인 호환성 파괴, 패키지 버전은 1.6.0 그대로). 정상 회귀 563건(기존 548건 보존, 갱신 4건 대체, 신규 15건), 검증기 36건, 등록부는 비어 있다. [EXPANSION-01D 설계](design/EXPANSION-01D.md), [마이그레이션](MIGRATION.md)
 
-- EXPANSION-02A는 독립 클래스 `Mat4`(행 우선 `Float64Array(16)`, 열벡터 규약)를 추가한다(호환 추가, 패키지 버전은 1.6.0 그대로). `Mat3`와 같은 API(산술, `A.mul(A)` 안전한 곱, 전치, 01D 노름·인덱스 정책, `determinant`, `getMinor`/`getCofactor`, `cofactorMatrix`, `adjugate`)와 부분 피벗 Gauss–Jordan `invert`/`inversed`(정확히 0인 피벗은 `Error`, 비유한 입력·표현 불가능한 결과는 `RangeError`, 실패 시 원본 불변, `1e±200 I` 지원)를 제공하고 `mat.ts`에 `Mat4Array`를 추가했다. 정상 회귀 563건에서 596건(Mat4 32건, 모듈 초기화 1건), 검증기 36건, 등록부 0건, sentinel 1건 통과. 새 한계 ISS-17(epsilon 없는 특이성 판정)과 ISS-18(Mat2/Mat3의 비유한 역행렬 `NaN`)을 기록했다. 벡터 적용, 변환 생성, 투영, `Quat` 변환은 구현하지 않았다. [EXPANSION-02A 설계](design/EXPANSION-02A.md)
+- EXPANSION-02A는 독립 클래스 `Mat4`(행 우선 `Float64Array(16)`, 열벡터 규약)를 추가한다(호환 추가, 패키지 버전은 1.6.0 그대로). `Mat3`와 같은 API(산술, `A.mul(A)` 안전한 곱, 전치, 01D 노름·인덱스 정책, `determinant`, `getMinor`/`getCofactor`, `cofactorMatrix`, `adjugate`)와 부분 피벗 Gauss–Jordan `invert`/`inversed`(정확히 0인 피벗은 `Error`, 비유한 입력·표현 불가능한 결과는 `RangeError`, 실패 시 원본 불변, `1e±200 I` 지원)를 제공하고 `mat.ts`에 `Mat4Array`를 추가했다. 정상 회귀 563건에서 602건(Mat4 38건, 모듈 초기화 1건), 검증기 36건, 등록부 0건, sentinel 1건 통과. 역행렬은 소거 후 두 방향 잔차 `≤ 1e-6` 검증을 통과해야 반환한다(후속 보완, ISS-17 부분 완화: 잘못된 성공 반환 방지이며 정확한 특이성 판정의 보장은 아니다). ISS-18(Mat2/Mat3의 비유한 역행렬 `NaN`)을 기록했다. 벡터 적용, 변환 생성, 투영, `Quat` 변환은 구현하지 않았다. [EXPANSION-02A 설계](design/EXPANSION-02A.md)
 
 ## RECOVERY 요약
 

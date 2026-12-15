@@ -176,8 +176,9 @@ console.log(m.clone.invert().mul(m).trace);       // 4
 `determinant`는 직접 계산식이며 표현 범위를 벗어나면 `Infinity`/`0`이 됩니다. `invert`/`inversed`는
 부분 피벗 Gauss–Jordan 소거로 계산합니다. 계산된 피벗이 정확히 0이면 `Mat2`/`Mat3`와 같은 메시지의
 `Error`를, 비유한 입력이나 표현할 수 없는 역행렬이면 `RangeError`를 던지고 행렬은 변경되지 않습니다.
-임의의 epsilon은 쓰지 않으므로 근접 특이행렬에서는 매우 큰 결과가 나올 수 있고, 수치적으로 종속인 행이
-항상 특이행렬로 판정되는 것은 아닙니다.
+소거 후 역행렬 후보의 두 방향 잔차 `max(maxAbs(A·X − I), maxAbs(X·A − I))`가 비유한 값이거나 `1e-6`을
+넘으면 역시 `RangeError`입니다(결과 품질 기준이며 특이성 판정이 아닙니다). 절대 피벗 epsilon은 쓰지 않으므로
+정확한 특이성 판정은 보장하지 않고, 조건수가 매우 큰 가역 행렬도 거부될 수 있습니다.
 [Mat4 설계와 수치 한계](https://github.com/armydoyun/vecs-ts/blob/main/docs/design/EXPANSION-02A.md)
 
 ---
