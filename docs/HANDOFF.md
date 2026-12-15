@@ -1,12 +1,12 @@
 # vecs-ts 개발 인수인계
 
-## 현재 상태 (EXPANSION-00 기준)
+## 현재 상태 (EXPANSION-02A 병합 기준)
 
 **RECOVERY 단계(00–05)는 종료됐다.** 프로젝트는 EXPANSION 단계에 있다. 이 문서의 아래 "복구 기록"은 역사적 맥락이며 현재 작업 지시가 아니다.
 
 | 항목 | 값 |
 | --- | --- |
-| 기준 | `main` 31286f4 (RECOVERY-05 병합, CI Node.js 22/24 성공) |
+| 기준 | `main` 63a69a5 (EXPANSION-02A PR #18 병합, CI Node.js 22/24 성공) |
 | 공개 클래스 | 10개(`Vec2/3/4`, `IntVec2/3/4`, `Quat`, `Mat2/3/4`). `Mat4`는 EXPANSION-02A에서 추가([설계](design/EXPANSION-02A.md)) |
 | 테스트 | 정상 회귀 `npm test`, 결함 검증기 테스트(`tests/known-defect-verifier.test.mjs`). 개수는 CI 결과 참고 |
 | 등록 결함 | 최초 9건 모두 해결(VEC-008은 EXPANSION-01A에서 해결). 등록부는 비어 있음 |
@@ -22,7 +22,7 @@
 - 소비자 계약: [CONTRACTS.md](CONTRACTS.md)
 - 이번 정책의 근거와 VEC-008 선택지 비교: [EXPANSION-00 설계](design/EXPANSION-00.md)
 
-EXPANSION-02A(`Mat4`)는 기본 행렬 연산과 패키지 통합까지이며 벡터 적용, 변환 생성, 투영, `Quat` 변환은 후속 단계(EXPANSION-02B 이후)에서 별도로 설계한다. `Mat4.invert`는 정확한 영 피벗과 소거 후 두 방향 잔차 `≤ 1e-6` 검증으로 잘못된 성공 반환을 막는다. 정확한 특이성 판정은 보장하지 않는다(ISS-17 부분 완화).
+EXPANSION-02A(`Mat4`)는 PR #18로 `main`에 병합됐다. `Mat4.invert`는 정확한 영 피벗과 소거 후 두 방향 잔차 `≤ 1e-6` 검증으로 잘못된 성공 반환을 방지하지만, 정확한 특이성 판정은 보장하지 않는다(ISS-17 부분 완화). 다음 설계는 [EXPANSION-02B](design/EXPANSION-02B.md)이며 동일 차원 행렬-벡터 곱(02B1)과 동차 점·방향 변환(02B2)을 별도 PR로 나누는 제안이다. 이동·회전·스케일 팩토리, TRS, `Quat` 변환, `lookAt`, 투영은 이번 범위에 포함하지 않는다.
 
 기본 개발 사이클은 기능 설계 → 구현 및 Draft PR → PR의 결함 보고 → 독립 검증 → 결함 수정(신규 결함은 같은 PR, 기존 별개 결함은 병합 직후 별도 PR) → 다음 기능이다. 마지막에 결함을 일괄 수정하지 않는다. 버전 변경, 라이선스 결정, npm 배포, 호환성 파괴, 새 수치 정책은 소유자 결정이다.
 
