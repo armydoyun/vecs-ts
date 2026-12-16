@@ -1,7 +1,7 @@
 # EXPANSION-02B 행렬-벡터 곱 및 동차 좌표 변환
 
-> 상태: 설계 승인 및 PR #19 병합. 02B1의 `multiplyVector` 명명은 확정됐으며, 02B2의 점·방향 경계 정책은 소유자 결정 대기다.  
-> 기준: `main` `63a69a5` (EXPANSION-02A PR #18 병합, Node.js 22/24 CI 성공).
+> 상태: 설계 승인 및 PR #19 병합. 02B1(`multiplyVector`)은 PR #21로 병합됐다. 02B2(`transformPoint`/`transformDirection`)는 소유자가 `w = 0`·affine 방향 정책을 승인했고 Draft PR #22로 구현됐다(검증·병합 대기).  
+> 기준: 설계는 `main` `63a69a5`(EXPANSION-02A PR #18 병합), 02B2 구현은 `main` `51d970d`(PR #21 병합).
 
 ## 1. 목표와 범위
 
@@ -176,7 +176,7 @@ Node.js 22/24 CI, `dist/` 재현성, 실제 tarball 설치, README 예제, NodeN
 - 분류: **호환 추가**. 기존 API, 타입, import 경로 및 동작을 바꾸지 않는다.
 - 패키지 버전은 소유자 승인 없이 변경하지 않는다(현재 1.6.0).
 - 런타임 의존성은 추가하지 않는다.
-- 구현 완료 후 `docs/CONTRACTS.md`, README 예제, `docs/CURRENT.md`, `docs/HANDOFF.md`를 갱신한다. 이 설계 PR에서는 실제 구현 계약인 것처럼 문서화하지 않는다.
+- 구현 완료 후 `docs/CONTRACTS.md`, README 예제, `docs/CURRENT.md`, `docs/HANDOFF.md`를 갱신한다(02B1은 PR #21에서, 02B2는 PR #22에서 갱신).
 
 ## 8. 결정 상태 및 소유자 검토
 
@@ -184,9 +184,17 @@ Node.js 22/24 CI, `dist/` 재현성, 실제 tarball 설치, README 예제, NodeN
 
 1. **API 이름과 배치:** `Mat2`/`Mat3`/`Mat4`에 `multiplyVector` 정적·인스턴스 API를 제공한다. `Mat3`/`Mat4`에는 `transformPoint`, `transformDirection` 정적·인스턴스 API를 제공한다. `multiplyVector`는 약어보다 의미가 직접 드러나는 이름으로 확정했다.
 
-### 02B2 구현 전 승인할 결정
+2. **점 변환의 `wh = 0`(소유자 승인):** 예외를 던지지 않고 IEEE-754 나눗셈 결과(`±Infinity` 또는 `NaN`)를 반환한다. 새 `RangeError`, epsilon, clipping, `w` 보정을 도입하지 않는다.
+3. **방향 변환 전제(소유자 승인):** affine 행렬만 전제하고 런타임 affine 검사와 자동 정규화를 하지 않는다. projective 방향은 점 위치에 따른 미분(Jacobian) 문제이므로 단순 API로 가장하지 않는다.
+4. **독립 객체(소유자 승인):** 두 연산 모두 입력을 바꾸지 않고 독립된 새 벡터를 반환한다.
 
-2. **점 변환의 `wh = 0`:** 예외를 던지지 않고 IEEE-754 나눗셈 결과를 반환한다. (권장: 다른 수학 연산처럼 산술 결과를 보존하고 새 예외 정책을 만들지 않음)
-3. **방향 변환 전제:** affine 행렬만 지원하고 런타임 검사는 하지 않으며 결과를 정규화하지 않는다. (권장: projective 방향은 점 위치에 따른 미분/Jacobian 문제이므로 단순 API로 가장하지 않음)
+## 9. EXPANSION-02B2 구현 결과
 
-02B1은 확정된 1번 API 계약으로 별도 구현 PR을 진행할 수 있다. 02B2는 2번과 3번을 승인한 뒤 별도 PR로 진행한다.
+상태: Draft PR #22(`expansion/02b2-homogeneous-transforms`), 조율자 검증 대기. 병합되지 않았다.
+
+- **구현:** `Mat3.transformPoint/transformDirection`(`Vec2Like` → 새 `Vec2`), `Mat4.transformPoint/transformDirection`(`Vec3Like` → 새 `Vec3`)의 정적·인스턴스 형태. 정적 메서드는 인스턴스에 위임한다. `Mat2`에는 추가하지 않았다. `multiplyVector`와 `mul`은 바뀌지 않았다.
+- **점 변환:** 성분을 직접 계산해 `wh`로 **직접 나눈다**(`1 / wh`를 곱하지 않음). 역수는 `wh`가 극소일 때 불필요하게 overflow하기 때문이다(예: 분자와 `wh`가 모두 `Number.MIN_VALUE`면 결과는 1이지만 `1 / MIN_VALUE`는 `Infinity`). 임시 벡터·배열은 만들지 않는다. `wh = +0/-0`이면 `±Infinity` 또는 `NaN`이다. 합은 왼쪽부터 `m00x + m01y + m02`처럼 더하므로 부호 있는 0도 이 순서를 따른다(모든 항이 `-0`이어야 `wh = -0`).
+- **방향 변환:** 좌상단 선형 블록만 읽는다. 이동 열과 마지막 행은 0과 곱하지 않고 아예 읽지 않으므로 그 성분의 `NaN`/`Infinity`는 결과에 전파되지 않는다. 비affine 행렬에서도 같은 선형 블록을 계산하지만 이는 projective 방향 변환의 보장이 아니다.
+- **입력:** 필수 구조 타입 `Vec2Like`/`Vec3Like`만 받는다. 정수·상위 차원 벡터는 허용되고 초과 성분은 읽지 않으며 각 필수 성분은 한 번만 읽는다. 배열과 성분 부족 입력은 타입 오류다. 브랜드 타입·`never`·추가 오버로드는 없다.
+- **테스트:** 신규 [matrix-transform](../../tests/matrix-transform.test.mjs) 12건(정상 회귀 640 → 652). 고정 예제, 동차 나눗셈(`wh` = 1, 2, -2, 좌표 의존, `±0`, 극소, 역수 overflow), 비유한·무관 성분, 고정 시드(200회) 배열 기반 참조 비교, affine 합성 순서, `Lp + t`, `T(p+d) - T(p) ≈ D(d)`, 정적·인스턴스 일치, 입력 불변·결과 독립, getter 1회 읽기. 소비자 타입(`@ts-expect-error` 포함)과 README 예제를 NodeNext/Bundler 소비자 및 실제 tarball 설치 검증에 연결했다.
+- **한계:** `transformDirection`은 비affine 입력을 거부하거나 정규화하지 않는다. `transformNormal`(역전치)은 제공하지 않는다. `wh`가 0에 가까운 점의 결과는 큰 값 또는 `±Infinity`가 될 수 있고 호출자가 처리한다.

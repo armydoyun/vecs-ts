@@ -2,11 +2,11 @@
 
 복구 기준은 npm에서 복구한 vecs-ts 1.6.0이다. RECOVERY-01은 개발용 잠금 파일, 검증 명령, Node.js 22/24 CI를 추가했으며 PR #1에서 병합됐다.
 
-## 현재 상태 (EXPANSION-02B1 구현 Draft)
+## 현재 상태 (EXPANSION-02B2 구현 Draft)
 
-RECOVERY는 종료됐다. EXPANSION-02A(PR #18)와 EXPANSION-02B 설계(PR #19)가 `main`에 병합됐고 문서 보완 PR #20 병합 후 현재 기준 HEAD는 `a2242cf`다. PR #18, #19의 Node.js 22/24 CI가 성공했다. `Mat4` 기본 행렬 시스템이 추가됐고 ISS-17은 역행렬 양방향 잔차 검사로 부분 완화됐다. ISS-11과 ISS-18은 기존 `Mat2`/`Mat3`의 별도 후속 이슈로 남아 있다. 패키지 버전 1.6.0, ISC/MIT 라이선스 충돌, 실제 npm 배포 보류는 그대로다.
+RECOVERY는 종료됐다. EXPANSION-02A(PR #18)와 EXPANSION-02B 설계(PR #19)가 `main`에 병합됐고 문서 보완 PR #20 병합 후 02B1(PR #21) 병합 후 현재 기준 HEAD는 `51d970d`다. PR #18, #19의 Node.js 22/24 CI가 성공했다. `Mat4` 기본 행렬 시스템이 추가됐고 ISS-17은 역행렬 양방향 잔차 검사로 부분 완화됐다. ISS-11과 ISS-18은 기존 `Mat2`/`Mat3`의 별도 후속 이슈로 남아 있다. 패키지 버전 1.6.0, ISC/MIT 라이선스 충돌, 실제 npm 배포 보류는 그대로다.
 
-**EXPANSION-02B1 구현**은 Draft PR #21(`expansion/02b1-multiply-vector`, 기준 `a2242cf` = PR #20 병합)에서 조율자의 독립 검증을 기다린다. `Mat2`/`Mat3`/`Mat4`에 `multiplyVector` 정적·인스턴스 API를 추가했다. 02B1이 검증·병합되기 전에는 02B2를 시작하지 않는다. 02B2의 `transformPoint`/`transformDirection` API 이름은 설계에 포함됐지만 `w = 0` 처리와 affine 방향 변환 전제는 소유자 결정이 남아 있으므로 02B1과 분리한다. 아래 개발 기록은 각 단계의 변경 사항을 보존한다.
+**EXPANSION-02B2 구현**은 Draft PR #22(`expansion/02b2-homogeneous-transforms`, 기준 `51d970d` = PR #21 병합)에서 조율자의 독립 검증을 기다린다. `Mat3`/`Mat4`에 `transformPoint`(동차 성분 1 + 직접 나눗셈, `wh = 0`은 IEEE-754 결과)와 `transformDirection`(affine 좌상단 선형 블록, 이동 무시, 정규화 없음, 런타임 affine 검사 없음) 정적·인스턴스 API를 추가했다. 02B1 `multiplyVector`는 PR #21로 병합됐고 동작은 바뀌지 않았다. 아래 개발 기록은 각 단계의 변경 사항을 보존한다.
 
 
 ```sh
@@ -43,7 +43,8 @@ npm run bench -- --baseline-ref <git 리비전>
 
 - EXPANSION-02A는 독립 클래스 `Mat4`(행 우선 `Float64Array(16)`, 열벡터 규약)를 추가한다(호환 추가, 패키지 버전은 1.6.0 그대로). `Mat3`와 같은 API(산술, `A.mul(A)` 안전한 곱, 전치, 01D 노름·인덱스 정책, `determinant`, `getMinor`/`getCofactor`, `cofactorMatrix`, `adjugate`)와 부분 피벗 Gauss–Jordan `invert`/`inversed`(정확히 0인 피벗은 `Error`, 비유한 입력·표현 불가능한 결과는 `RangeError`, 실패 시 원본 불변, `1e±200 I` 지원)를 제공하고 `mat.ts`에 `Mat4Array`를 추가했다. 정상 회귀 563건에서 602건(Mat4 38건, 모듈 초기화 1건), 검증기 36건, 등록부 0건, sentinel 1건 통과. 역행렬은 소거 후 두 방향 잔차 `≤ 1e-6` 검증을 통과해야 반환한다(후속 보완, ISS-17 부분 완화: 잘못된 성공 반환 방지이며 정확한 특이성 판정의 보장은 아니다). ISS-18(Mat2/Mat3의 비유한 역행렬 `NaN`)을 기록했다. 벡터 적용, 변환 생성, 투영, `Quat` 변환은 구현하지 않았다. [EXPANSION-02A 설계](design/EXPANSION-02A.md)
 
-- EXPANSION-02B1(Draft PR #21, 검증 대기)은 `Mat2/Mat3/Mat4.multiplyVector(matrix, vector)`와 `matrix.multiplyVector(vector)`를 추가한다(호환 추가, 패키지 버전은 1.6.0 그대로). 행 우선 저장·열벡터 `Mv`, 입력은 `Vec2Like`/`Vec3Like`/`Vec4Like`, 반환은 새 `Vec2`/`Vec3`/`Vec4`이며 행렬과 입력은 바뀌지 않는다. 새 입력 검증·epsilon·예외는 없다. 새 테스트 [matrix-vector](../tests/matrix-vector.test.mjs)(38건)와 NodeNext/Bundler 소비자 타입 검사를 더해 정상 회귀 602건에서 640건, 검증기 36건, 등록부 0건, sentinel 1건 통과(로컬 Node.js 22). 동차 점·방향 변환(02B2)과 변환 행렬 생성은 구현하지 않았다. [EXPANSION-02B 설계](design/EXPANSION-02B.md)
+- EXPANSION-02B1(PR #21 병합)은 `Mat2/Mat3/Mat4.multiplyVector(matrix, vector)`와 `matrix.multiplyVector(vector)`를 추가한다(호환 추가, 패키지 버전은 1.6.0 그대로). 행 우선 저장·열벡터 `Mv`, 입력은 `Vec2Like`/`Vec3Like`/`Vec4Like`, 반환은 새 `Vec2`/`Vec3`/`Vec4`이며 행렬과 입력은 바뀌지 않는다. 새 입력 검증·epsilon·예외는 없다. 새 테스트 [matrix-vector](../tests/matrix-vector.test.mjs)(38건)와 NodeNext/Bundler 소비자 타입 검사를 더해 정상 회귀 602건에서 640건, 검증기 36건, 등록부 0건, sentinel 1건 통과(로컬 Node.js 22). 동차 점·방향 변환(02B2)과 변환 행렬 생성은 구현하지 않았다. [EXPANSION-02B 설계](design/EXPANSION-02B.md)
+- EXPANSION-02B2(Draft PR #22, 검증 대기)는 `Mat3.transformPoint/transformDirection`(`Vec2Like` → `Vec2`)과 `Mat4.transformPoint/transformDirection`(`Vec3Like` → `Vec3`)의 정적·인스턴스 API를 추가한다(호환 추가, 패키지 버전 1.6.0 그대로, 런타임 의존성 0). `multiplyVector`는 원시 동일 차원 곱, `transformPoint`는 동차 성분 1과 `wh`로의 직접 나눗셈, `transformDirection`은 이동을 무시하고 정규화하지 않는 선형 블록 적용이다. 새 테스트 [matrix-transform](../tests/matrix-transform.test.mjs) 12건으로 정상 회귀 640건에서 652건, 검증기 36건, 등록부 0건, sentinel 1건 통과(로컬 Node.js 22). 새 입력 검증·epsilon·예외는 없다. [EXPANSION-02B 설계](design/EXPANSION-02B.md) §9
 
 ## RECOVERY 요약
 

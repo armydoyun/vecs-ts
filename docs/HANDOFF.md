@@ -1,12 +1,12 @@
 # vecs-ts 개발 인수인계
 
-## 현재 상태 (EXPANSION-02B1 구현 Draft PR #21 기준)
+## 현재 상태 (EXPANSION-02B2 구현 Draft PR #22 기준)
 
 **RECOVERY 단계(00–05)는 종료됐다.** 프로젝트는 EXPANSION 단계에 있다. 이 문서의 아래 "복구 기록"은 역사적 맥락이며 현재 작업 지시가 아니다.
 
 | 항목 | 값 |
 | --- | --- |
-| 기준 | `main` a2242cf (EXPANSION-02B 설계 PR #19, 문서 보완 PR #20 병합). EXPANSION-02B1은 Draft PR #21(`expansion/02b1-multiply-vector`) |
+| 기준 | `main` 51d970d (EXPANSION-02B1 PR #21 병합). EXPANSION-02B2는 Draft PR #22(`expansion/02b2-homogeneous-transforms`), 병합 전 |
 | 공개 클래스 | 10개(`Vec2/3/4`, `IntVec2/3/4`, `Quat`, `Mat2/3/4`). `Mat4`는 EXPANSION-02A에서 추가([설계](design/EXPANSION-02A.md)) |
 | 테스트 | 정상 회귀 `npm test`, 결함 검증기 테스트(`tests/known-defect-verifier.test.mjs`). 개수는 CI 결과 참고 |
 | 등록 결함 | 최초 9건 모두 해결(VEC-008은 EXPANSION-01A에서 해결). 등록부는 비어 있음 |
@@ -22,7 +22,7 @@
 - 소비자 계약: [CONTRACTS.md](CONTRACTS.md)
 - 이번 정책의 근거와 VEC-008 선택지 비교: [EXPANSION-00 설계](design/EXPANSION-00.md)
 
-EXPANSION-02A(`Mat4`)와 EXPANSION-02B 설계는 각각 PR #18과 PR #19로 `main`에 병합됐다. `Mat4.invert`는 정확한 영 피벗과 소거 후 두 방향 잔차 `≤ 1e-6` 검증으로 잘못된 성공 반환을 방지하지만, 정확한 특이성 판정은 보장하지 않는다(ISS-17 부분 완화). [EXPANSION-02B 설계](design/EXPANSION-02B.md)의 02B1(`Mat2`/`Mat3`/`Mat4`의 `multiplyVector` 정적·인스턴스 API)은 Draft PR #21로 구현됐다. 다음 작업은 조율자의 PR #21 독립 검증과, 보고되거나 새로 확인된 결함의 같은 PR 내 수정이다. PR #21이 병합되기 전에는 02B2를 시작하지 않는다. 02B2의 `transformPoint`/`transformDirection`은 `w = 0` 및 affine 방향 변환 정책에 대한 소유자 결정 후 별도 구현 PR로 진행한다. 이동·회전·스케일 팩토리, TRS, `Quat` 변환, `lookAt`, 투영은 이번 범위에 포함하지 않는다.
+EXPANSION-02A(`Mat4`)와 EXPANSION-02B 설계는 각각 PR #18과 PR #19로 `main`에 병합됐다. `Mat4.invert`는 정확한 영 피벗과 소거 후 두 방향 잔차 `≤ 1e-6` 검증으로 잘못된 성공 반환을 방지하지만, 정확한 특이성 판정은 보장하지 않는다(ISS-17 부분 완화). [EXPANSION-02B 설계](design/EXPANSION-02B.md)의 02B1(`multiplyVector`)은 PR #21로 병합됐다. 02B2는 소유자가 `w = 0`(IEEE-754 나눗셈 결과)·affine 방향(검사·정규화 없음)·독립 새 벡터 정책을 승인해 Draft PR #22로 구현됐다: `Mat3`/`Mat4`의 `transformPoint`(동차 성분 1, 직접 나눗셈)와 `transformDirection`(좌상단 선형 블록, 이동 무시). 다음 작업은 조율자의 PR #22 독립 검증과 보고된 결함의 같은 PR 내 수정이다. PR #22가 병합되기 전에는 다음 기능을 시작하지 않는다. 이동·회전·스케일 팩토리, TRS, `Quat` 변환, `lookAt`, 투영, `transformNormal`은 구현하지 않았다.
 
 기본 개발 사이클은 기능 설계 → 구현 및 Draft PR → PR의 결함 보고 → 독립 검증 → 결함 수정(신규 결함은 같은 PR, 기존 별개 결함은 병합 직후 별도 PR) → 다음 기능이다. 마지막에 결함을 일괄 수정하지 않는다. 버전 변경, 라이선스 결정, npm 배포, 호환성 파괴, 새 수치 정책은 소유자 결정이다.
 
