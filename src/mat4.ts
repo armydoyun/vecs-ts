@@ -1,5 +1,6 @@
+import Vec3 from "./vec3.js";
 import Vec4 from "./vec4.js";
-import type { Vec4Like } from "./vec.js";
+import type { Vec3Like, Vec4Like } from "./vec.js";
 
 const DIMENSION = 4;
 const SINGULAR_MESSAGE = "This matrix is singular and cannot be inversed.";
@@ -208,6 +209,22 @@ export default class Mat4 {
      */
     public static multiplyVector(matrix: Mat4, vector: Vec4Like): Vec4 {
         return matrix.multiplyVector(vector);
+    }
+
+    /**
+     * Transforms the 3D point `point` (extended with homogeneous component 1) by `matrix` and divides by the
+     * resulting homogeneous component. See the instance form for the contract.
+     */
+    public static transformPoint(matrix: Mat4, point: Vec3Like): Vec3 {
+        return matrix.transformPoint(point);
+    }
+
+    /**
+     * Applies only the upper-left 3×3 linear block of `matrix` to `direction`; translation is ignored.
+     * See the instance form for the contract.
+     */
+    public static transformDirection(matrix: Mat4, direction: Vec3Like): Vec3 {
+        return matrix.transformDirection(direction);
     }
 
     public *getRows() {
@@ -455,6 +472,41 @@ export default class Mat4 {
             v[4] * x + v[5] * y + v[6] * z + v[7] * w,
             v[8] * x + v[9] * y + v[10] * z + v[11] * w,
             v[12] * x + v[13] * y + v[14] * z + v[15] * w,
+        );
+    }
+
+    /**
+     * Transforms a 3D point as the column vector `(x, y, z, 1)` and returns a new `Vec3`:
+     * `(xh / wh, yh / wh, zh / wh)` with `xh = m00x + m01y + m02z + m03` (and likewise for `yh`, `zh`) and
+     * `wh = m30x + m31y + m32z + m33`. Affine and projective matrices are supported. The division is direct
+     * IEEE-754 division: `wh = ±0` yields `±Infinity` or `NaN` and no exception, epsilon or clipping is applied.
+     * The receiver and `point` are not modified.
+     * Unlike `multiplyVector`, which is the raw same-dimension product, this adds the homogeneous component and divides.
+     */
+    public transformPoint(point: Vec3Like): Vec3 {
+        const v = this.values;
+        const x = point.x, y = point.y, z = point.z;
+        const w = v[12] * x + v[13] * y + v[14] * z + v[15];
+        return new Vec3(
+            (v[0] * x + v[1] * y + v[2] * z + v[3]) / w,
+            (v[4] * x + v[5] * y + v[6] * z + v[7]) / w,
+            (v[8] * x + v[9] * y + v[10] * z + v[11]) / w,
+        );
+    }
+
+    /**
+     * Applies the upper-left 3×3 linear block to `direction` and returns a new `Vec3`. The translation column and
+     * the last row are not read, and the result is not normalized, so scale, reflection and shear change its length
+     * and direction. The matrix is assumed to be affine (last row `[0, 0, 0, 1]`); this is not checked.
+     * The receiver and `direction` are not modified.
+     */
+    public transformDirection(direction: Vec3Like): Vec3 {
+        const v = this.values;
+        const x = direction.x, y = direction.y, z = direction.z;
+        return new Vec3(
+            v[0] * x + v[1] * y + v[2] * z,
+            v[4] * x + v[5] * y + v[6] * z,
+            v[8] * x + v[9] * y + v[10] * z,
         );
     }
 

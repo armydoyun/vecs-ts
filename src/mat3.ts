@@ -1,5 +1,6 @@
+import Vec2 from "./vec2.js";
 import Vec3 from "./vec3.js";
-import type { Vec3Like } from "./vec.js";
+import type { Vec2Like, Vec3Like } from "./vec.js";
 
 const DIMENSION = 3;
 
@@ -99,6 +100,22 @@ export default class Mat3 {
      */
     public static multiplyVector(matrix: Mat3, vector: Vec3Like): Vec3 {
         return matrix.multiplyVector(vector);
+    }
+
+    /**
+     * Transforms the 2D point `point` (extended with homogeneous component 1) by `matrix` and divides by the
+     * resulting homogeneous component. See the instance form for the contract.
+     */
+    public static transformPoint(matrix: Mat3, point: Vec2Like): Vec2 {
+        return matrix.transformPoint(point);
+    }
+
+    /**
+     * Applies only the upper-left 2×2 linear block of `matrix` to `direction`; translation is ignored.
+     * See the instance form for the contract.
+     */
+    public static transformDirection(matrix: Mat3, direction: Vec2Like): Vec2 {
+        return matrix.transformDirection(direction);
     }
 
     public *getRows() {
@@ -397,6 +414,38 @@ export default class Mat3 {
             this.values[0] * x + this.values[1] * y + this.values[2] * z,
             this.values[3] * x + this.values[4] * y + this.values[5] * z,
             this.values[6] * x + this.values[7] * y + this.values[8] * z,
+        );
+    }
+
+    /**
+     * Transforms a 2D point as the column vector `(x, y, 1)` and returns a new `Vec2`:
+     * `(xh / wh, yh / wh)` with `xh = m00x + m01y + m02`, `yh = m10x + m11y + m12`, `wh = m20x + m21y + m22`.
+     * Affine and projective matrices are supported. The division is direct IEEE-754 division: `wh = ±0` yields
+     * `±Infinity` or `NaN` and no exception, epsilon or clipping is applied. The receiver and `point` are not modified.
+     * Unlike `multiplyVector`, which is the raw same-dimension product, this adds the homogeneous component and divides.
+     */
+    public transformPoint(point: Vec2Like): Vec2 {
+        const v = this.values;
+        const x = point.x, y = point.y;
+        const w = v[6] * x + v[7] * y + v[8];
+        return new Vec2(
+            (v[0] * x + v[1] * y + v[2]) / w,
+            (v[3] * x + v[4] * y + v[5]) / w,
+        );
+    }
+
+    /**
+     * Applies the upper-left 2×2 linear block to `direction` and returns a new `Vec2`:
+     * `(m00x + m01y, m10x + m11y)`. The translation column and the last row are not read, and the result is not
+     * normalized, so scale, reflection and shear change its length and direction. The matrix is assumed to be affine
+     * (last row `[0, 0, 1]`); this is not checked. The receiver and `direction` are not modified.
+     */
+    public transformDirection(direction: Vec2Like): Vec2 {
+        const v = this.values;
+        const x = direction.x, y = direction.y;
+        return new Vec2(
+            v[0] * x + v[1] * y,
+            v[3] * x + v[4] * y,
         );
     }
 

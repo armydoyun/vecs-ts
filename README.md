@@ -221,6 +221,54 @@ console.log(m4.multiplyVector({ x: 1, y: 1, z: 1, w: 1 }).toArray()); // [3, 5, 
 따릅니다. `Mat4.multiplyVector`는 원시 4성분 곱이며 동차 나눗셈을 하지 않습니다.
 [설계](https://github.com/armydoyun/vecs-ts/blob/main/docs/design/EXPANSION-02B.md)
 
+#### 동차 점·방향 변환 (`transformPoint` / `transformDirection`)
+
+```typescript
+import { Mat3, Mat4 } from 'vecs-ts';
+
+// 이동 (5, -2)를 가진 2D affine 행렬: 90° 회전 + 이동
+const m = new Mat3(
+    0, -1,  5,
+    1,  0, -2,
+    0,  0,  1
+);
+console.log(m.transformPoint({ x: 1, y: 0 }).toArray());     // [5, -1] (이동이 적용됩니다)
+console.log(m.transformDirection({ x: 1, y: 0 }).toArray()); // [0, 1]  (이동은 무시됩니다)
+console.log(Mat3.transformPoint(m, { x: 2, y: 3 }).toArray()); // [2, 0] (정적 형태와 같은 결과)
+
+// 투영 행렬에서는 마지막 성분 wh로 나눕니다: wh = 1 + z
+const projective = new Mat4(
+    1, 0, 0, 0,
+    0, 1, 0, 0,
+    0, 0, 1, 0,
+    0, 0, 1, 1
+);
+console.log(projective.transformPoint({ x: 2, y: 4, z: 1 }).toArray()); // [1, 2, 0.5]
+
+// 방향은 정규화되지 않습니다
+const scale = new Mat4(
+    2, 0, 0, 0,
+    0, 3, 0, 0,
+    0, 0, 4, 0,
+    0, 0, 0, 1
+);
+console.log(scale.transformDirection({ x: 1, y: 1, z: 1 }).toArray()); // [2, 3, 4]
+```
+
+세 연산은 서로 다릅니다.
+
+- `multiplyVector`: 같은 차원의 원시 행렬-벡터 곱입니다. 동차 성분을 붙이지도, 나누지도 않습니다.
+- `transformPoint`: 점에 동차 성분 1을 붙여 곱한 뒤 마지막 성분 `wh`로 나눕니다. `Mat3`는 `Vec2Like` → `Vec2`,
+  `Mat4`는 `Vec3Like` → `Vec3`이며 affine과 projective 행렬을 모두 지원합니다. `wh`가 `0`/`-0`이어도 예외 없이
+  JavaScript 나눗셈 결과(`±Infinity` 또는 `NaN`)를 반환하며 epsilon·클리핑은 없습니다.
+- `transformDirection`: affine 행렬의 좌상단 선형 블록(`Mat3` 2×2, `Mat4` 3×3)만 적용합니다. 이동 열과 마지막 행은
+  읽지 않고 결과를 정규화하지 않으므로 스케일·반사·shear가 길이와 방향에 그대로 반영됩니다. 마지막 행이
+  `[0, 0, 1]`(`Mat3`) 또는 `[0, 0, 0, 1]`(`Mat4`)인 행렬을 전제하지만 런타임에서 검사하지 않으며, projective 방향 변환을
+  보장하지 않습니다. 법선 변환(`transformNormal`)은 제공하지 않습니다.
+
+`Mat2`에는 두 메서드가 없습니다. 모든 메서드는 행렬과 입력을 바꾸지 않고 독립된 새 벡터를 반환합니다.
+[설계](https://github.com/armydoyun/vecs-ts/blob/main/docs/design/EXPANSION-02B.md)
+
 ---
 
 ## 📖 API 문서 (API Documentation)

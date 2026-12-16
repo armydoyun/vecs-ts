@@ -163,3 +163,40 @@ Mat3.multiplyVector(point3, matrix3);
 Mat2.multiplyVector(matrix3, point2);
 // @ts-expect-error Mat2 returns a Vec2, not a Vec3
 export const wrongResult: Vec3 = matrix2.multiplyVector(point2);
+
+// EXPANSION-02B2: Mat3 transforms Vec2Like points/directions, Mat4 transforms Vec3Like; both return a new real vector.
+const tp3: Vec2 = Mat3.transformPoint(matrix3, { x: 1, y: 2 });
+const td3: Vec2 = Mat3.transformDirection(matrix3, new Vec2(1, 2));
+const tpi3: Vec2 = matrix3.transformPoint(new IntVec2(1, 2));
+const tdi3: Vec2 = matrix3.transformDirection(new Vec3(1, 2, 3));
+const tp4: Vec3 = Mat4.transformPoint(matrix4, point3);
+const td4: Vec3 = Mat4.transformDirection(matrix4, new IntVec3(1, 2, 3));
+const tpi4: Vec3 = matrix4.transformPoint(new Vec3(1, 2, 3));
+const tdi4: Vec3 = matrix4.transformDirection(new Vec4(1, 2, 3, 4));
+const deepTp3: Vec2 = new DeepMat3(...slice3).transformPoint({ x: 1, y: 2 });
+const barrelTd4: Vec3 = BarrelMat4.transformDirection(new DeepMat4(...slice4), point3);
+export const transformResults = { tp3, td3, tpi3, tdi3, tp4, td4, tpi4, tdi4, deepTp3, barrelTd4 };
+// @ts-expect-error Vec2Like needs y
+Mat3.transformPoint(matrix3, { x: 1 });
+// @ts-expect-error Vec3Like needs z
+matrix4.transformDirection({ x: 1, y: 2 });
+// @ts-expect-error a Vec2 is not a Vec3Like
+Mat4.transformPoint(matrix4, new Vec2(1, 2));
+// @ts-expect-error a number is not a vector
+matrix3.transformDirection(1);
+// @ts-expect-error array input is not supported
+Mat3.transformPoint(matrix3, [1, 2]);
+// @ts-expect-error array input is not supported
+matrix4.transformDirection([1, 2, 3]);
+// @ts-expect-error the static form takes a matrix first
+Mat4.transformPoint(point3, matrix4);
+// @ts-expect-error a Mat4 is not a Mat3
+Mat3.transformDirection(matrix4, point2);
+// @ts-expect-error Mat2 has no transformPoint
+matrix2.transformPoint(point2);
+// @ts-expect-error Mat2 has no transformDirection
+Mat2.transformDirection(matrix2, point2);
+// @ts-expect-error Mat3 returns a Vec2, not a Vec3
+export const wrongTransform3: Vec3 = matrix3.transformPoint(point2);
+// @ts-expect-error Mat4 returns a Vec3, not a Vec4
+export const wrongTransform4: Vec4 = matrix4.transformDirection(point3);
