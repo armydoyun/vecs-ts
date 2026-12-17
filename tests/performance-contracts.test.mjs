@@ -100,19 +100,28 @@ test('Mat3.invert on a singular matrix throws without changing the receiver or r
     assert.deepEqual([...tiny.invert()], [1e200, 0, 0, 0, 1e200, 0, 0, 0, 1e200]);
 });
 
+// The exact integer inverse of [1,2,3,0,1,4,5,6,0], compared on the raw values with a 1e-12 tolerance.
+function assertNearInverse(actual) {
+    const expected = [-24, 18, 5, 20, -15, -4, -5, 4, 1];
+    [...actual].forEach((value, index) => {
+        assert.ok(Math.abs(value - expected[index]) <= 1e-12 * Math.max(1, Math.abs(expected[index])),
+            `[${index}]: ${value} ≈ ${expected[index]}`);
+    });
+}
+
 test('Mat3 inverse does not read the adjugate or cofactors, in either form', () => {
     const entries = [1, 2, 3, 0, 1, 4, 5, 6, 0];
     const inverting = new CountingMat3(...entries);
     inverting.invert();
     assert.equal(inverting.adjugateReads, 0);
     assert.equal(inverting.cofactorCalls, 0);
-    assert.deepEqual([...inverting].map(value => Math.round(value)), [-24, 18, 5, 20, -15, -4, -5, 4, 1]);
+    assertNearInverse(inverting);
 
     const copying = new CountingMat3(...entries);
     const inverse = copying.inversed;
     assert.equal(copying.adjugateReads, 0);
     assert.equal(copying.cofactorCalls, 0);
-    assert.deepEqual([...inverse].map(value => Math.round(value)), [-24, 18, 5, 20, -15, -4, -5, 4, 1]);
+    assertNearInverse(inverse);
 });
 
 test('Mat3 adjugate, minors and cofactors keep their public behavior', () => {

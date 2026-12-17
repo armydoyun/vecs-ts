@@ -78,6 +78,17 @@ function bothForms(Matrix, entries) {
     return viaGetter;
 }
 
+// Failing 2×2 blocks (placed top-left; Mat3 gets a final diagonal entry of 1). Candidate residuals before the check:
+// block 1: A·X = I exactly but |X·A − I| = 0.25; block 2: |A·X − I| = 1.9073486328125e-6 and X·A = I;
+// block 3: the first pivot normalisation overflows although the true inverse is finite.
+const failingBlocks = [
+    ['AX passes, XA residual 0.25', [-7, -7, -21 + 2 ** -46, -21], 'only the X·A check rejects it'],
+    ['XA passes, AX residual 1.9073486328125e-6', [-7, -7, -21, -21 + 2 ** -28], 'only the A·X check rejects it'],
+    ['overflow during pivot normalisation', [1e-300, 1e300, 1e-300, -1e300], 'finite true inverse, policy rejects'],
+];
+const embed = (n, block) => n === 2 ? [[block[0], block[1]], [block[2], block[3]]]
+    : [[block[0], block[1], 0], [block[2], block[3], 0], [0, 0, 1]];
+
 for (const [name, Matrix, n] of dims) {
     const fill = (...vals) => vals;
     const lin = rows => rows.flat();
@@ -192,32 +203,32 @@ for (const [name, Matrix, n] of dims) {
         relNear([...matrix.invert()], expected, `${name} mixed diagonal invert`);
     });
 
-    test(`${name}: a candidate over the residual limit throws RangeError and leaves the receiver intact`, () => {
-        // Nearly dependent: the computed inverse has entries ≈ 1e16 and cannot satisfy A·X ≈ I to 1e-6.
-        const rows = n === 2 ? [[1, 1], [1, 1 + 2 ** -52]] : [[1, 1, 0], [1, 1 + 2 ** -52, 0], [0, 0, 1]];
-        const matrix = make(Matrix, rows);
-        const before = bitList(matrix);
-        const outcomeOfCall = bothForms(Matrix, rows.flat());
-        // Either the singular Error (exact-zero pivot) or a RangeError is acceptable by contract; a finite
-        // result is acceptable only if its residual is within the limit.
-        if (outcomeOfCall.value) {
-            const result = rowsOf(make(Matrix, rows).inversed, n);
-            assert.ok(maxAbsResidual(rows, result, n) <= 1e-6);
-        } else {
-            assert.match(outcomeOfCall.error, /^(RangeError|Error):/);
+    test(`${name}: a well-conditioned neighbour of the failing inputs still inverts`, () => {
+        const rows = embed(n, [-7, -7, -21, -21 + 2 ** -20]);
+        for (const result of [make(Matrix, rows).inversed, make(Matrix, rows).invert()]) {
+            assert.ok(maxAbsResidual(rows, rowsOf(result, n), n) <= 1e-6);
         }
-        assert.deepEqual(bitList(matrix), before);
     });
 
-    test(`${name}: overflow in intermediate values throws RangeError and the receiver stays intact`, () => {
-        const rows = n === 2 ? [[1e-300, 1e300], [1e300, 1e-300]] : [[1e-300, 1e300, 0], [1e300, 1e-300, 0], [0, 0, 1]];
-        const matrix = make(Matrix, rows);
-        const before = bitList(matrix);
-        const result = bothForms(Matrix, rows.flat());
-        if (result.value) assert.ok(maxAbsResidual(rows, rowsOf(make(Matrix, rows).inversed, n), n) <= 1e-6);
-        else assert.match(result.error, /^RangeError:/);
-        assert.deepEqual(bitList(matrix), before);
-    });
+    for (const [label, block, reason] of failingBlocks) {
+        test(`${name}: ${label} throws RangeError from both forms on the same receiver (${reason})`, () => {
+            const rows = embed(n, block);
+            const matrix = make(Matrix, rows);
+            const before = bitList(matrix);
+            for (let attempt = 0; attempt < 2; attempt++) {
+                assert.throws(() => matrix.inversed, RangeError);
+                assert.deepEqual(bitList(matrix), before, 'after inversed failure');
+                assert.throws(() => matrix.invert(), RangeError);
+                assert.deepEqual(bitList(matrix), before, 'after invert failure');
+            }
+            // The receiver is still usable: valid entries written into it invert normally.
+            matrix.set(0, 0, 2); matrix.set(0, 1, 0); matrix.set(1, 0, 0); matrix.set(1, 1, 4);
+            const expected = identity(n);
+            expected[0][0] = 0.5; expected[1][1] = 0.25;
+            relNear([...matrix.inversed], expected.flat(), `${name} inversed after failure`);
+            relNear([...matrix.invert()], expected.flat(), `${name} invert after failure`);
+        });
+    }
 
     test(`${name}: failed calls leave the receiver bit-identical and later calls still work`, () => {
         const matrix = make(Matrix, identity(n));
