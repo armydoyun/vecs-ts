@@ -2,11 +2,11 @@
 
 복구 기준은 npm에서 복구한 vecs-ts 1.6.0이다. RECOVERY-01은 개발용 잠금 파일, 검증 명령, Node.js 22/24 CI를 추가했으며 PR #1에서 병합됐다.
 
-## 현재 상태 (EXPANSION-02B 완료, 02C 설계 제안)
+## 현재 상태 (EXPANSION-02B 완료, 02C A안 승인, 설계 PR #23 병합 대기)
 
 RECOVERY는 종료됐다. EXPANSION-02A(PR #18)와 EXPANSION-02B 설계(PR #19)가 `main`에 병합됐고 문서 보완 PR #20, 02B1(PR #21), 02B2(PR #22)가 병합됐다. 현재 설계 기준 HEAD는 `d5d1cd8`이며 PR #22 병합 이후 main CI가 성공했다. `Mat4` 기본 행렬 시스템이 추가됐고 ISS-17은 역행렬 양방향 잔차 검사로 부분 완화됐다. ISS-11과 ISS-18은 기존 `Mat2`/`Mat3`의 별도 후속 이슈로 남아 있다. 패키지 버전 1.6.0, ISC/MIT 라이선스 충돌, 실제 npm 배포 보류는 그대로다.
 
-**EXPANSION-02B2**(PR #22)는 독립 검증 후 병합됐다. `Mat3`/`Mat4`의 동차 점·방향 변환이 완료됐다. 다음 과제는 [EXPANSION-02C 설계](design/EXPANSION-02C.md)(ISS-11/18: Mat2·Mat3 역행렬 수치와 예외 정책)다. 소유자 승인 및 설계 병합 전 제품 코드는 변경하지 않으며 EXPANSION-03을 시작하지 않는다.
+**EXPANSION-02B2**(PR #22)는 독립 검증 후 병합됐다. `Mat3`/`Mat4`의 동차 점·방향 변환이 완료됐다. 다음 과제는 [EXPANSION-02C 설계](design/EXPANSION-02C.md)(ISS-11/18: Mat2·Mat3 역행렬 수치와 예외 정책)다. 소유자는 A안 및 명시된 호환성 변경을 2026-12-17 승인했다. 설계 PR #23 병합 전 제품 코드는 변경하지 않으며, 구현·검증·병합 전 EXPANSION-03을 시작하지 않는다.
 
 
 ```sh
