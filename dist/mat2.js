@@ -1,5 +1,98 @@
 import Vec2 from "./vec2.js";
 const DIMENSION = 2;
+const SINGULAR_MESSAGE = "This matrix is singular and cannot be inversed.";
+/** Largest accepted |A·X − I| and |X·A − I| entry of a computed inverse X. A result-quality bound, not a singularity test. */
+const RESIDUAL_LIMIT = 1e-6;
+/** Largest entry of |A·X − I| and |X·A − I|, X = [x0 x1; x2 x3]. NaN propagates through Math.max. */
+function inverseResidual(source, x0, x1, x2, x3) {
+    const a = source[0], b = source[1], c = source[2], d = source[3];
+    let residual = Math.max(0, Math.abs(0 + a * x0 + b * x2 - 1), Math.abs(0 + x0 * a + x1 * c - 1));
+    residual = Math.max(residual, Math.abs(0 + a * x1 + b * x3), Math.abs(0 + x0 * b + x1 * d));
+    residual = Math.max(residual, Math.abs(0 + c * x0 + d * x2), Math.abs(0 + x2 * a + x3 * c));
+    return Math.max(residual, Math.abs(0 + c * x1 + d * x3 - 1), Math.abs(0 + x2 * b + x3 * d - 1));
+}
+/**
+ * out = source⁻¹ by Gauss–Jordan elimination of [A | I] with partial pivoting, unrolled for 2×2 with the same
+ * operation order as the general form (same numerical policy as Mat4), followed by a two-sided residual check.
+ * `out` may be `source`; it is written only after the whole computation and the check succeeded, so a failure leaves
+ * both unchanged.
+ */
+function invertInto(source, out) {
+    if (!Number.isFinite(source[0]) || !Number.isFinite(source[1]) || !Number.isFinite(source[2]) || !Number.isFinite(source[3])) {
+        throw new RangeError("Mat2 cannot be inversed because it has a non-finite component.");
+    }
+    // Row 0 = (p0 p1 | p2 p3), row 1 = (q0 q1 | q2 q3) of [A | I]; the row with the larger |entry| of column 0 comes first.
+    let p0, p1, p2, p3, q0, q1, q2, q3;
+    if (Math.abs(source[2]) > Math.abs(source[0])) {
+        p0 = source[2];
+        p1 = source[3];
+        p2 = 0;
+        p3 = 1;
+        q0 = source[0];
+        q1 = source[1];
+        q2 = 1;
+        q3 = 0;
+    }
+    else {
+        p0 = source[0];
+        p1 = source[1];
+        p2 = 1;
+        p3 = 0;
+        q0 = source[2];
+        q1 = source[3];
+        q2 = 0;
+        q3 = 1;
+    }
+    let pivot = p0;
+    if (pivot === 0) {
+        throw new Error(SINGULAR_MESSAGE);
+    }
+    // Divide by the pivot instead of multiplying by 1 / pivot, which would overflow for tiny pivots.
+    p0 /= pivot;
+    p1 /= pivot;
+    p2 /= pivot;
+    p3 /= pivot;
+    let factor = q0;
+    if (factor !== 0) {
+        q0 -= factor * p0;
+        q1 -= factor * p1;
+        q2 -= factor * p2;
+        q3 -= factor * p3;
+    }
+    if (!allFinite(p0, p1, p2, p3, q0, q1, q2, q3)) {
+        throw new RangeError("Mat2 inverse is not representable with finite components.");
+    }
+    pivot = q1;
+    if (pivot === 0) {
+        throw new Error(SINGULAR_MESSAGE);
+    }
+    q0 /= pivot;
+    q1 /= pivot;
+    q2 /= pivot;
+    q3 /= pivot;
+    factor = p1;
+    if (factor !== 0) {
+        p0 -= factor * q0;
+        p1 -= factor * q1;
+        p2 -= factor * q2;
+        p3 -= factor * q3;
+    }
+    if (!allFinite(p0, p1, p2, p3, q0, q1, q2, q3)) {
+        throw new RangeError("Mat2 inverse is not representable with finite components.");
+    }
+    // `!(x <= limit)` also rejects NaN. A result-quality bound; it does not prove that an accepted matrix is nonsingular.
+    if (!(inverseResidual(source, p2, p3, q2, q3) <= RESIDUAL_LIMIT)) {
+        throw new RangeError("Mat2 inverse is not usable: the residual of A·X or X·A exceeds the limit, so the matrix is singular or too ill-conditioned.");
+    }
+    out[0] = p2;
+    out[1] = p3;
+    out[2] = q2;
+    out[3] = q3;
+}
+function allFinite(a, b, c, d, e, f, g, h) {
+    return Number.isFinite(a) && Number.isFinite(b) && Number.isFinite(c) && Number.isFinite(d)
+        && Number.isFinite(e) && Number.isFinite(f) && Number.isFinite(g) && Number.isFinite(h);
+}
 function checkIndex(value, kind) {
     if (!Number.isInteger(value) || value < 0 || value >= DIMENSION) {
         const received = typeof value === "number" ? String(value) : typeof value;
@@ -105,28 +198,24 @@ export default class Mat2 {
     get determinant() {
         return this.values[0] * this.values[3] - this.values[1] * this.values[2];
     }
+    /** See `invert`. Throws the same errors and leaves this matrix unchanged. */
     get inversed() {
-        const det = this.determinant;
-        if (det === 0) {
-            throw new Error("This matrix is singular and cannot be inversed.");
-        }
-        return new Mat2(this.values[3] / det, -this.values[1] / det, -this.values[2] / det, this.values[0] / det);
+        const result = Mat2.zero;
+        invertInto(this.values, result.values);
+        return result;
     }
     get transposed() {
         return new Mat2(this.values[0], this.values[2], this.values[1], this.values[3]);
     }
+    /**
+     * Inverts this matrix in place with partial-pivot Gauss–Jordan elimination (the same numerical policy as Mat4).
+     * @throws Error when a pivot is exactly zero (no epsilon is applied).
+     * @throws RangeError for a non-finite component, when the inverse is not representable with finite components, or
+     * when the candidate inverse X fails the residual check max(|A·X − I|, |X·A − I|) ≤ 1e-6 (a singular or very
+     * ill-conditioned matrix). A failed call leaves this matrix unchanged.
+     */
     invert() {
-        const det = this.determinant;
-        if (det === 0) {
-            throw new Error("This matrix is singular and cannot be inversed.");
-        }
-        [
-            this.values[0], this.values[1],
-            this.values[2], this.values[3]
-        ] = [
-            this.values[3] / det, -this.values[1] / det,
-            -this.values[2] / det, this.values[0] / det
-        ];
+        invertInto(this.values, this.values);
         return this;
     }
     transpose() {

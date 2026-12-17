@@ -3,8 +3,8 @@ import test from 'node:test';
 import { IntVec2, IntVec3, IntVec4, Mat2, Mat3, Quat, Vec2, Vec3, Vec4 } from '../dist/vec.js';
 
 // These tests pin the observable behavior that the RECOVERY-04B optimizations
-// must keep: arithmetic order and bit patterns of Mat3 inverses, the fixed
-// TypedArray storage, and the floor-then-Int32 policy of the integer vectors.
+// must keep: the fixed TypedArray storage and the floor-then-Int32 policy of the integer vectors.
+// (The former Mat3 inverse bit-pattern contracts were replaced in EXPANSION-02C.)
 
 const seed = 0x04b5eed;
 function generator(start) {
@@ -36,9 +36,7 @@ function dominantRows(next) {
 }
 
 // A subclass that counts how often the public cofactor machinery is reached.
-// Overriding these members is the only way to observe the number of calls; a
-// subclass that overrides `adjugate` sees one access per invert() call instead
-// of nine, which is a documented consequence of the single evaluation.
+// The inverse must not reach it at all (EXPANSION-02C).
 class CountingMat3 extends Mat3 {
     adjugateReads = 0;
     cofactorCalls = 0;
@@ -52,7 +50,10 @@ class CountingMat3 extends Mat3 {
     }
 }
 
-test('Mat3.invert divides every adjugate component by the determinant', () => {
+// EXPANSION-02C (owner-approved A) replaced the adjugate/determinant based Mat3 inverse. The former contracts on
+// division-vs-reciprocal bits, NaN without exception, and adjugate read counts no longer apply; they are replaced by
+// the checks below. Results now agree between invert() and inversed, and no overridable member is consulted.
+test('Mat3.invert and inversed return identical bits and the same independent result', () => {
     const next = generator(seed);
     const samples = Array.from({ length: 64 }, () => dominantRows(next));
     samples.push(
@@ -65,30 +66,28 @@ test('Mat3.invert divides every adjugate component by the determinant', () => {
     );
     for (const [index, entries] of samples.entries()) {
         const original = new Mat3(...entries);
-        const adjugate = [...original.adjugate];
-        const determinant = original.determinant;
+        const copy = original.inversed;
+        assertSameBits(original, entries, `inversed leaves the receiver intact, sample ${index}`);
         const receiver = new Mat3(...entries);
         assert.equal(receiver.invert(), receiver);
-        assertSameBits(receiver, adjugate.map(value => value / determinant), `invert, sample ${index}`);
-        // The non-mutating path keeps its own reciprocal-multiplication order.
-        assertSameBits(original.inversed, adjugate.map(value => value * (1 / determinant)), `inversed, sample ${index}`);
-        assertSameBits(original, entries, `inversed leaves the receiver intact, sample ${index}`);
+        assertSameBits(receiver, copy, `invert equals inversed, sample ${index}`);
+        assert.notEqual(copy, receiver);
     }
 });
 
-test('Mat3.invert with a NaN determinant does not throw and keeps division order', () => {
+test('Mat3.invert with a NaN component throws RangeError and leaves the receiver unchanged', () => {
     const entries = [NaN, 1, 2, 3, 4, 5, 6, 7, 8];
     const receiver = new Mat3(...entries);
-    const adjugate = [...new Mat3(...entries).adjugate];
-    receiver.invert();
-    assertSameBits(receiver, adjugate.map(value => value / NaN), 'NaN determinant');
+    assert.throws(() => receiver.invert(), RangeError);
+    assert.throws(() => receiver.inversed, RangeError);
+    assertSameBits(receiver, entries, 'NaN receiver after failure');
 });
 
-test('Mat3.invert on a singular matrix throws without changing the receiver or reading the adjugate', () => {
+test('Mat3.invert on a singular matrix throws without changing the receiver or reading overridable members', () => {
     for (const entries of [
         [1, 2, 3, 4, 5, 6, 7, 8, 9],
         [0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [1e-200, 0, 0, 0, 1e-200, 0, 0, 0, 1e-200],
+        [1, 2, 3, 1, 2, 3, 0, 1, 0],
     ]) {
         const receiver = new CountingMat3(...entries);
         assert.throws(() => receiver.invert(), Error);
@@ -96,21 +95,33 @@ test('Mat3.invert on a singular matrix throws without changing the receiver or r
         assert.equal(receiver.adjugateReads, 0);
         assert.equal(receiver.cofactorCalls, 0);
     }
+    // 1e-200 I used to be rejected because its determinant underflows; its inverse 1e200 I is finite.
+    const tiny = new CountingMat3(1e-200, 0, 0, 0, 1e-200, 0, 0, 0, 1e-200);
+    assert.deepEqual([...tiny.invert()], [1e200, 0, 0, 0, 1e200, 0, 0, 0, 1e200]);
 });
 
-test('Mat3.invert evaluates the adjugate once, and inversed still reads it once', () => {
+// The exact integer inverse of [1,2,3,0,1,4,5,6,0], compared on the raw values with a 1e-12 tolerance.
+function assertNearInverse(actual) {
+    const expected = [-24, 18, 5, 20, -15, -4, -5, 4, 1];
+    [...actual].forEach((value, index) => {
+        assert.ok(Math.abs(value - expected[index]) <= 1e-12 * Math.max(1, Math.abs(expected[index])),
+            `[${index}]: ${value} ≈ ${expected[index]}`);
+    });
+}
+
+test('Mat3 inverse does not read the adjugate or cofactors, in either form', () => {
     const entries = [1, 2, 3, 0, 1, 4, 5, 6, 0];
     const inverting = new CountingMat3(...entries);
     inverting.invert();
-    assert.equal(inverting.adjugateReads, 1);
-    assert.equal(inverting.cofactorCalls, 9);
-    assert.deepEqual([...inverting], [-24, 18, 5, 20, -15, -4, -5, 4, 1]);
+    assert.equal(inverting.adjugateReads, 0);
+    assert.equal(inverting.cofactorCalls, 0);
+    assertNearInverse(inverting);
 
     const copying = new CountingMat3(...entries);
     const inverse = copying.inversed;
-    assert.equal(copying.adjugateReads, 1);
-    assert.equal(copying.cofactorCalls, 9);
-    assert.deepEqual([...inverse], [-24, 18, 5, 20, -15, -4, -5, 4, 1]);
+    assert.equal(copying.adjugateReads, 0);
+    assert.equal(copying.cofactorCalls, 0);
+    assertNearInverse(inverse);
 });
 
 test('Mat3 adjugate, minors and cofactors keep their public behavior', () => {

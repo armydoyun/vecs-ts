@@ -1,12 +1,12 @@
 # vecs-ts 개발 인수인계
 
-## 현재 상태 (EXPANSION-02B 완료, 02C A안 승인, 설계 PR #23 병합 대기)
+## 현재 상태 (EXPANSION-02C 구현 완료, PR #24 독립 검증 대기)
 
 **RECOVERY 단계(00–05)는 종료됐다.** 프로젝트는 EXPANSION 단계에 있다. 이 문서의 아래 "복구 기록"은 역사적 맥락이며 현재 작업 지시가 아니다.
 
 | 항목 | 값 |
 | --- | --- |
-| 기준 | `main` d5d1cd8 (EXPANSION-02B2 PR #22 병합, main CI 성공). 다음 EXPANSION-02C A안 승인, 설계 PR #23 병합 대기 |
+| 기준 | `main` f6cb2bc (설계 PR #23 병합, main CI 성공). EXPANSION-02C 구현은 PR #24(Draft)이며 조율자 독립 검증·병합 대기. EXPANSION-03은 시작하지 않음 |
 | 공개 클래스 | 10개(`Vec2/3/4`, `IntVec2/3/4`, `Quat`, `Mat2/3/4`). `Mat4`는 EXPANSION-02A에서 추가([설계](design/EXPANSION-02A.md)) |
 | 테스트 | 정상 회귀 `npm test`, 결함 검증기 테스트(`tests/known-defect-verifier.test.mjs`). 개수는 CI 결과 참고 |
 | 등록 결함 | 최초 9건 모두 해결(VEC-008은 EXPANSION-01A에서 해결). 등록부는 비어 있음 |
@@ -22,7 +22,7 @@
 - 소비자 계약: [CONTRACTS.md](CONTRACTS.md)
 - 이번 정책의 근거와 VEC-008 선택지 비교: [EXPANSION-00 설계](design/EXPANSION-00.md)
 
-EXPANSION-02A(`Mat4`)와 EXPANSION-02B 설계는 각각 PR #18과 PR #19로 `main`에 병합됐다. `Mat4.invert`는 정확한 영 피벗과 소거 후 두 방향 잔차 `≤ 1e-6` 검증으로 잘못된 성공 반환을 방지하지만, 정확한 특이성 판정은 보장하지 않는다(ISS-17 부분 완화). [EXPANSION-02B 설계](design/EXPANSION-02B.md)의 02B1(`multiplyVector`)은 PR #21로 병합됐다. 02B2(`transformPoint`, `transformDirection`)도 PR #22로 병합됐고 main CI가 성공했다. 다음은 [EXPANSION-02C](design/EXPANSION-02C.md): ISS-11/18 및 Mat3 역행렬 두 경로의 차이. Mat4 정책에 맞추는 A안(기존 Mat2/Mat3 예외·반올림·override 호출의 호환성 변경 포함)을 소유자가 2026-12-17 명시적으로 승인했다. 설계 PR #23 병합 후 별도 구현 Draft PR을 진행한다. 그 구현의 검증·병합 전 EXPANSION-03을 시작하지 않는다. 이동·회전·스케일 팩토리, TRS, `Quat` 변환, `lookAt`, 투영, `transformNormal`은 아직 구현하지 않았다.
+EXPANSION-02A(`Mat4`)와 EXPANSION-02B 설계는 각각 PR #18과 PR #19로 `main`에 병합됐다. `Mat4.invert`는 정확한 영 피벗과 소거 후 두 방향 잔차 `≤ 1e-6` 검증으로 잘못된 성공 반환을 방지하지만, 정확한 특이성 판정은 보장하지 않는다(ISS-17 부분 완화). [EXPANSION-02B 설계](design/EXPANSION-02B.md)의 02B1(`multiplyVector`)은 PR #21로 병합됐다. 02B2(`transformPoint`, `transformDirection`)도 PR #22로 병합됐고 main CI가 성공했다. [EXPANSION-02C](design/EXPANSION-02C.md)(설계 PR #23 병합)는 구현 Draft PR #24에서 ISS-18과 ISS-11의 재현 범위, F1(`Mat3` 역행렬 두 경로의 차이)을 해결했다. `Mat2`/`Mat3`의 `invert`/`inversed`는 `Mat4`와 같은 부분 피벗 Gauss–Jordan·유한성·양방향 잔차 정책과 하나의 내부 계산을 쓴다(소유자 A안, 2026-12-17 승인). 호환성 변경(비유한 입력 `RangeError`, 반올림 비트, signed zero, determinant/adjugate 비의존, 일부 가역 입력 거부 가능)은 [MIGRATION](MIGRATION.md)에 있다. 이전 계약을 고정하던 `matrix-contracts`/`performance-contracts` assertion은 승인 범위에서만 교체했다. `Mat2.invert`/`inversed`는 2×2 전개형으로 구현했으며 기준 main보다는 측정에서 느리다([설계 §6, §7](design/EXPANSION-02C.md)). 조율자 CONDITIONAL 검증의 테스트 보완은 같은 PR에서 반영했다. 조율자의 독립 검증·병합 전 EXPANSION-03을 시작하지 않는다. 이동·회전·스케일 팩토리, TRS, `Quat` 변환, `lookAt`, 투영, `transformNormal`은 아직 구현하지 않았다.
 
 기본 개발 사이클은 기능 설계 → 구현 및 Draft PR → PR의 결함 보고 → 독립 검증 → 결함 수정(신규 결함은 같은 PR, 기존 별개 결함은 병합 직후 별도 PR) → 다음 기능이다. 마지막에 결함을 일괄 수정하지 않는다. 버전 변경, 라이선스 결정, npm 배포, 호환성 파괴, 새 수치 정책은 소유자 결정이다.
 

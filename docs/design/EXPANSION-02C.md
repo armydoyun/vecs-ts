@@ -1,6 +1,6 @@
 # EXPANSION-02C — Mat2/Mat3 역행렬 수치 안정성 및 정책 정렬
 
-> 상태: 소유자 A안 및 설계에 명시된 호환성 변경 명시적 승인(2026-12-17). 설계 PR #23 병합 대기; 병합 전 구현 금지.
+> 상태: 소유자 A안 및 설계에 명시된 호환성 변경 명시적 승인(2026-12-17). 설계 PR #23 병합(기준 main `f6cb2bc`, Node.js 22/24 CI 성공). 구현은 PR #24(Draft)이며 조율자 독립 검증 대기. 결과는 §6.
 > 기준: main `d5d1cd885dba75a13ddebf33ee942ace0280b25e` (EXPANSION-02B2 PR #22 병합, main Node.js 22/24 CI [성공](https://github.com/armydoyun/vecs-ts/actions/runs/49989309358)).
 > 대상: [ISS-11, ISS-18](../ISSUES.md), 추가 발견 EXPANSION-02C-F1. ISS-17(Mat4)은 부분 완화된 수치 한계로 별도 유지.
 
@@ -53,3 +53,68 @@
 ## 5. 실행 절차
 
 설계 PR은 문서만 변경한다. 소유자는 A 및 호환성 범위를 명시적으로 승인했다. 설계 PR #23 병합 후 최신 main에서 별도의 구현 Draft PR 하나를 만든다. Mat2/Mat3의 계산 정책이 같고 테스트·문서가 공통이므로 승인된 A는 한 작업 단위로 구현한다. 최초 커밋과 Draft PR을 full test 전에 올리고 테스트 순서 및 실제 결과를 보고한다. 모든 발견 문제는 DEVELOPMENT.md §7 형식으로 기록한다. 조율자 독립 검증과 수정·병합 이후 EXPANSION-03 설계를 시작한다.
+
+## 6. 구현 결과 (PR #24)
+
+**구현.** `src/mat2.ts`(2×2 전개형, §7)와 `src/mat3.ts`(3×6 버퍼)에 비공개 모듈 함수 `invertInto(source, out)`와 `inverseResidual`을 추가했다. `Mat4`와 같은 정책이며 `Mat4`는 변경하지 않았다. `invert()`와 `inversed`는 이 함수만 호출한다(`out`이 receiver이거나 새 객체). 작업 버퍼는 모듈 수준 `Float64Array`이며 호출마다 모든 성분을 다시 쓴다. 후보는 검사가 끝난 뒤에만 `out`에 쓰므로 실패 시 원본은 비트 단위로 같다. `determinant`, `adjugate`, `cofactorMatrix`, `getMinor`, `getCofactor`와 나머지 API는 바꾸지 않았다.
+
+**수정 전 재현.** 새 파일 `tests/matrix-inverse-stability.test.mjs`(27개, `npm test`와 `verify` 목록에 등록)를 구현 전에 `f6cb2bc` 위에서 실행했고 15개가 실패했다: `1e-200 I`/`1e200 I`, 비유한 입력 모든 위치, `Number.MIN_VALUE I`, `Mat3`의 두 경로 불일치(F1 `Mat3.scalar(1e-105)` 포함), 혼합 크기 대각, 실패 후 원본 불변과 재호출, 반환 객체 독립성, determinant/adjugate override 비의존. 구현 후 27개 모두 통과했다. 참조는 제품 코드를 쓰지 않는다: BigInt 유리수 Gauss–Jordan(작은 정수 행렬), 해석적 대각 역원, 원본 행렬로 직접 계산한 잔차. 극소 기댓값은 성분별 상대 오차와 유한·비영 여부로 비교한다.
+
+**기존 계약 갱신(승인 A 범위에서만).**
+
+| 파일 | 교체한 assertion | 사유 |
+| --- | --- | --- |
+| `matrix-contracts.test.mjs` | `1e-200 I`의 역행렬이 `Error`, `1e200 I`의 역행렬이 0(Mat2)/`NaN`(Mat3) | 유한한 해석적 역행렬(`1e200 I`, `1e-200 I`)로 교체. determinant `0`/`Infinity` 관찰과 원본 불변 assertion은 유지 |
+| `performance-contracts.test.mjs` | Mat3 역행렬의 나눗셈/역수 곱 비트 | 두 경로가 같은 비트라는 계약으로 교체 |
+| 같은 파일 | `NaN` 행렬식에서 예외 없음 | `NaN` 성분은 `RangeError`, 원본 불변 |
+| 같은 파일 | 특이 행렬은 adjugate를 읽지 않음 | override 읽기 0회로 유지. `1e-200 I`는 이제 성공이므로 특이 목록에서 제외하고 성공 assertion 추가 |
+| 같은 파일 | adjugate 1회/cofactor 9회 읽기 | 역행렬은 adjugate/cofactor를 읽지 않음(0회). 정수 결과 비교는 반올림 오차 때문에 `Math.round` 후 비교 |
+| `tests/package-readme.mjs`, README | `[...inversed]`의 정확한 정수 | 반올림 후 비교로 변경(`-23.99999999999998` 등). 허용 오차 완화가 아니라 출력 방식의 정직한 표기 |
+
+일반 산술, 정상 역행렬(`1e-12` 허용 오차 비교), near-singular(`2⁻³⁰`), 노름, 인덱스, 직접 호출한 `adjugate`/minor/cofactor와 서브클래스 `get` 호출 테스트, 저장 타입 테스트는 그대로 통과한다. `tests/known-bugs.test.mjs`와 등록부는 건드리지 않았다.
+
+**검증 순서와 결과(Node.js v22.23.5, 로컬).** 최초 커밋(재현 테스트)과 제품 코드 커밋 후 Draft PR을 먼저 열었다. 이후 `npm ci`, `npm run typecheck`, `npm test`(679 통과, 0 실패), `npm run verify`(dist 재현성, tarball 설치, 소비자 타입·모듈 초기화, README 예제 포함 모두 성공), `npm run test:known`(통과)을 실행했다. 첫 `verify`는 README 예제의 정확한 정수 기대 때문에 실패했고 위 표대로 고쳤다. Node 22/24 CI 결과는 PR에 기록한다.
+
+**벤치마크.** `node benchmarks/run.mjs --baseline-ref f6cb2bc177fe8aef53db5a5633fb908e1851d939 --filter '^Mat[23]\.(invert|inversed)$|Mat3\.clone \+ invert' --rounds 7 --samples 9`. 4코어 Xeon 2.1GHz, Node v22.23.5, 기준/후보를 라운드별 교대로 프로세스 분리 측정. 원시 JSON은 영구 보관하지 않았다(요약만 기록).
+
+| case | base ns/op | cand ns/op | cand/base | 라운드 비 | 판정 |
+| --- | --- | --- | --- | --- | --- |
+| Mat2.invert | 7.0 | 112 | 16.0 | 13.7–17.0 | 느려짐 |
+| Mat2.inversed | 39.8 | 141 | 3.54 | 2.98–4.02 | 느려짐 |
+| Mat3.invert | 1154 | 252 | 0.218 | 0.200–0.241 | 빨라짐 |
+| Mat3.inversed | 1176 | 956 | 0.813 | 0.695–0.943 | 빨라짐 |
+| Mat3.clone + invert | 2069 | 958 | 0.463 | 0.405–0.487 | 빨라짐 |
+
+결과 다이제스트가 모두 다르며(`run.mjs`는 종료 코드 2) 승인된 비트 변경 때문이다. 이 값은 이 환경과 이 벤치마크 입력에 대한 측정이며 일반 성능 주장이 아니다. `Mat2`는 두 성분 곱으로 끝나던 연산이 버퍼 소거와 두 방향 잔차 검사를 하므로 절대 약 100 ns 느려졌다(범용 반복문 구현의 값이며 §7에서 전개형으로 개선했다). 정확성 검사는 줄이지 않았다.
+
+**남은 한계.** 잔차 `1e-6`은 품질 기준이며 특이성 판정이 아니다. 모든 특이 행렬의 거부(정확히 종속이어도 `Mat3(1..9)`는 반올림 피벗 때문에 `Error`가 아닌 `RangeError`), 모든 유한 가역 행렬의 성공(표현 불가능한 역원, 중간 overflow, 큰 조건수)을 보장하지 않는다. 양방향 잔차 중 한쪽만 통과하는 입력은 공개 API만으로 구성하지 못해 양방향 검사의 단독 구분 테스트는 없다(코드 경로는 `Mat4`와 동일). ISS-17은 변경하지 않았다.
+
+## 7. 조율자 검증 후속 보완 (PR #24, CONDITIONAL → 보완)
+
+**테스트 보완(02C-REVIEW-F1).** 성공과 실패를 모두 허용하던 두 테스트를 실제로 실패하는 입력으로 교체했다. `Mat2`는 2×2 블록 그대로, `Mat3`는 좌상단 블록과 마지막 대각 1이다.
+
+| 블록 | 후보의 잔차(검사 전) | 결과 |
+| --- | --- | --- |
+| `[-7,-7,-21+2⁻⁴⁶,-21]` | `A·X` 0, `X·A` 0.25 | `RangeError` |
+| `[-7,-7,-21,-21+2⁻²⁸]` | `A·X` 1.9073486328125e-6, `X·A` 0 | `RangeError` |
+| `[1e-300,1e300,1e-300,-1e300]` | 첫 피벗 정규화 중 overflow(참 역행렬은 유한, 승인 정책상 거부) | `RangeError` |
+
+각 사례는 동일한 receiver에서 `inversed`와 `invert()`를 두 번씩 실제 호출해 `RangeError`를 확인하고 매 실패 직후 비트 단위 불변성을 확인한 뒤, 같은 receiver에 유효한 값을 써 정상 호출이 되는지 확인한다. 정수 역원 비교의 `Math.round`는 원시 값의 `1e-12` 상대/절대 오차 비교로 교체했다(README 표시용 반올림은 유지).
+
+**변형 검증(제품 코드를 임시 변경, 원복 확인).**
+
+| 대상 | 잔차 검사 전체 제거 | AX만 검사 | XA만 검사 |
+| --- | --- | --- | --- |
+| Mat2(반복문) | 2개 실패 | 1개 실패 | 1개 실패 |
+| Mat3 | 3개 실패 | 1개 실패 | 1개 실패 |
+| Mat2(전개형, 채택) | 2개 실패 | 1개 실패 | 1개 실패 |
+
+**Mat2 전개형 후보(1회만 검토).** 연산 순서를 반복문과 같게 풀어 쓴 2×2 구현이다. 반복문 구현과 `inversed`/`invert()`를 40만 개 입력(정수·특수값·극단 크기·비유한 포함, 성공 264,335/RangeError 130,337/특이 Error 5,328)에서 비교해 결과 비트와 예외 종류·메시지가 모두 같았다. 벤치마크(9라운드×9샘플, 교대·프로세스 분리, 4코어 Xeon 2.1GHz, Node 22.23.5, `--filter '^Mat2\.(invert|inversed)$'`; 원시 JSON은 `benchmarks/results/expansion-02c/`):
+
+| case | main | 반복문 | 전개형 | 전개형/반복문 | 전개형/main |
+| --- | --- | --- | --- | --- | --- |
+| Mat2.invert (ns/op) | 5.8 | 92.3 | 29.8 | 0.323 (0.315–0.329) | 5.15 |
+| Mat2.inversed (ns/op) | 35.1 (29.4) | 116 | 58.5–62.8 | 0.503 (0.473–0.527) | 1.79 |
+
+비교는 쌍별 실행 3회(main↔반복문, main↔전개형, 반복문↔전개형)이므로 main 열은 실행마다 다르다(괄호는 다른 실행의 값). 결과가 같아 전개형↔반복문의 다이제스트는 `ok`이고 main과는 승인된 변경으로 `MISMATCH`다. **채택.** 전개형은 반복문보다 2~3배 빠르고 계약이 유지됐다. main 대비로는 여전히 느리다(`invert` 약 +24 ns, `inversed` 약 +25~28 ns). 정확성 검사를 줄여 줄인 것이 아니다. `Mat3`/`Mat4`는 바꾸지 않았다. 이 값은 이 환경·입력의 측정이다.
+

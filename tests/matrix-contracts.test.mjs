@@ -353,18 +353,22 @@ for (const [Matrix, integer, singular, pivotSwap] of [
         near([...small.inversed], expected, 'small scale inversed');
         near([...small.invert()], expected, 'small scale invert');
 
+        // EXPANSION-02C (owner-approved A): the inverse no longer depends on the determinant, so the determinant
+        // range limits below are still observed but the inverses are finite and analytic.
         const underflow = Matrix.scalar(1e-200);
         assert.equal(underflow.determinant, 0);
-        assert.throws(() => underflow.inversed, Error);
-        assert.throws(() => underflow.invert(), Error);
+        for (const result of [underflow.inversed, Matrix.scalar(1e-200).invert()]) {
+            assert.deepEqual([...result], diagonal(n, 1e200).flat(), 'underflowing determinant, finite inverse');
+        }
         assert.deepEqual([...underflow], diagonal(n, 1e-200).flat());
 
         const overflow = Matrix.scalar(1e200);
         assert.equal(overflow.determinant, Infinity);
         // The true inverse has nonzero finite diagonal entries of 1e-200.
-        for (const result of [overflow.inversed, overflow.invert()]) {
-            assert.ok(result.diagonal.every(value => n === 2 ? value === 0 : Number.isNaN(value)));
+        for (const result of [overflow.inversed, Matrix.scalar(1e200).invert()]) {
+            assert.deepEqual([...result], diagonal(n, 1e-200).flat(), 'overflowing determinant, finite inverse');
         }
+        assert.deepEqual([...overflow], diagonal(n, 1e200).flat());
     });
 
     test(`${name} norms follow the Frobenius, maximum column sum and maximum row sum definitions`, () => {
