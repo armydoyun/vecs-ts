@@ -1,12 +1,12 @@
 # vecs-ts 개발 인수인계
 
-## 현재 상태 (EXPANSION-02B 완료, 02C 설계 제안)
+## 현재 상태 (EXPANSION-02B 완료, 02C A안 승인, 설계 PR #23 병합 대기)
 
 **RECOVERY 단계(00–05)는 종료됐다.** 프로젝트는 EXPANSION 단계에 있다. 이 문서의 아래 "복구 기록"은 역사적 맥락이며 현재 작업 지시가 아니다.
 
 | 항목 | 값 |
 | --- | --- |
-| 기준 | `main` d5d1cd8 (EXPANSION-02B2 PR #22 병합, main CI 성공). 다음 EXPANSION-02C 설계 제안 |
+| 기준 | `main` d5d1cd8 (EXPANSION-02B2 PR #22 병합, main CI 성공). 다음 EXPANSION-02C A안 승인, 설계 PR #23 병합 대기 |
 | 공개 클래스 | 10개(`Vec2/3/4`, `IntVec2/3/4`, `Quat`, `Mat2/3/4`). `Mat4`는 EXPANSION-02A에서 추가([설계](design/EXPANSION-02A.md)) |
 | 테스트 | 정상 회귀 `npm test`, 결함 검증기 테스트(`tests/known-defect-verifier.test.mjs`). 개수는 CI 결과 참고 |
 | 등록 결함 | 최초 9건 모두 해결(VEC-008은 EXPANSION-01A에서 해결). 등록부는 비어 있음 |
@@ -22,7 +22,7 @@
 - 소비자 계약: [CONTRACTS.md](CONTRACTS.md)
 - 이번 정책의 근거와 VEC-008 선택지 비교: [EXPANSION-00 설계](design/EXPANSION-00.md)
 
-EXPANSION-02A(`Mat4`)와 EXPANSION-02B 설계는 각각 PR #18과 PR #19로 `main`에 병합됐다. `Mat4.invert`는 정확한 영 피벗과 소거 후 두 방향 잔차 `≤ 1e-6` 검증으로 잘못된 성공 반환을 방지하지만, 정확한 특이성 판정은 보장하지 않는다(ISS-17 부분 완화). [EXPANSION-02B 설계](design/EXPANSION-02B.md)의 02B1(`multiplyVector`)은 PR #21로 병합됐다. 02B2(`transformPoint`, `transformDirection`)도 PR #22로 병합됐고 main CI가 성공했다. 다음은 [EXPANSION-02C](design/EXPANSION-02C.md): ISS-11/18 및 Mat3 역행렬 두 경로의 차이. Mat4 정책에 맞추는 권장 A안은 기존 Mat2/Mat3 예외·반올림·override 호출의 호환성 파괴를 포함하므로 소유자의 명시적 승인이 필요하다. 설계 문서 병합 자체는 정책 승인으로 간주하지 않는다. 승인과 설계 병합 전 제품 코드를 수정하거나 EXPANSION-03을 시작하지 않는다. 이동·회전·스케일 팩토리, TRS, `Quat` 변환, `lookAt`, 투영, `transformNormal`은 아직 구현하지 않았다.
+EXPANSION-02A(`Mat4`)와 EXPANSION-02B 설계는 각각 PR #18과 PR #19로 `main`에 병합됐다. `Mat4.invert`는 정확한 영 피벗과 소거 후 두 방향 잔차 `≤ 1e-6` 검증으로 잘못된 성공 반환을 방지하지만, 정확한 특이성 판정은 보장하지 않는다(ISS-17 부분 완화). [EXPANSION-02B 설계](design/EXPANSION-02B.md)의 02B1(`multiplyVector`)은 PR #21로 병합됐다. 02B2(`transformPoint`, `transformDirection`)도 PR #22로 병합됐고 main CI가 성공했다. 다음은 [EXPANSION-02C](design/EXPANSION-02C.md): ISS-11/18 및 Mat3 역행렬 두 경로의 차이. Mat4 정책에 맞추는 A안(기존 Mat2/Mat3 예외·반올림·override 호출의 호환성 변경 포함)을 소유자가 2026-12-17 명시적으로 승인했다. 설계 PR #23 병합 후 별도 구현 Draft PR을 진행한다. 그 구현의 검증·병합 전 EXPANSION-03을 시작하지 않는다. 이동·회전·스케일 팩토리, TRS, `Quat` 변환, `lookAt`, 투영, `transformNormal`은 아직 구현하지 않았다.
 
 기본 개발 사이클은 기능 설계 → 구현 및 Draft PR → PR의 결함 보고 → 독립 검증 → 결함 수정(신규 결함은 같은 PR, 기존 별개 결함은 병합 직후 별도 PR) → 다음 기능이다. 마지막에 결함을 일괄 수정하지 않는다. 버전 변경, 라이선스 결정, npm 배포, 호환성 파괴, 새 수치 정책은 소유자 결정이다.
 
