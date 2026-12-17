@@ -134,7 +134,7 @@ console.log(product.toString());
 │ 0 1 4 │
 └ 5 6 0 ┘
 */
-console.log([...inverse]);   // [-24, 18, 5, 20, -15, -4, -5, 4, 1]
+console.log([...inverse].map(v => Math.round(v))); // [-24, 18, 5, 20, -15, -4, -5, 4, 1] (반올림 오차 포함 값을 반올림)
 console.log([...transpose]); // [1, 0, 5, 2, 1, 6, 3, 4, 0]
 ```
 
@@ -170,11 +170,11 @@ console.log(Mat4.mul(m, m.inversed).toString());  // 단위행렬
 console.log(m.clone.invert().mul(m).trace);       // 4
 ```
 
-`Mat4`는 `Mat3`와 같은 API(정적 `add`/`sub`/`mul`, 인스턴스 `add`/`sub`/`mul`과 스칼라 연산,
+`Mat2`/`Mat3`/`Mat4`의 `invert`/`inversed`는 같은 수치 정책을 씁니다(아래). `Mat4`는 `Mat3`와 같은 API(정적 `add`/`sub`/`mul`, 인스턴스 `add`/`sub`/`mul`과 스칼라 연산,
 `transpose`/`transposed`, 노름, `determinant`, `getMinor`/`getCofactor`, `cofactorMatrix`,
 `adjugate`, `invert`/`inversed`)를 4×4로 제공하며 `A.mul(A)`도 변경 전 성분의 `A²`입니다.
-`determinant`는 직접 계산식이며 표현 범위를 벗어나면 `Infinity`/`0`이 됩니다. `invert`/`inversed`는
-부분 피벗 Gauss–Jordan 소거로 계산합니다. 계산된 피벗이 정확히 0이면 `Mat2`/`Mat3`와 같은 메시지의
+`determinant`는 직접 계산식이며 표현 범위를 벗어나면 `Infinity`/`0`이 됩니다(역행렬 판정과 무관). `Mat2`/`Mat3`/`Mat4`의 `invert`/`inversed`는
+부분 피벗 Gauss–Jordan 소거로 계산하며 `invert`는 성공 시에만 receiver를 바꾸고 `inversed`와 같은 결과 또는 예외를 냅니다. 계산된 피벗이 정확히 0이면 같은 메시지의
 `Error`를, 비유한 입력이나 표현할 수 없는 역행렬이면 `RangeError`를 던지고 행렬은 변경되지 않습니다.
 소거 후 역행렬 후보의 두 방향 잔차 `max(maxAbs(A·X − I), maxAbs(X·A − I))`가 비유한 값이거나 `1e-6`을
 넘으면 역시 `RangeError`입니다(결과 품질 기준이며 특이성 판정이 아닙니다). 절대 피벗 epsilon은 쓰지 않으므로
@@ -322,7 +322,7 @@ console.log(vec[0]);  // 1
 * 극단적인 크기나 NaN/Infinity 입력의 수치 안정성(`angleTo`와 행렬 `frobeniusNorm`은 예외)은 개편 후보입니다.
 * `Vec2/3/4.angleTo(vec)`는 부호 없는 각도를 라디안 `number`로 반환합니다(`[0, π]`, 영벡터는 `0`, 사용 성분의 NaN/Infinity는 `NaN`). 이전 `Vec3/4.angleTo`의 반복 벡터 반환에서 바뀐 호환성 파괴 변경이며 [마이그레이션 안내](https://github.com/armydoyun/vecs-ts/blob/main/docs/MIGRATION.md)에 있습니다.
 * 벡터 비교: `equals(vec)`는 사용하는 모든 성분을 `===`로 비교하는 정확 비교이고(`NaN`은 자기 자신과도 다르며 `+0`과 `-0`은 같음), 오차를 허용하려면 `equalsApprox(vec, epsilon = 1e-6)`를 씁니다. 성분별 절대 오차 `a === b || |a - b| <= epsilon`(경계 포함)이며 `epsilon`이 음수이거나 `NaN`/`±Infinity`이면 `RangeError`입니다. 여섯 벡터 클래스에 같은 규칙이 적용됩니다. 이전 `Vec2/Vec3.equals(vec, epsilon)`에서 바뀐 호환성 파괴 변경이며 [마이그레이션 안내](https://github.com/armydoyun/vecs-ts/blob/main/docs/MIGRATION.md)에 있습니다.
-* 특이 행렬의 `inversed`는 `Error`를 던집니다.
+* `Mat2`/`Mat3`/`Mat4`의 `invert`/`inversed`: 계산된 피벗이 정확히 0이면 `Error`, 비유한 입력·표현 불가능한 역행렬·잔차(`1e-6`) 초과는 `RangeError`이며 모두 행렬을 바꾸지 않습니다. 이 잔차 기준은 결과 품질 기준일 뿐 특이성의 정확한 판정이 아니고, 모든 특이 행렬의 거부나 모든 유한 가역 행렬의 성공을 보장하지 않습니다(조건수가 매우 큰 가역 행렬은 거부될 수 있고 결과 비트는 수반행렬 방식과 다릅니다). 이전 동작에서 바뀐 호환성 변경이며 [마이그레이션 안내](https://github.com/armydoyun/vecs-ts/blob/main/docs/MIGRATION.md)에 있습니다.
 
 ### 지원 환경과 검증 환경
 
