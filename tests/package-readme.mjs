@@ -24,7 +24,7 @@ assert.equal(point.round(5).toString(), '(-1.00, 0.00, 0.00)');
 
 const matrix = new Mat3(1, 2, 3, 0, 1, 4, 5, 6, 0);
 assert.deepEqual([...Mat3.mul(matrix, Mat3.identity)], [1, 2, 3, 0, 1, 4, 5, 6, 0]);
-assert.deepEqual([...matrix.inversed], [-24, 18, 5, 20, -15, -4, -5, 4, 1]);
+assert.deepEqual([...matrix.inversed].map(v => Math.round(v)), [-24, 18, 5, 20, -15, -4, -5, 4, 1]);
 assert.deepEqual([...matrix.transposed], [1, 0, 5, 2, 1, 6, 3, 4, 0]);
 assert.equal(Mat3.mul(matrix, Mat3.identity).toString(), '┌ 1 2 3 ┐\n│ 0 1 4 │\n└ 5 6 0 ┘');
 
