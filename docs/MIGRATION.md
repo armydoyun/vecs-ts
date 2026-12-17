@@ -2,6 +2,23 @@
 
 vecs-ts 2.0 방향의 호환성 파괴 변경과 이전 방법을 기록한다. 패키지 버전은 아직 1.6.0이며 이 변경은 배포되지 않았다. 버전 확정과 배포는 소유자 결정이다.
 
+## `Mat2`/`Mat3` 역행렬이 `Mat4` 정책으로 바뀌었다 (EXPANSION-02C, ISS-11, ISS-18)
+
+소유자가 A안과 아래 호환성 변경을 2026-12-17 승인했다. 공개 메서드 이름, 타입, `invert`(변경·`this` 반환)/`inversed`(새 객체) 구분, 행 우선·열벡터 규약은 그대로다.
+
+| 항목 | 이전 | 변경 후 |
+| --- | --- | --- |
+| 비유한 성분(`NaN`, `±Infinity`) | 예외 없이 `NaN` 등 비유한 행렬 반환(`inversed`와 `invert` 불일치 가능) | `RangeError`, 원본 불변 |
+| `1e-200 I`, `Mat3.scalar(1e-105)` | 행렬식 underflow로 `Error`, 또는 `inversed`와 `invert`가 다른 값 | 유한한 `1e200 I`, `1e105 I`를 두 경로가 같은 비트로 반환 |
+| `1e200 I` | 대각이 `0`(`Mat2`) 또는 `NaN`(`Mat3`) | 유한한 `1e-200 I` |
+| 특이성 판정 | `determinant === 0` | 계산된 피벗이 정확히 `0`일 때만 `Error`(기존 메시지). 행렬식을 쓰지 않음 |
+| 잔차 | 검사 없음 | `max(maxAbs(A·X − I), maxAbs(X·A − I)) ≤ 1e-6`이 아니면 `RangeError`. 정확히 종속이어도 반올림 때문에 피벗이 `0`이 아니면(예: `Mat3(1..9)`) 이 `RangeError`로 거부됨 |
+| 반올림 비트, signed zero | adjugate/행렬식 기반 | 소거 기반이라 결과 비트와 `-0`/`+0`이 다를 수 있음. 정수 행렬의 역행렬이 `-24`가 아니라 `-23.99999999999998`일 수 있음 |
+| 서브클래스 override | `determinant`/`adjugate`/`getCofactor` override가 역행렬에 영향 | 역행렬은 이 멤버들을 읽지 않음(직접 호출 동작은 불변) |
+| 매우 큰 조건수 | 수반행렬 방식으로 성공 가능 | 잔차 초과 또는 비유한 중간값이면 `RangeError`. 실제 가역 행렬도 거부될 수 있음 |
+
+이전 방법: 비유한 입력이 들어올 수 있는 곳은 `RangeError`를 처리하고, 정확한 정수 결과를 기대하던 비교는 반올림하거나 허용 오차로 바꾼다. `Error`와 `RangeError`를 구분하려면 `error instanceof RangeError`를 쓴다(`RangeError`는 `Error`의 하위 클래스이므로 `Error` 검사를 먼저 하면 둘 다 잡힌다). 새 정책도 모든 특이 행렬의 거부나 모든 유한 가역 행렬의 성공을 보장하지 않는다.
+
 ## `Mat2`/`Mat3`의 노름 의미가 바뀌고 잘못된 인덱스는 `RangeError`다 (EXPANSION-01D, ISS-03, ISS-04)
 
 ### 노름
