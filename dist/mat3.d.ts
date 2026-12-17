@@ -51,8 +51,16 @@ export default class Mat3 {
     getCofactor(i: number, j: number): number;
     get adjugate(): Mat3;
     get cofactorMatrix(): Mat3;
+    /** See `invert`. Throws the same errors and leaves this matrix unchanged. */
     get inversed(): Mat3;
     get transposed(): Mat3;
+    /**
+     * Inverts this matrix in place with partial-pivot Gauss–Jordan elimination (the same numerical policy as Mat4).
+     * @throws Error when a pivot is exactly zero (no epsilon is applied).
+     * @throws RangeError for a non-finite component, when the inverse is not representable with finite components, or
+     * when the candidate inverse X fails the residual check max(|A·X − I|, |X·A − I|) ≤ 1e-6 (a singular or very
+     * ill-conditioned matrix). A failed call leaves this matrix unchanged.
+     */
     invert(): Mat3;
     transpose(): Mat3;
     addScalar(scalar: number): Mat3;
