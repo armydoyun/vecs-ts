@@ -1,0 +1,105 @@
+# EXPANSION-03A — 기본 공간 변환 행렬 생성
+
+> 상태: 설계 제안. API 명명 및 수치 경계 정책 소유자 승인 대기.
+> 기준: main f846ae99c3f16310c2d3136ed82194387419c5aa (EXPANSION-02C PR #24 병합, [main CI 성공](https://github.com/armydoyun/vecs-ts/actions/runs/50078538187)).
+
+## 1. 목표와 순서
+
+02A~02C에서 행렬 구조, 곱, 동차 점·방향 변환과 역행렬 정책을 확립했다. 이제 행렬 성분을 직접 쓰지 않고 공간 변환을 구성할 수 있도록 한다.
+
+| 단위 | 기능 | 상태 |
+| --- | --- | --- |
+| 03A | 이동, 스케일, 2D 및 좌표축 회전 행렬 팩토리 | 이 문서에서 설계, 구현 PR 하나 |
+| 03B | 임의 축 회전, Euler, Quat → Mat3/Mat4 등 3D 회전 생성 | 03A 병합 후 별도 설계. 축·쿼터니언 단위 전제, 순서 및 수치 계약 검토 |
+| 03C | 2D/3D TRS 합성 및 좌표계 적용 | 03B 병합 후 설계. 곱 순서 및 입력·반환 타입 결정 |
+| 03D 후보 | 회전 추출, TRS 분해 | 필요성 및 음수/영 스케일, shear, 비직교 행렬, 쿼터니언 부호 정책 별도 검토. 무조건 구현하지 않음 |
+| 04 | view/camera, lookAt, projection 및 필요 시 법선 변환 | handedness, clip-space, depth range, 역전치 등에 대한 별도 계약 |
+
+ISS-09/10/12/17은 기존 수치·정책 한계로 남고 03A는 그 연산에 의존하지 않는다. 신규 확인 결함은 DEVELOPMENT §6에 따라 처리한다. 03A부터 순차 진행하고 다른 기능을 동시에 구현하지 않는다.
+
+## 2. 제안 공개 API (정적 팩토리 13개)
+
+모든 팩토리는 새 행렬을 반환한다. 합성은 기존 mul을 사용한다. 인스턴스 생성 메서드, 축약 별칭, 배열/숫자 오버로드는 추가하지 않는다.
+
+| 클래스 | API | 의미 |
+| --- | --- | --- |
+| Mat2 | fromScale(scale: Vec2Like): Mat2 | 2D 선형 스케일 |
+| Mat2 | fromRotation(radians: number): Mat2 | 2D 능동 회전 |
+| Mat3 | fromTranslation2D(translation: Vec2Like): Mat3 | 2D 동차 이동 |
+| Mat3 | fromScale2D(scale: Vec2Like): Mat3 | 2D 동차 스케일 |
+| Mat3 | fromScale3D(scale: Vec3Like): Mat3 | 3D 선형 스케일 |
+| Mat3 | fromRotationX(radians: number): Mat3 | 3D X축 능동 회전 |
+| Mat3 | fromRotationY(radians: number): Mat3 | 3D Y축 능동 회전 |
+| Mat3 | fromRotationZ(radians: number): Mat3 | 3D Z축 능동 회전 및 2D 동차 회전 |
+| Mat4 | fromTranslation(translation: Vec3Like): Mat4 | 3D 동차 이동 |
+| Mat4 | fromScale(scale: Vec3Like): Mat4 | 3D 동차 스케일 |
+| Mat4 | fromRotationX(radians: number): Mat4 | 3D X축 동차 회전 |
+| Mat4 | fromRotationY(radians: number): Mat4 | 3D Y축 동차 회전 |
+| Mat4 | fromRotationZ(radians: number): Mat4 | 3D Z축 동차 회전 |
+
+명명 근거: 기존 Quat.fromAxisAngle/fromEuler처럼 from*으로 생성 API임을 드러낸다. Mat3는 2D 동차/3D 선형이라는 두 역할을 갖는다. 같은 fromScale에 Vec2Like/Vec3Like 오버로드를 만든 뒤 z 성분 유무로 런타임 의미를 바꾸면 기존 구조적 타입(상위 차원 입력 허용)과 충돌한다. Mat3에 차원을 명시하고 동일 행렬인 fromRotationZ와 fromRotation2D 중 하나만 제공하는 것을 권장한다. Mat2에서 이동은 표현 불가. Mat3의 fromRotationX/Y 및 fromScale3D는 3D 선형용이며 2D affine으로 해석하지 않는다. Mat4 팩토리는 3D 동차용이다.
+
+## 3. 수학적 계약
+
+행 우선 저장, 열벡터 Mv, 오른손 능동 회전, 라디안([RECOVERY-03A](RECOVERY-03A.md)). A·B는 B를 먼저 적용한다. c = cos(θ), s = sin(θ).
+
+2D:
+
+~~~text
+Mat2.fromScale(k) = diag(k.x, k.y)
+Mat2.fromRotation(θ) = [c -s; s c]
+Mat3.fromTranslation2D(t) = [1 0 tx; 0 1 ty; 0 0 1]
+Mat3.fromScale2D(k) = diag(k.x, k.y, 1)
+Mat3.fromRotationZ(θ) = [c -s 0; s c 0; 0 0 1]
+~~~
+
+3D 선형:
+
+~~~text
+Mat3.fromScale3D(k) = diag(k.x, k.y, k.z)
+Rx(θ) = [1 0 0; 0 c -s; 0 s c]
+Ry(θ) = [c 0 s; 0 1 0; -s 0 c]
+Rz(θ) = [c -s 0; s c 0; 0 0 1]
+~~~
+
+3D 동차:
+
+~~~text
+Mat4.fromTranslation(t) = [1 0 0 tx; 0 1 0 ty; 0 0 1 tz; 0 0 0 1]
+Mat4.fromScale(k) = diag(k.x, k.y, k.z, 1)
+Mat4.fromRotationX/Y/Z(θ) = [R 0; 0 1] (좌상단 3×3은 위 식)
+~~~
+
++π/2의 X축 회전은 +Y→+Z, Y축 회전은 +X→−Z, Z축 회전은 +X→+Y. 2D도 +X→+Y. Mat3.fromRotationZ의 2D 동차 적용과 Mat2의 2D 선형 적용은 같은 수학적 변환이다. 이동 열은 점에 적용되고 방향에서는 무시한다. 동차 마지막 행은 정확한 상수로 쓴다. 부동소수점 비교는 삼각함수 오차를 고려하며 cos(π/2)를 정확한 0으로 보정하지 않는다.
+
+## 4. 입력 및 수치 정책 — 승인 요청
+
+**A (권장): 일반 IEEE 산술.** 기존 생성자·회전 패턴처럼 이동 및 스케일 성분을 직접 저장하고 Math.cos/sin을 사용한다. 추가 유한성 검사, epsilon, 각도 보정, 스케일 최소값, 자동 정규화, clipping, 예외는 없다. NaN/±Infinity 이동·스케일은 해당 성분에 저장되고, 비유한 각도는 삼각함수 항이 NaN(고정 상수 항은 그대로)이 된다. 실제 적용 시 IEEE 산술 때문에 비유한 값이 추가로 전파될 수 있다. 0 및 음수 스케일은 유효한 변환(차원 붕괴/반사)이며 역행렬 가능성을 보장하지 않는다. signed zero를 임의로 정규화하지 않는다.
+
+**B:** 신규 팩토리만 비유한 입력을 RangeError로 거부(0·음수 스케일은 여전히 허용). 조기 진단 장점이 있으나 기존 생성자·일반 회전 정책과 다르고 새 검증 기준이 필요하다.
+
+모든 벡터 입력은 구조적 Vec2Like 또는 Vec3Like(필수 x,y[,z]). 필수 성분만 한 번씩 읽고 상위 차원·정수 벡터 인스턴스를 구조적으로 허용하며 추가 성분은 읽지 않는다. 배열·성분 부족은 타입 오류. JS 런타임 타입 위반을 특별 처리하지 않는다. 입력 불변, 각 결과 독립. 균일 스케일은 같은 성분을 전달한다. 기존 scalar는 그대로이며 특히 Mat3/Mat4.scalar(k)는 전체 대각을 k로 만드는 연산이므로 동차 스케일의 대체물이 아니다.
+
+제안 API 명명과 A/B 중 수치 경계 정책을 명시적으로 승인한 뒤 구현한다. 호환 추가이며 기존 수치 정책 변경 없음.
+
+## 5. 구현 범위
+
+- 정적 팩토리만 추가. 각 고정 차원 생성자 직접 호출, 회전당 sin/cos 한 번씩, 반환 행렬 외 임시 배열/행렬/벡터 없음. shape import는 type-only, 런타임 의존성 0.
+- 기존 mul, multiplyVector, transformPoint/Direction, scalar, determinant/역행렬, Quat/Vec 회전, 저장/exports 및 타입은 변경 금지.
+- 임의 축, Euler, Quat 변환, 회전 추출, TRS 생성/분해, shear, pivot rotation, 카메라, 투영, 법선은 이번 범위 밖.
+
+## 6. 수용 기준
+
+1. 13개 API 각각 성분, 새 객체/입력 불변, 성분 1회 읽기 및 초과 성분 미사용. 각도 0, ±π/2, π, 일반 및 유한 큰 값, 양·음·0·비균일·극소·극대 스케일. 승인한 비유한 입력 정책과 signed zero를 직접 확인한다.
+2. 기저 방향 손 계산, 이동의 점/방향 구분, 비균일 스케일·반사·0 스케일. Mat2는 Vec2.rotate, Mat3/4는 Vec3.rotateX/Y/Z와 유한 범위에서 비교하되 유일한 참조로 사용하지 않는다. 독립 배열 공식·기저 기대값, 고정 시드, 유한 일반 범위에서 길이/내적·합성·역회전 검증.
+3. Mat3.fromRotationZ를 2D transformPoint/Direction과 3D multiplyVector로 각각 검증. Mat4 상단 3×3과 Mat3 회전/스케일 비교, 동차 마지막 행 정확성. Mat3.fromScale3D를 2D affine으로 문서화하지 않는다. T·R·S를 기존 mul로 구성한 비가환 예제로 적용 순서(먼저 S) 확인(새 TRS API는 없음).
+4. 소비자 타입(NodeNext/Bundler): 구조 객체, 정수·상위 차원 입력 허용, 누락 성분/배열/잘못된 각도 타입/반환 타입 대입 거부. deep/barrel import, README 예제 실제 tarball 검증. 신규 회귀 테스트를 npm test와 verify 양쪽에 등록. 축 부호/이동 열/동차 1 등의 변형을 검출하는지 확인하고 원복.
+5. 최초 커밋과 구현 Draft PR 생성 후 전체 검증: npm ci, npm run typecheck, npm test, npm run verify, npm run test:known, Node.js 22/24 CI. dist 재현, 실제 tarball, 소비자 타입, 모듈 초기화. 제품/테스트/문서 커밋 분리. 근거 없는 성능 주장 금지.
+6. README, CONTRACTS, CURRENT, HANDOFF, ROADMAP, 설계 결과 갱신. 버전/라이선스/배포 미변경. DEVELOPMENT §7 보고 및 조율자 독립 검증 후 병합. 완료 전 03B 구현 금지.
+
+## 7. 소유자 승인 요청
+
+- 제안 API 명명(특히 Mat3의 명시적 2D/3D 구분, Z축 회전을 2D 회전에도 사용)을 승인할지 또는 다른 이름을 원하는지.
+- 수치 경계 A(권장, 일반 IEEE 산술) 또는 B(비유한 입력 예외)를 선택.
+
+승인 및 설계 PR 병합 전 구현하지 않는다.
