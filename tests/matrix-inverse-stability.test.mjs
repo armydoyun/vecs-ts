@@ -165,11 +165,17 @@ for (const [name, Matrix, n] of dims) {
         const cases = n === 2
             ? [[[0, 0], [0, 0]], [[1, 2], [2, 4]], [[1, 1], [1, 1]], [[1, 0], [1, 0]], [[0, 1], [0, 1]]]
             : [[[0, 0, 0], [0, 0, 0], [0, 0, 0]], [[1, 2, 3], [4, 5, 6], [7, 8, 9]], [[1, 2, 3], [1, 2, 3], [0, 1, 0]], [[1, 0, 1], [0, 1, 1], [1, 1, 2]], [[1, 0, 0], [0, 0, 0], [0, 0, 1]]];
+        // Rows that make an elimination pivot exactly zero get the singular Error. Dependent matrices such as
+        // [[1,2,3],[4,5,6],[7,8,9]] leave a rounded nonzero pivot, so they are rejected by the residual check with a
+        // RangeError instead (no epsilon pivot test exists). Either way the call must throw and never succeed.
+        const roundedPivot = new Set(['[[1,2,3],[4,5,6],[7,8,9]]']);
         for (const rows of cases) {
             const matrix = make(Matrix, rows);
             const before = bitList(matrix);
+            const expectedClass = roundedPivot.has(JSON.stringify(rows)) ? RangeError : Error;
             for (const call of [() => matrix.inversed, () => matrix.invert()]) {
-                assert.throws(call, error => error.constructor === Error && error.message === SINGULAR, JSON.stringify(rows));
+                assert.throws(call, error => error.constructor === expectedClass
+                    && (expectedClass === RangeError || error.message === SINGULAR), JSON.stringify(rows));
                 assert.deepEqual(bitList(matrix), before);
             }
         }

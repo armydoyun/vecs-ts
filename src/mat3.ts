@@ -3,6 +3,94 @@ import Vec3 from "./vec3.js";
 import type { Vec2Like, Vec3Like } from "./vec.js";
 
 const DIMENSION = 3;
+const SINGULAR_MESSAGE = "This matrix is singular and cannot be inversed.";
+/** Largest accepted |A·X − I| and |X·A − I| entry of a computed inverse X. A result-quality bound, not a singularity test. */
+const RESIDUAL_LIMIT = 1e-6;
+/** Work buffer for [A | I] (3×6). Every entry is rewritten at the start of each call. */
+const inverseBuffer = new Float64Array(18);
+
+/**
+ * Largest entry of |A·X − I| and |X·A − I| for the candidate inverse X stored in columns 3..5 of the work buffer.
+ * Computed directly from the buffers without allocating. NaN propagates through Math.max.
+ */
+function inverseResidual(source: Float64Array, work: Float64Array): number {
+    let residual = 0;
+    for (let i = 0; i < 3; i++) {
+        for (let j = 0; j < 3; j++) {
+            let left = 0, right = 0;
+            for (let k = 0; k < 3; k++) {
+                left += source[i * 3 + k] * work[k * 6 + 3 + j];
+                right += work[i * 6 + 3 + k] * source[k * 3 + j];
+            }
+            const expected = i === j ? 1 : 0;
+            residual = Math.max(residual, Math.abs(left - expected), Math.abs(right - expected));
+        }
+    }
+    return residual;
+}
+
+/**
+ * out = source⁻¹ by Gauss–Jordan elimination of [A | I] with partial pivoting, followed by a two-sided residual check
+ * of the candidate. `out` may be `source`; it is written only after the whole computation and the check succeeded, so a
+ * failure leaves both buffers unchanged. Same numerical policy as Mat4.
+ */
+function invertInto(source: Float64Array, out: Float64Array): void {
+    for (let k = 0; k < 9; k++) {
+        if (!Number.isFinite(source[k])) {
+            throw new RangeError("Mat3 cannot be inversed because it has a non-finite component.");
+        }
+    }
+    const w = inverseBuffer;
+    for (let i = 0; i < 3; i++) {
+        for (let j = 0; j < 3; j++) {
+            w[i * 6 + j] = source[i * 3 + j];
+            w[i * 6 + 3 + j] = i === j ? 1 : 0;
+        }
+    }
+    for (let column = 0; column < 3; column++) {
+        let pivotRow = column;
+        for (let row = column + 1; row < 3; row++) {
+            if (Math.abs(w[row * 6 + column]) > Math.abs(w[pivotRow * 6 + column])) pivotRow = row;
+        }
+        const pivot = w[pivotRow * 6 + column];
+        if (pivot === 0) {
+            throw new Error(SINGULAR_MESSAGE);
+        }
+        if (pivotRow !== column) {
+            for (let k = 0; k < 6; k++) {
+                const swap = w[column * 6 + k];
+                w[column * 6 + k] = w[pivotRow * 6 + k];
+                w[pivotRow * 6 + k] = swap;
+            }
+        }
+        // Divide by the pivot instead of multiplying by 1 / pivot, which would overflow for tiny pivots.
+        for (let k = 0; k < 6; k++) {
+            w[column * 6 + k] /= pivot;
+        }
+        for (let row = 0; row < 3; row++) {
+            const factor = w[row * 6 + column];
+            if (row === column || factor === 0) continue;
+            for (let k = 0; k < 6; k++) {
+                w[row * 6 + k] -= factor * w[column * 6 + k];
+            }
+        }
+        for (let k = 0; k < 18; k++) {
+            if (!Number.isFinite(w[k])) {
+                throw new RangeError("Mat3 inverse is not representable with finite components.");
+            }
+        }
+    }
+    // Reject a candidate that is not a usable inverse. `!(x <= limit)` also rejects NaN. This is a result-quality
+    // bound; it does not prove that an accepted matrix is nonsingular.
+    if (!(inverseResidual(source, w) <= RESIDUAL_LIMIT)) {
+        throw new RangeError("Mat3 inverse is not usable: the residual of A·X or X·A exceeds the limit, so the matrix is singular or too ill-conditioned.");
+    }
+    for (let i = 0; i < 3; i++) {
+        for (let j = 0; j < 3; j++) {
+            out[i * 3 + j] = w[i * 6 + 3 + j];
+        }
+    }
+}
 
 function checkIndex(value: number, kind: "row" | "column"): void {
     if (!Number.isInteger(value) || value < 0 || value >= DIMENSION) {
@@ -251,12 +339,11 @@ export default class Mat3 {
         );
     }
 
+    /** See `invert`. Throws the same errors and leaves this matrix unchanged. */
     public get inversed(): Mat3 {
-        const det = this.determinant;
-        if (det === 0) {
-            throw new Error("This matrix is singular and cannot be inversed.");
-        }
-        return this.adjugate.mulScalar(1 / det);
+        const result = Mat3.zero;
+        invertInto(this.values, result.values);
+        return result;
     }
 
     public get transposed(): Mat3 {
@@ -267,21 +354,15 @@ export default class Mat3 {
         );
     }
 
+    /**
+     * Inverts this matrix in place with partial-pivot Gauss–Jordan elimination (the same numerical policy as Mat4).
+     * @throws Error when a pivot is exactly zero (no epsilon is applied).
+     * @throws RangeError for a non-finite component, when the inverse is not representable with finite components, or
+     * when the candidate inverse X fails the residual check max(|A·X − I|, |X·A − I|) ≤ 1e-6 (a singular or very
+     * ill-conditioned matrix). A failed call leaves this matrix unchanged.
+     */
     public invert(): Mat3 {
-        const det = this.determinant;
-        if (det === 0) {
-            throw new Error("This matrix is singular and cannot be inversed.");
-        }
-        const adjugate = this.adjugate.values;
-        [
-            this.values[0], this.values[1], this.values[2],
-            this.values[3], this.values[4], this.values[5],
-            this.values[6], this.values[7], this.values[8],
-        ] = [
-            adjugate[0] / det, adjugate[1] / det, adjugate[2] / det,
-            adjugate[3] / det, adjugate[4] / det, adjugate[5] / det,
-            adjugate[6] / det, adjugate[7] / det, adjugate[8] / det,
-        ]
+        invertInto(this.values, this.values);
         return this;
     }
 
