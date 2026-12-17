@@ -52,6 +52,14 @@ assert.deepEqual([...m3], [1, 2, 3, 0, 1, 4, 5, 6, 0]);
 assert.deepEqual(new Mat2(0, -1, 1, 0).multiplyVector({ x: 1, y: 0 }).toArray(), [0, 1]);
 assert.deepEqual(new Mat4(...entries).multiplyVector({ x: 1, y: 1, z: 1, w: 1 }).toArray(), [3, 5, 8, 1]);
 
+// The transformPoint / transformDirection README example.
+const tm = new Mat3(0, -1, 5, 1, 0, -2, 0, 0, 1);
+assert.deepEqual(tm.transformPoint({ x: 1, y: 0 }).toArray(), [5, -1]);
+assert.deepEqual(tm.transformDirection({ x: 1, y: 0 }).toArray(), [0, 1]);
+assert.deepEqual(Mat3.transformPoint(tm, { x: 2, y: 3 }).toArray(), [2, 0]);
+assert.deepEqual(new Mat4(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 1, 1).transformPoint({ x: 2, y: 4, z: 1 }).toArray(), [1, 2, 0.5]);
+assert.deepEqual(new Mat4(2, 0, 0, 0, 0, 3, 0, 0, 0, 0, 4, 0, 0, 0, 0, 1).transformDirection({ x: 1, y: 1, z: 1 }).toArray(), [2, 3, 4]);
+
 const quat = new Quat(1, 2, 3, 4);
 assert.deepEqual([...quat.conjugated], [-1, -2, -3, 4]);
 assert.deepEqual([...quat.clone.conjugate()], [-1, -2, -3, 4]);
