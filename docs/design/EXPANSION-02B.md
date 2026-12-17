@@ -1,6 +1,6 @@
 # EXPANSION-02B 행렬-벡터 곱 및 동차 좌표 변환
 
-> 상태: 설계 승인 및 PR #19 병합. 02B1(`multiplyVector`)은 PR #21로 병합됐다. 02B2(`transformPoint`/`transformDirection`)는 소유자가 `w = 0`·affine 방향 정책을 승인했고 Draft PR #22로 구현됐다(검증·병합 대기).  
+> 상태: 설계 승인 및 PR #19 병합. 02B1(`multiplyVector`)은 PR #21로 병합됐다. 02B2(`transformPoint`/`transformDirection`)는 소유자가 `w = 0`·affine 방향 정책을 승인했고 PR #22에서 독립 검증 후 병합됐다(main CI 성공).  
 > 기준: 설계는 `main` `63a69a5`(EXPANSION-02A PR #18 병합), 02B2 구현은 `main` `51d970d`(PR #21 병합).
 
 ## 1. 목표와 범위
@@ -190,7 +190,7 @@ Node.js 22/24 CI, `dist/` 재현성, 실제 tarball 설치, README 예제, NodeN
 
 ## 9. EXPANSION-02B2 구현 결과
 
-상태: Draft PR #22(`expansion/02b2-homogeneous-transforms`), 조율자 검증 대기. 병합되지 않았다.
+상태: PR #22(`expansion/02b2-homogeneous-transforms`) 병합 완료. 조율자 신규 테스트 12/12, 추가 극단 수치 10,000 사례, PR 및 main CI 성공 확인. 다음은 [EXPANSION-02C 설계](EXPANSION-02C.md).
 
 - **구현:** `Mat3.transformPoint/transformDirection`(`Vec2Like` → 새 `Vec2`), `Mat4.transformPoint/transformDirection`(`Vec3Like` → 새 `Vec3`)의 정적·인스턴스 형태. 정적 메서드는 인스턴스에 위임한다. `Mat2`에는 추가하지 않았다. `multiplyVector`와 `mul`은 바뀌지 않았다.
 - **점 변환:** 성분을 직접 계산해 `wh`로 **직접 나눈다**(`1 / wh`를 곱하지 않음). 역수는 `wh`가 극소일 때 불필요하게 overflow하기 때문이다(예: 분자와 `wh`가 모두 `Number.MIN_VALUE`면 결과는 1이지만 `1 / MIN_VALUE`는 `Infinity`). 임시 벡터·배열은 만들지 않는다. `wh = +0/-0`이면 `±Infinity` 또는 `NaN`이다. 합은 왼쪽부터 `m00x + m01y + m02`처럼 더하므로 부호 있는 0도 이 순서를 따른다(모든 항이 `-0`이어야 `wh = -0`).
