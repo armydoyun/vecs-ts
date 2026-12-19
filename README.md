@@ -380,6 +380,36 @@ const child = Mat4.mul(world, Mat4.fromTRS({ x: 1, y: 0, z: 0 }, { x: 0, y: 0, z
 
 [설계](https://github.com/armydoyun/vecs-ts/blob/main/docs/design/EXPANSION-03C.md)
 
+#### 카메라 view 행렬 (lookAt)
+
+```typescript
+import { Mat4 } from 'vecs-ts';
+
+// 오른손 world → view. 카메라 앞쪽은 view의 -Z, +X는 오른쪽, +Y는 위쪽
+const view = Mat4.lookAt(
+    { x: 1, y: 2, z: 3 },   // eye
+    { x: 2, y: 2, z: 3 },   // target
+    { x: 0, y: 1, z: 0 },   // up (필수, 단위·직교일 필요 없음)
+);
+console.log(view.transformPoint({ x: 1, y: 2, z: 3 }).toArray()); // [0, 0, 0] (eye는 원점)
+console.log(view.transformPoint({ x: 2, y: 2, z: 3 }).toArray()); // [0, 0, -1] (target은 -Z)
+// 위 view 행(행 우선, 부호 있는 0은 달라질 수 있음): [0, 0, 1, -3,  0, 1, 0, -2,  -1, 0, 0, 1,  0, 0, 0, 1]
+```
+
+`Mat4.lookAt(eye: Vec3Like, target: Vec3Like, up: Vec3Like): Mat4` 정적 팩토리 1개입니다. 행 우선·열벡터이며 **world → view** 행렬을 반환합니다
+(카메라의 world pose는 이 행렬의 역행렬이며 별도 API는 없습니다). 투영·clip-space·depth range는 이 API의 계약이 아닙니다.
+
+- 카메라 축은 `z = normalize(eye − target)`, `x = normalize(up × z)`, `y = z × x`이고 `x = y × z`로 한 번 더 재구성해 직교 단위 기저를 만듭니다.
+  행렬은 `[x −x·eye; y −y·eye; z −z·eye; 0 0 0 1]`입니다(마지막 행은 정확한 `[0, 0, 0, 1]`, 모든 성분은 유한).
+- **`RangeError`**: 비유한 성분, `eye`가 `target`과 같음, 영 `up`, 그리고 `up`이 시선과 거의 평행·반평행인 경우(단위 `up`과 뒤쪽 축의 외적 길이 ≤ `1e-8`, 대략 `1e-8` rad 이내).
+  임의의 대체 `up`이나 항등행렬로 바꾸지 않습니다. 이 경계는 이 API의 설계 선택이며 범용 선형대수 허용 오차가 아닙니다.
+- `eye − target`은 직접 뺄셈(오버플로할 때만 두 값을 절반으로 한 뒤 뺌), 이동 성분은 직접 점곱(오버플로할 때만 `eye`를 최대 성분으로 나눠 재계산)이며
+  방향은 최대 성분으로 나눈 뒤 정규화합니다. 표현할 수 없는 이동 성분은 `RangeError`입니다. 극단 크기에서의 완전한 반올림 정확도는 보장하지 않습니다.
+- 필수 성분 `x, y, z`만 역할별로 한 번씩 읽고(상위 차원·정수 벡터 허용, 배열·`up` 누락은 타입 오류) 입력을 바꾸지 않으며 항상 새 행렬을 반환합니다.
+- Minecraft Bedrock의 카메라 규약이나 WebGL/WebGPU로의 행렬 업로드는 자동 변환하지 않습니다.
+
+[설계](https://github.com/armydoyun/vecs-ts/blob/main/docs/design/EXPANSION-04A.md)
+
 ---
 
 ## 📖 API 문서 (API Documentation)

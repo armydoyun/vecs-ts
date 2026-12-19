@@ -104,3 +104,12 @@ L===0만 거부한다. 유한하고 L>0인 극소 각도도 가능한 한 수용
 2026-12-19 KST 소유자: “승인할게” (03D 보류 및 04A 공개 API·좌표계·수치 정책 A안에 대한 승인 요청에 대한 답변).
 
 03D 보류 후 04A 우선 진행, `Mat4.lookAt(eye,target,up)` 이름·서명 및 오른손 world→view/−Z forward 규약, §4.2 A안(계산된 L ≤ 1e−8 거부)을 확정한다. B안은 미채택이다. 기존 API의 호환성 변경과 04B clip-space 계약은 승인 범위 밖이다. PR #31 병합 및 main CI 성공 후 제품 구현.
+
+## 8. 구현 결과
+
+구현 PR #32(설계 PR #31 병합, 기준 main `0f276c5b68b584779adc0d64077cb30e5a2d43dd`의 [main CI 성공](https://github.com/armydoyun/vecs-ts/actions/runs/50455794868) 확인 후 시작). 독립 검증 전이며 병합하지 않았다.
+
+- 범위: `src/mat4.ts`에 `Mat4.lookAt` 1개와 파일 내부 순수 스칼라 helper 3개(`maxAbs3`, `scaledLength`, `negatedDot`)와 상수 `LOOK_AT_MIN_SINE = 1e-8`. 임시 행렬·벡터 객체, 공유 가변 상태, 새 모듈·의존성·공개 타입 없음. 기존 API·수치 정책 불변.
+- 알고리즘: §3·§4와 동일(직접 뺄셈 → 유한 차이 사용, 오버플로 시에만 전 성분 `0.5` 배; 최대 성분으로 나눈 뒤 `Math.hypot` 단위화; `L = hypot(u0 × z) ≤ 1e−8` 거부; `y = normalize(z × x0)`, `x = y × z`; 직접 점곱, 비유한일 때만 `eye`를 최대 성분으로 나눠 재계산; 이동 성분 비유한 시 `RangeError`). 거부는 메시지로 구분한다(비유한/`eye = target`/영 `up`/평행/이동 표현 불가).
+- 테스트: [mat4-lookat](../tests/mat4-lookat.test.mjs) 19건(손 계산 3예제, 축 정렬·일반 방향·up 스케일/부호, eye→0·target→−Z·기저·pose 양방향 곱, 구조적 입력·읽기 횟수·불변, 거부 경로, 1e−8 경계(δ = 0, 0.5e−8, 1e−8 거부 / 2e−8 허용, 반대 방향·스케일 변화), 근특이 200개 무작위 방향, `Number.MIN_VALUE`/`MAX_VALUE`/1e±300, 큰 공통 위치+작은 차이, 뺄셈·점곱 오버플로 fallback, 이동 표현 범위 초과, 고정 시드 600개(전부 분리 기준 통과) 입력의 독립 Gram–Schmidt 비교). 소비자 타입(`@ts-expect-error` 포함)과 README 예제는 `verify`의 설치 tarball 검사에 포함했다.
+- 결함 변형 19건(target−eye 부호, cross 순서, basis 전치, 이동 부호·원점 위치, 마지막 1→0, up 보정 생략, 입력 유한·`eye = target`·영 `up` 검증 삭제, A안 기준 삭제·1e−9·`>=` 변경, 뺄셈·점곱 fallback 삭제, 이동 유한성 검사 삭제, 스케일링 제거, getter 중복·`w` 읽기)은 모두 검출한 뒤 원복했다. 검증 삭제 변형은 NaN 전파로 같은 `RangeError`가 되므로 거부 메시지까지 비교해서 검출한다.
