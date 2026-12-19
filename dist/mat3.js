@@ -120,6 +120,36 @@ export default class Mat3 {
     static scalar(scalar) {
         return new Mat3(scalar, 0, 0, 0, scalar, 0, 0, 0, scalar);
     }
+    /** 2D homogeneous translation [1 0 x; 0 1 y; 0 0 1]. Reads `translation.x` and `translation.y` once each. */
+    static fromTranslation2D(translation) {
+        const x = translation.x, y = translation.y;
+        return new Mat3(1, 0, x, 0, 1, y, 0, 0, 1);
+    }
+    /** 2D homogeneous scale diag(x, y, 1). Reads `scale.x` and `scale.y` once each. */
+    static fromScale2D(scale) {
+        const x = scale.x, y = scale.y;
+        return new Mat3(x, 0, 0, 0, y, 0, 0, 0, 1);
+    }
+    /** 3D linear scale diag(x, y, z). Reads `scale.x`, `scale.y` and `scale.z` once each. Not a 2D affine transform. */
+    static fromScale3D(scale) {
+        const x = scale.x, y = scale.y, z = scale.z;
+        return new Mat3(x, 0, 0, 0, y, 0, 0, 0, z);
+    }
+    /** Active right-handed rotation about the X axis; +Y maps to +Z at π/2. Uses one `Math.sin` and one `Math.cos`. */
+    static fromRotationX(radians) {
+        const c = Math.cos(radians), s = Math.sin(radians);
+        return new Mat3(1, 0, 0, 0, c, -s, 0, s, c);
+    }
+    /** Active right-handed rotation about the Y axis; +X maps to -Z at π/2. Uses one `Math.sin` and one `Math.cos`. */
+    static fromRotationY(radians) {
+        const c = Math.cos(radians), s = Math.sin(radians);
+        return new Mat3(c, 0, s, 0, 1, 0, -s, 0, c);
+    }
+    /** Active right-handed rotation about the Z axis; +X maps to +Y at π/2. Also the 2D homogeneous rotation. Uses one `Math.sin` and one `Math.cos`. */
+    static fromRotationZ(radians) {
+        const c = Math.cos(radians), s = Math.sin(radians);
+        return new Mat3(c, -s, 0, s, c, 0, 0, 0, 1);
+    }
     static add(a, b) {
         return new Mat3(a.values[0] + b.values[0], a.values[1] + b.values[1], a.values[2] + b.values[2], a.values[3] + b.values[3], a.values[4] + b.values[4], a.values[5] + b.values[5], a.values[6] + b.values[6], a.values[7] + b.values[7], a.values[8] + b.values[8]);
     }

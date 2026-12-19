@@ -190,6 +190,61 @@ export default class Mat4 {
         );
     }
 
+    /** 3D homogeneous translation; the translation is the last column. Reads `translation.x`, `.y` and `.z` once each. */
+    public static fromTranslation(translation: Vec3Like): Mat4 {
+        const x = translation.x, y = translation.y, z = translation.z;
+        return new Mat4(
+            1, 0, 0, x,
+            0, 1, 0, y,
+            0, 0, 1, z,
+            0, 0, 0, 1,
+        );
+    }
+
+    /** 3D homogeneous scale diag(x, y, z, 1). Reads `scale.x`, `scale.y` and `scale.z` once each. */
+    public static fromScale(scale: Vec3Like): Mat4 {
+        const x = scale.x, y = scale.y, z = scale.z;
+        return new Mat4(
+            x, 0, 0, 0,
+            0, y, 0, 0,
+            0, 0, z, 0,
+            0, 0, 0, 1,
+        );
+    }
+
+    /** Active right-handed rotation about the X axis; +Y maps to +Z at π/2. Uses one `Math.sin` and one `Math.cos`. */
+    public static fromRotationX(radians: number): Mat4 {
+        const c = Math.cos(radians), s = Math.sin(radians);
+        return new Mat4(
+            1, 0, 0, 0,
+            0, c, -s, 0,
+            0, s, c, 0,
+            0, 0, 0, 1,
+        );
+    }
+
+    /** Active right-handed rotation about the Y axis; +X maps to -Z at π/2. Uses one `Math.sin` and one `Math.cos`. */
+    public static fromRotationY(radians: number): Mat4 {
+        const c = Math.cos(radians), s = Math.sin(radians);
+        return new Mat4(
+            c, 0, s, 0,
+            0, 1, 0, 0,
+            -s, 0, c, 0,
+            0, 0, 0, 1,
+        );
+    }
+
+    /** Active right-handed rotation about the Z axis; +X maps to +Y at π/2. Uses one `Math.sin` and one `Math.cos`. */
+    public static fromRotationZ(radians: number): Mat4 {
+        const c = Math.cos(radians), s = Math.sin(radians);
+        return new Mat4(
+            c, -s, 0, 0,
+            s, c, 0, 0,
+            0, 0, 1, 0,
+            0, 0, 0, 1,
+        );
+    }
+
     public static add(a: Mat4, b: Mat4): Mat4 {
         return a.clone.add(b);
     }

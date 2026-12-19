@@ -7,6 +7,10 @@ export default class Mat2 {
     static get zero(): Mat2;
     static get one(): Mat2;
     static scalar(scalar: number): Mat2;
+    /** 2D linear scale diag(x, y). Reads `scale.x` and `scale.y` once each; zero, negative and non-finite values are stored as given. */
+    static fromScale(scale: Vec2Like): Mat2;
+    /** Active right-handed 2D rotation [c -s; s c] by `radians`; +X maps to +Y at π/2. Uses one `Math.sin` and one `Math.cos`. */
+    static fromRotation(radians: number): Mat2;
     static add(a: Mat2, b: Mat2): Mat2;
     static sub(a: Mat2, b: Mat2): Mat2;
     static mul(a: Mat2, b: Mat2): Mat2;

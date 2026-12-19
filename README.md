@@ -269,6 +269,46 @@ console.log(scale.transformDirection({ x: 1, y: 1, z: 1 }).toArray()); // [2, 3,
 `Mat2`에는 두 메서드가 없습니다. 모든 메서드는 행렬과 입력을 바꾸지 않고 독립된 새 벡터를 반환합니다.
 [설계](https://github.com/armydoyun/vecs-ts/blob/main/docs/design/EXPANSION-02B.md)
 
+#### 변환 행렬 생성 (정적 팩토리)
+
+```typescript
+import { Mat2, Mat3, Mat4 } from 'vecs-ts';
+
+// 3D: 먼저 스케일, 다음 Z축 90° 회전, 마지막으로 이동 (T·R·S에서는 오른쪽이 먼저 적용됩니다)
+const t = Mat4.fromTranslation({ x: 10, y: 20, z: 30 });
+const r = Mat4.fromRotationZ(Math.PI / 2);
+const s = Mat4.fromScale({ x: 2, y: 3, z: 4 });
+const trs = Mat4.mul(t, Mat4.mul(r, s));
+console.log(trs.transformPoint({ x: 1, y: 1, z: 1 }).toArray());     // 약 [7, 22, 34]
+console.log(trs.transformDirection({ x: 1, y: 1, z: 1 }).toArray()); // 약 [-3, 2, 4] (이동은 무시)
+
+// 2D 동차: Mat3의 Z축 회전은 2D 동차 회전으로도 쓸 수 있습니다
+const m = Mat3.mul(Mat3.fromTranslation2D({ x: 1, y: 0 }), Mat3.fromRotationZ(Math.PI / 2));
+console.log(m.transformPoint({ x: 1, y: 0 }).toArray()); // 약 [1, 1]
+
+// 2D 선형: Mat2
+console.log(Mat2.fromRotation(Math.PI / 2).multiplyVector({ x: 1, y: 0 }).toArray()); // 약 [0, 1]
+```
+
+13개 정적 팩토리가 새 행렬을 반환합니다(인스턴스 형태, 별칭, 오버로드는 없습니다).
+
+| 클래스 | 팩토리 | 의미 |
+| --- | --- | --- |
+| `Mat2` | `fromScale(Vec2Like)`, `fromRotation(radians)` | 2D 선형 스케일, 2D 능동 회전 |
+| `Mat3` | `fromTranslation2D(Vec2Like)`, `fromScale2D(Vec2Like)` | **2D 동차** 이동, 스케일(마지막 성분 1) |
+| `Mat3` | `fromScale3D(Vec3Like)`, `fromRotationX/Y/Z(radians)` | **3D 선형** 스케일과 회전. `fromRotationZ`는 2D 동차 회전으로도 쓰입니다 |
+| `Mat4` | `fromTranslation(Vec3Like)`, `fromScale(Vec3Like)`, `fromRotationX/Y/Z(radians)` | 3D 동차 변환 |
+
+- 행 우선 저장, 열벡터 `Mv`, 오른손 능동 회전, 라디안입니다. `π/2` 회전에서 X축은 +Y→+Z, Y축은 +X→−Z, Z축과 2D는 +X→+Y입니다.
+  이동은 마지막 **열**에 저장되며 점에만 적용되고 방향에서는 무시됩니다. 동차 행렬의 마지막 행은 정확한 상수입니다.
+- 이동·스케일 성분은 그대로 저장합니다. 0·음수 스케일(차원 붕괴·반사)도 허용하며 역행렬 가능성을 보장하지 않습니다. 새 검증·epsilon·예외는 없고
+  `NaN`/`Infinity`는 일반 IEEE 산술을 따릅니다. 비유한 각도는 삼각함수 항이 `NaN`이 되고 상수 항은 그대로입니다. `cos(π/2)`를
+  0으로 보정하지 않으며(약 `6.1e-17`), `Mat2`/`Mat3`/`Mat4.scalar(k)`는 동차 스케일의 대체물이 아닙니다(전체 대각이 `k`).
+- 벡터 입력은 구조적 `Vec2Like`/`Vec3Like`이며 필요한 성분만 한 번씩 읽습니다(상위 차원·정수 벡터 허용, 배열은 타입 오류).
+  각 회전은 `Math.sin`/`Math.cos`를 한 번씩 계산합니다.
+
+[설계](https://github.com/armydoyun/vecs-ts/blob/main/docs/design/EXPANSION-03A.md)
+
 ---
 
 ## 📖 API 문서 (API Documentation)

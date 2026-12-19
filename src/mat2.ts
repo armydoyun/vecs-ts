@@ -119,6 +119,24 @@ export default class Mat2 {
         );
     }
 
+    /** 2D linear scale diag(x, y). Reads `scale.x` and `scale.y` once each; zero, negative and non-finite values are stored as given. */
+    public static fromScale(scale: Vec2Like): Mat2 {
+        const x = scale.x, y = scale.y;
+        return new Mat2(
+            x, 0,
+            0, y
+        );
+    }
+
+    /** Active right-handed 2D rotation [c -s; s c] by `radians`; +X maps to +Y at π/2. Uses one `Math.sin` and one `Math.cos`. */
+    public static fromRotation(radians: number): Mat2 {
+        const c = Math.cos(radians), s = Math.sin(radians);
+        return new Mat2(
+            c, -s,
+            s, c
+        );
+    }
+
     public static add(a: Mat2, b: Mat2): Mat2 {
         return new Mat2(
             a.values[0] + b.values[0], a.values[1] + b.values[1],

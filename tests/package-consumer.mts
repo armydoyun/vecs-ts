@@ -200,3 +200,47 @@ Mat2.transformDirection(matrix2, point2);
 export const wrongTransform3: Vec3 = matrix3.transformPoint(point2);
 // @ts-expect-error Mat4 returns a Vec3, not a Vec4
 export const wrongTransform4: Vec4 = matrix4.transformDirection(point3);
+
+// EXPANSION-03A: static transform factories return a new matrix of the same class; vector inputs are structural.
+const f2a: Mat2 = Mat2.fromScale({ x: 2, y: 3 });
+const f2b: Mat2 = Mat2.fromRotation(Math.PI / 2);
+const f3a: Mat3 = Mat3.fromTranslation2D(new Vec3(1, 2, 99));
+const f3b: Mat3 = Mat3.fromScale2D(new IntVec2(2, 3));
+const f3c: Mat3 = Mat3.fromScale3D(new IntVec3(2, 3, 4));
+const f3d: Mat3 = Mat3.fromRotationX(1);
+const f3e: Mat3 = Mat3.fromRotationY(1);
+const f3f: Mat3 = Mat3.fromRotationZ(1);
+const f4a: Mat4 = Mat4.fromTranslation(new Vec4(1, 2, 3, 4));
+const f4b: Mat4 = Mat4.fromScale({ x: 1, y: 2, z: 3 });
+const f4c: Mat4 = Mat4.fromRotationX(1);
+const f4d: Mat4 = Mat4.fromRotationY(1);
+const f4e: Mat4 = Mat4.fromRotationZ(1);
+const barrelF4: BarrelMat4 = BarrelMat4.fromRotationZ(0);
+const deepF4: DeepMat4 = DeepMat4.fromTranslation({ x: 0, y: 0, z: 0 });
+const deepF3: DeepMat3 = DeepMat3.fromScale3D({ x: 1, y: 1, z: 1 });
+const composed: Mat4 = Mat4.mul(f4a, Mat4.mul(f4e, f4b));
+export const factoryResults = [f2a, f2b, f3a, f3b, f3c, f3d, f3e, f3f, f4a, f4b, f4c, f4d, f4e, barrelF4, deepF4, deepF3, composed];
+// @ts-expect-error Vec2Like needs y
+Mat2.fromScale({ x: 1 });
+// @ts-expect-error array input is not supported
+Mat3.fromTranslation2D([1, 2]);
+// @ts-expect-error Vec3Like needs z
+Mat3.fromScale3D({ x: 1, y: 2 });
+// @ts-expect-error a Vec2 is not a Vec3Like
+Mat4.fromTranslation(new Vec2(1, 2));
+// @ts-expect-error a bare number is not a vector
+Mat4.fromScale(2);
+// @ts-expect-error the angle must be a number
+Mat2.fromRotation('90');
+// @ts-expect-error the angle must be a number
+Mat3.fromRotationX({ x: 1 });
+// @ts-expect-error the angle is required
+Mat4.fromRotationY();
+// @ts-expect-error a Mat4 is not a Mat3
+export const wrongFactoryResult: Mat3 = Mat4.fromRotationZ(1);
+// @ts-expect-error Mat2 has no translation factory
+Mat2.fromTranslation({ x: 1, y: 2 });
+// @ts-expect-error Mat3 has no ambiguous fromScale
+Mat3.fromScale({ x: 1, y: 2 });
+// @ts-expect-error there is no instance form
+matrix4.fromRotationX(1);

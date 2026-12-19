@@ -8,6 +8,18 @@ export default class Mat3 {
     static get zero(): Mat3;
     static get one(): Mat3;
     static scalar(scalar: number): Mat3;
+    /** 2D homogeneous translation [1 0 x; 0 1 y; 0 0 1]. Reads `translation.x` and `translation.y` once each. */
+    static fromTranslation2D(translation: Vec2Like): Mat3;
+    /** 2D homogeneous scale diag(x, y, 1). Reads `scale.x` and `scale.y` once each. */
+    static fromScale2D(scale: Vec2Like): Mat3;
+    /** 3D linear scale diag(x, y, z). Reads `scale.x`, `scale.y` and `scale.z` once each. Not a 2D affine transform. */
+    static fromScale3D(scale: Vec3Like): Mat3;
+    /** Active right-handed rotation about the X axis; +Y maps to +Z at π/2. Uses one `Math.sin` and one `Math.cos`. */
+    static fromRotationX(radians: number): Mat3;
+    /** Active right-handed rotation about the Y axis; +X maps to -Z at π/2. Uses one `Math.sin` and one `Math.cos`. */
+    static fromRotationY(radians: number): Mat3;
+    /** Active right-handed rotation about the Z axis; +X maps to +Y at π/2. Also the 2D homogeneous rotation. Uses one `Math.sin` and one `Math.cos`. */
+    static fromRotationZ(radians: number): Mat3;
     static add(a: Mat3, b: Mat3): Mat3;
     static sub(a: Mat3, b: Mat3): Mat3;
     static mul(a: Mat3, b: Mat3): Mat3;

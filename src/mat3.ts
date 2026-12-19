@@ -149,6 +149,66 @@ export default class Mat3 {
         );
     }
 
+    /** 2D homogeneous translation [1 0 x; 0 1 y; 0 0 1]. Reads `translation.x` and `translation.y` once each. */
+    public static fromTranslation2D(translation: Vec2Like): Mat3 {
+        const x = translation.x, y = translation.y;
+        return new Mat3(
+            1, 0, x,
+            0, 1, y,
+            0, 0, 1,
+        );
+    }
+
+    /** 2D homogeneous scale diag(x, y, 1). Reads `scale.x` and `scale.y` once each. */
+    public static fromScale2D(scale: Vec2Like): Mat3 {
+        const x = scale.x, y = scale.y;
+        return new Mat3(
+            x, 0, 0,
+            0, y, 0,
+            0, 0, 1,
+        );
+    }
+
+    /** 3D linear scale diag(x, y, z). Reads `scale.x`, `scale.y` and `scale.z` once each. Not a 2D affine transform. */
+    public static fromScale3D(scale: Vec3Like): Mat3 {
+        const x = scale.x, y = scale.y, z = scale.z;
+        return new Mat3(
+            x, 0, 0,
+            0, y, 0,
+            0, 0, z,
+        );
+    }
+
+    /** Active right-handed rotation about the X axis; +Y maps to +Z at π/2. Uses one `Math.sin` and one `Math.cos`. */
+    public static fromRotationX(radians: number): Mat3 {
+        const c = Math.cos(radians), s = Math.sin(radians);
+        return new Mat3(
+            1, 0, 0,
+            0, c, -s,
+            0, s, c,
+        );
+    }
+
+    /** Active right-handed rotation about the Y axis; +X maps to -Z at π/2. Uses one `Math.sin` and one `Math.cos`. */
+    public static fromRotationY(radians: number): Mat3 {
+        const c = Math.cos(radians), s = Math.sin(radians);
+        return new Mat3(
+            c, 0, s,
+            0, 1, 0,
+            -s, 0, c,
+        );
+    }
+
+    /** Active right-handed rotation about the Z axis; +X maps to +Y at π/2. Also the 2D homogeneous rotation. Uses one `Math.sin` and one `Math.cos`. */
+    public static fromRotationZ(radians: number): Mat3 {
+        const c = Math.cos(radians), s = Math.sin(radians);
+        return new Mat3(
+            c, -s, 0,
+            s, c, 0,
+            0, 0, 1,
+        );
+    }
+
     public static add(a: Mat3, b: Mat3): Mat3 {
         return new Mat3(
             a.values[0] + b.values[0], a.values[1] + b.values[1], a.values[2] + b.values[2],
