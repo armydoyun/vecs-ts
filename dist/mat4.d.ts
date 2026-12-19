@@ -1,6 +1,7 @@
 import Vec3 from "./vec3.js";
 import Vec4 from "./vec4.js";
 import type { Vec3Like, Vec4Like } from "./vec.js";
+import type { RotationPriority } from "./rotation-priority.js";
 export default class Mat4 {
     private readonly values;
     constructor(a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number);
@@ -18,6 +19,23 @@ export default class Mat4 {
     static fromRotationY(radians: number): Mat4;
     /** Active right-handed rotation about the Z axis; +X maps to +Y at π/2. Uses one `Math.sin` and one `Math.cos`. */
     static fromRotationZ(radians: number): Mat4;
+    /**
+     * 3D homogeneous rotation with last row and column (0 0 0 1), no translation. Active right-handed rotation by `radians` about `axis`. The axis may have any finite nonzero magnitude and
+     * is unitized by largest-component scaling; a zero or non-finite axis throws `RangeError` even for angle 0.
+     * Reads `axis.x`, `.y` and `.z` once each. A non-finite angle gives NaN in every rotation entry.
+     */
+    static fromAxisAngle(axis: Vec3Like, radians: number): Mat4;
+    /**
+     * 3D homogeneous rotation with last row and column (0 0 0 1), no translation. Fixed-axis Euler rotation from `Quat.fromEuler` (x, y, z are per-axis angles in radians; XYZ applies X, then Y,
+     * then Z). An invalid `priority` throws `Error`; non-finite angles give NaN in every rotation entry.
+     */
+    static fromEuler(x: number, y: number, z: number, priority?: RotationPriority): Mat4;
+    /**
+     * 3D homogeneous rotation with last row and column (0 0 0 1), no translation. Pure rotation of the quaternion (x, y, z, w), w being the scalar part. Any finite nonzero magnitude is
+     * accepted and only the direction is used (q and any nonzero multiple give the same rotation). A zero or non-finite
+     * component set throws `RangeError`. Reads `x`, `y`, `z` and `w` once each.
+     */
+    static fromQuat(quaternion: Vec4Like): Mat4;
     static add(a: Mat4, b: Mat4): Mat4;
     static sub(a: Mat4, b: Mat4): Mat4;
     static mul(a: Mat4, b: Mat4): Mat4;

@@ -1,6 +1,8 @@
 import Vec2 from "./vec2.js";
 import Vec3 from "./vec3.js";
-import type { Vec2Like, Vec3Like } from "./vec.js";
+import type { Vec2Like, Vec3Like, Vec4Like } from "./vec.js";
+import type { RotationPriority } from "./rotation-priority.js";
+import { axisAngleBlock, eulerBlock, quatBlock } from "./rotation-matrix.js";
 
 const DIMENSION = 3;
 const SINGULAR_MESSAGE = "This matrix is singular and cannot be inversed.";
@@ -206,6 +208,47 @@ export default class Mat3 {
             c, -s, 0,
             s, c, 0,
             0, 0, 1,
+        );
+    }
+
+    /**
+     * 3D linear rotation. Active right-handed rotation by `radians` about `axis`. The axis may have any finite nonzero magnitude and
+     * is unitized by largest-component scaling; a zero or non-finite axis throws `RangeError` even for angle 0.
+     * Reads `axis.x`, `.y` and `.z` once each. A non-finite angle gives NaN in every rotation entry.
+     */
+    public static fromAxisAngle(axis: Vec3Like, radians: number): Mat3 {
+        const r = axisAngleBlock(axis, radians);
+        return new Mat3(
+            r[0], r[1], r[2],
+            r[3], r[4], r[5],
+            r[6], r[7], r[8],
+        );
+    }
+
+    /**
+     * 3D linear rotation. Fixed-axis Euler rotation from `Quat.fromEuler` (x, y, z are per-axis angles in radians; XYZ applies X, then Y,
+     * then Z). An invalid `priority` throws `Error`; non-finite angles give NaN in every rotation entry.
+     */
+    public static fromEuler(x: number, y: number, z: number, priority?: RotationPriority): Mat3 {
+        const r = eulerBlock(x, y, z, priority);
+        return new Mat3(
+            r[0], r[1], r[2],
+            r[3], r[4], r[5],
+            r[6], r[7], r[8],
+        );
+    }
+
+    /**
+     * 3D linear rotation. Pure rotation of the quaternion (x, y, z, w), w being the scalar part. Any finite nonzero magnitude is
+     * accepted and only the direction is used (q and any nonzero multiple give the same rotation). A zero or non-finite
+     * component set throws `RangeError`. Reads `x`, `y`, `z` and `w` once each.
+     */
+    public static fromQuat(quaternion: Vec4Like): Mat3 {
+        const r = quatBlock(quaternion);
+        return new Mat3(
+            r[0], r[1], r[2],
+            r[3], r[4], r[5],
+            r[6], r[7], r[8],
         );
     }
 

@@ -1,5 +1,6 @@
 import Vec2 from "./vec2.js";
 import Vec3 from "./vec3.js";
+import { axisAngleBlock, eulerBlock, quatBlock } from "./rotation-matrix.js";
 const DIMENSION = 3;
 const SINGULAR_MESSAGE = "This matrix is singular and cannot be inversed.";
 /** Largest accepted |A·X − I| and |X·A − I| entry of a computed inverse X. A result-quality bound, not a singularity test. */
@@ -149,6 +150,32 @@ export default class Mat3 {
     static fromRotationZ(radians) {
         const c = Math.cos(radians), s = Math.sin(radians);
         return new Mat3(c, -s, 0, s, c, 0, 0, 0, 1);
+    }
+    /**
+     * 3D linear rotation. Active right-handed rotation by `radians` about `axis`. The axis may have any finite nonzero magnitude and
+     * is unitized by largest-component scaling; a zero or non-finite axis throws `RangeError` even for angle 0.
+     * Reads `axis.x`, `.y` and `.z` once each. A non-finite angle gives NaN in every rotation entry.
+     */
+    static fromAxisAngle(axis, radians) {
+        const r = axisAngleBlock(axis, radians);
+        return new Mat3(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8]);
+    }
+    /**
+     * 3D linear rotation. Fixed-axis Euler rotation from `Quat.fromEuler` (x, y, z are per-axis angles in radians; XYZ applies X, then Y,
+     * then Z). An invalid `priority` throws `Error`; non-finite angles give NaN in every rotation entry.
+     */
+    static fromEuler(x, y, z, priority) {
+        const r = eulerBlock(x, y, z, priority);
+        return new Mat3(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8]);
+    }
+    /**
+     * 3D linear rotation. Pure rotation of the quaternion (x, y, z, w), w being the scalar part. Any finite nonzero magnitude is
+     * accepted and only the direction is used (q and any nonzero multiple give the same rotation). A zero or non-finite
+     * component set throws `RangeError`. Reads `x`, `y`, `z` and `w` once each.
+     */
+    static fromQuat(quaternion) {
+        const r = quatBlock(quaternion);
+        return new Mat3(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8]);
     }
     static add(a, b) {
         return new Mat3(a.values[0] + b.values[0], a.values[1] + b.values[1], a.values[2] + b.values[2], a.values[3] + b.values[3], a.values[4] + b.values[4], a.values[5] + b.values[5], a.values[6] + b.values[6], a.values[7] + b.values[7], a.values[8] + b.values[8]);
