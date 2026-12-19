@@ -25,7 +25,7 @@ RECOVERY(00–05)는 종료됐다. 현재는 EXPANSION 단계이며 아래 EXPAN
 | EXPANSION-00 | 개발 정책 및 API 철학. 문서만 변경. [설계](design/EXPANSION-00.md) |
 | EXPANSION-01 | 기존 API 정확성 및 일관성 개선. 첫 작업 EXPANSION-01A(VEC-008 켤레·역원, B안·2.0 방향). [설계](design/EXPANSION-01A.md). 이어서 EXPANSION-01B(ISS-01 `angleTo` 스칼라 통일과 수치 안정성). [설계](design/EXPANSION-01B.md). 이어서 EXPANSION-01C(ISS-02 `equals` 정확 비교와 `equalsApprox` 분리). [설계](design/EXPANSION-01C.md). 이어서 EXPANSION-01C-FIX(VEC-010/011 혼합 차원 `project`/`reflect`). [설계](design/EXPANSION-01C-FIX.md). 이어서 EXPANSION-01D(ISS-03/04 행렬 노름과 인덱스 `RangeError`). [설계](design/EXPANSION-01D.md) |
 | EXPANSION-02 | Mat4 및 행렬·벡터 연산 확장. 02A(`Mat4` 기본 행렬 시스템과 `Mat4Array`, 부분 피벗 Gauss–Jordan 역행렬) 완료. [설계](design/EXPANSION-02A.md). 02B는 동일 차원 행렬-벡터 곱(02B1, PR #21 병합)과 2D/3D 동차 점·방향 변환(02B2, PR #22 병합)이며 별도 PR로 진행한다. [설계](design/EXPANSION-02B.md). 02C는 Mat2/Mat3 역행렬 수치 안정성·정책 정렬(ISS-11/18/F1 해결, 소유자 A안 승인, 설계 PR #23 병합, 구현 PR #24 병합). [설계](design/EXPANSION-02C.md). 이동·회전·스케일 행렬 팩토리, TRS, `Quat` 변환, `lookAt`, 투영은 후속 단계에서 별도 설계한다. |
-| EXPANSION-03 | 공간 변환 및 좌표계. 03A 기본 이동/스케일/좌표축 회전 팩토리(명명·A안 승인, 설계 PR #25 병합, 구현 PR #26 독립 검증 PASS·병합, main CI 성공). [설계](design/EXPANSION-03A.md). 03B 고급 3D 회전 생성(임의 축·Euler·Quat 변환, 6개 정적 API 및 수치 정책 A안 소유자 승인, 설계 PR #27 병합 대기). [설계](design/EXPANSION-03B.md). 03C TRS 합성, 03D 후보 회전 추출/TRS 분해는 각각 별도 설계. |
+| EXPANSION-03 | 공간 변환 및 좌표계. 03A 기본 이동/스케일/좌표축 회전 팩토리(명명·A안 승인, 설계 PR #25 병합, 구현 PR #26 독립 검증 PASS·병합, main CI 성공). [설계](design/EXPANSION-03A.md). 03B 고급 3D 회전 생성(임의 축·Euler·Quat 변환, 6개 정적 API 및 수치 정책 A안 소유자 승인, 설계 PR #27 병합, 구현 PR #28 Draft·독립 검증 대기). [설계](design/EXPANSION-03B.md). 03C TRS 합성, 03D 후보 회전 추출/TRS 분해는 각각 별도 설계. |
 | EXPANSION-04 | 그래픽스 수학 및 투영 |
 | EXPANSION-05 | 기하학적 연산 |
 | EXPANSION-06 | GLSL 스타일 수학 유틸리티 |

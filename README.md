@@ -309,6 +309,41 @@ console.log(Mat2.fromRotation(Math.PI / 2).multiplyVector({ x: 1, y: 0 }).toArra
 
 [설계](https://github.com/armydoyun/vecs-ts/blob/main/docs/design/EXPANSION-03A.md)
 
+#### 3D 회전 행렬 생성 (임의 축·Euler·쿼터니언)
+
+```typescript
+import { Mat3, Mat4, RotationPriority } from 'vecs-ts';
+
+// 임의 축: 길이는 무관하며 (1,1,1) 방향 2π/3 회전은 X→Y→Z→X
+const diagonal = Mat3.fromAxisAngle({ x: 1, y: 1, z: 1 }, (2 * Math.PI) / 3);
+console.log(diagonal.multiplyVector({ x: 1, y: 0, z: 0 }).toArray()); // 약 [0, 1, 0]
+
+// Euler: 기본 순서 XYZ는 X, Y, Z 순으로 적용(고정축). 순서는 RotationPriority로 지정
+const e = Mat3.fromEuler(Math.PI / 2, Math.PI / 2, 0);
+console.log(e.multiplyVector({ x: 0, y: 1, z: 0 }).toArray()); // 약 [1, 0, 0]
+const f = Mat3.fromEuler(Math.PI / 2, Math.PI / 2, 0, RotationPriority.YXZ);
+console.log(f.multiplyVector({ x: 0, y: 1, z: 0 }).toArray()); // 약 [0, 0, 1]
+
+// 쿼터니언(x, y, z, w; w는 스칼라부): 비단위도 방향만 사용해 순수 회전이 됩니다
+const q = Mat4.fromQuat({ x: 0, y: 0, z: 10 * Math.SQRT1_2, w: 10 * Math.SQRT1_2 });
+console.log(q.transformDirection({ x: 1, y: 0, z: 0 }).toArray()); // 약 [0, 1, 0]
+```
+
+`Mat3`와 `Mat4`에 각각 `fromAxisAngle(axis: Vec3Like, radians)`, `fromEuler(x, y, z, priority?)`, `fromQuat(quaternion: Vec4Like)`가 있습니다(총 6개 정적 메서드,
+`Mat2`에는 없습니다). `Mat3` 결과는 3D 선형용이고 `Mat4` 결과는 같은 회전을 좌상단에 두고 마지막 행·열이 `(0 0 0 1)`인 3D 동차용입니다.
+
+- 행 우선 저장, 열벡터 `Mv`, 오른손 능동 회전, 라디안입니다. `fromEuler`는 기존 `Quat.fromEuler`와 같은 고정축 순서(`RotationPriority`, 기본 `XYZ`)를 쓰며
+  잘못된 `priority`는 기존과 같은 `Error("Invalid rotation priority")`입니다.
+- **축과 쿼터니언은 길이와 무관하게 방향만 사용합니다.** 최대 성분으로 나눈 뒤 단위화하므로 `Number.MIN_VALUE`·`Number.MAX_VALUE` 크기도 처리하고
+  원래 크기의 제곱합은 계산하지 않습니다. 쿼터니언은 `q`와 `-q`, 양의·음의 배수가 같은 회전입니다. 이는 기존 `Vec3`/`Quat` 회전의 단위 전제를 바꾸지 않으며
+  이 6개 팩토리에만 적용됩니다.
+- **영·비유한 축/쿼터니언**(모든 성분이 `0` 또는 `-0`, `NaN`, `±Infinity` 포함)은 `RangeError`이며 각도가 0이어도 마찬가지입니다. 영 쿼터니언을 항등으로 해석하지 않습니다.
+- 각도는 일반 IEEE 산술입니다: 크기 제한·mod·epsilon·스냅이 없고 `cos(π/2)`를 0으로 보정하지 않습니다. 비유한 각도는 예외 없이 회전 블록 전체가 `NaN`이며
+  `Mat4`의 나머지 상수 항은 그대로입니다. 부호 있는 0을 정규화하지 않습니다.
+- 입력의 필수 성분(`x, y, z` 또는 `x, y, z, w`)을 한 번씩 읽고 바꾸지 않으며(상위 차원·정수 벡터·`Quat` 허용, 배열은 타입 오류) 항상 새 행렬을 반환합니다.
+
+[설계](https://github.com/armydoyun/vecs-ts/blob/main/docs/design/EXPANSION-03B.md)
+
 ---
 
 ## 📖 API 문서 (API Documentation)
