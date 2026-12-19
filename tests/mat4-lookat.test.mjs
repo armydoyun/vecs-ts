@@ -198,29 +198,30 @@ test('inputs are not modified and every call returns a fresh matrix', () => {
 
 test('degenerate and non-finite inputs throw RangeError and leave the inputs unchanged', () => {
     const good = { e: [1, 2, 3], t: [4, 6, -2], u: [0, 1, 0] };
-    const bad = (e, t, u, label) => {
+    // Each rejection has its own message, so a deleted check cannot hide behind a later NaN-propagation failure.
+    const bad = (e, t, u, label, message) => {
         const inputs = [v(e), v(t), v(u)], before = JSON.stringify(inputs);
-        assert.throws(() => Mat4.lookAt(...inputs), RangeError, label);
+        assert.throws(() => Mat4.lookAt(...inputs), { name: 'RangeError', message }, label);
         assert.equal(JSON.stringify(inputs), before, `${label}: inputs unchanged`);
     };
-    bad([1, 2, 3], [1, 2, 3], [0, 1, 0], 'eye equals target');
-    bad([0, 0, 0], [-0, -0, -0], [0, 1, 0], 'eye equals target including signed zeros');
-    bad(good.e, good.t, [0, 0, 0], 'zero up');
-    bad(good.e, good.t, [-0, 0, 0], 'signed zero up');
+    bad([1, 2, 3], [1, 2, 3], [0, 1, 0], 'eye equals target', /differ/);
+    bad([0, 0, 0], [-0, -0, -0], [0, 1, 0], 'eye equals target including signed zeros', /differ/);
+    bad(good.e, good.t, [0, 0, 0], 'zero up', /nonzero up/);
+    bad(good.e, good.t, [-0, 0, 0], 'signed zero up', /nonzero up/);
     for (const value of [NaN, Infinity, -Infinity]) {
         for (let k = 0; k < 3; k++) {
             for (const role of ['e', 't', 'u']) {
                 const args = { ...good, [role]: good[role].map((x, i) => (i === k ? value : x)) };
-                bad(args.e, args.t, args.u, `${role}[${k}] = ${value}`);
+                bad(args.e, args.t, args.u, `${role}[${k}] = ${value}`, /finite eye, target and up/);
             }
         }
     }
     // parallel and antiparallel up, from several scales and directions
-    bad([0, 0, 0], [0, 0, -1], [0, 0, 1], 'up antiparallel to the view');
-    bad([0, 0, 0], [0, 0, -1], [0, 0, -3], 'up parallel to the view');
-    bad([0, 0, 0], [3, 4, 5], [3, 4, 5], 'up along the forward');
-    bad([0, 0, 0], [3, 4, 5], [-6, -8, -10], 'up along the back');
-    bad([1e9, 1e9, 1e9], [1e9 + 1, 1e9, 1e9], [-1e-9, 0, 0], 'tiny up parallel to a tiny view');
+    bad([0, 0, 0], [0, 0, -1], [0, 0, 1], 'up antiparallel to the view', /parallel/);
+    bad([0, 0, 0], [0, 0, -1], [0, 0, -3], 'up parallel to the view', /parallel/);
+    bad([0, 0, 0], [3, 4, 5], [3, 4, 5], 'up along the forward', /parallel/);
+    bad([0, 0, 0], [3, 4, 5], [-6, -8, -10], 'up along the back', /parallel/);
+    bad([1e9, 1e9, 1e9], [1e9 + 1, 1e9, 1e9], [-1e-9, 0, 0], 'tiny up parallel to a tiny view', /parallel/);
 });
 
 test('no silent fallback: a failing call never returns an identity or substituted-up matrix', () => {
@@ -235,7 +236,7 @@ test('no silent fallback: a failing call never returns an identity or substitute
 test('policy A: the 1e-8 boundary for z = (1, 0, 0) and up = (1, delta, 0)', () => {
     const at = (delta, zSign = 1, size = 1) => Mat4.lookAt({ x: zSign * size, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }, { x: size, y: delta * size, z: 0 });
     for (const delta of [0, 0.5e-8, LIMIT]) {
-        for (const sign of [1, -1]) assert.throws(() => at(delta, sign), RangeError, `delta=${delta} sign=${sign}`);
+        for (const sign of [1, -1]) assert.throws(() => at(delta, sign), { name: 'RangeError', message: /parallel/ }, `delta=${delta} sign=${sign}`);
     }
     for (const sign of [1, -1]) {
         const m = [...at(2e-8, sign)];
@@ -247,7 +248,7 @@ test('policy A: the 1e-8 boundary for z = (1, 0, 0) and up = (1, delta, 0)', () 
     }
     // a different scale of the whole configuration does not move the boundary
     for (const size of [1e-100, 1e6, 1e150]) {
-        assert.throws(() => at(LIMIT, 1, size), RangeError);
+        assert.throws(() => at(LIMIT, 1, size), { name: 'RangeError', message: /parallel/ });
         assert.doesNotThrow(() => at(2e-8, 1, size));
     }
     // the next double above 1e-8 is accepted (the check is L <= 1e-8 on the computed length)
@@ -265,7 +266,7 @@ test('near-degenerate random directions: separated enough are orthonormal and fi
             const flip = n % 2 === 0 ? 1 : -1;
             const u = [0, 1, 2].map((i) => flip * z[i] + sine * perpendicular[i]);
             if (sine < LIMIT) {
-                assert.throws(() => Mat4.lookAt(v(e), v(t), v(u)), RangeError, `sine=${sine}`);
+                assert.throws(() => Mat4.lookAt(v(e), v(t), v(u)), { name: 'RangeError', message: /parallel/ }, `sine=${sine}`);
             } else {
                 const m = [...Mat4.lookAt(v(e), v(t), v(u))];
                 finiteLastRow(m);
@@ -371,9 +372,10 @@ test('dot-product overflow falls back to scaling by the largest eye component', 
 });
 
 test('an unrepresentable translation is rejected', () => {
-    assert.throws(() => Mat4.lookAt({ x: MAX, y: MAX, z: MAX }, { x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }), RangeError);
-    assert.throws(() => Mat4.lookAt({ x: MAX, y: MAX, z: MAX }, { x: -MAX, y: -MAX, z: -MAX }, { x: 0, y: 1, z: 0 }), RangeError);
-    assert.throws(() => Mat4.lookAt({ x: -MAX, y: MAX, z: 0 }, { x: MAX, y: -MAX, z: 0 }, { x: 0, y: 0, z: 1 }), RangeError);
+    const translation = { name: 'RangeError', message: /translation/ };
+    assert.throws(() => Mat4.lookAt({ x: MAX, y: MAX, z: MAX }, { x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }), translation);
+    assert.throws(() => Mat4.lookAt({ x: MAX, y: MAX, z: MAX }, { x: -MAX, y: -MAX, z: -MAX }, { x: 0, y: 1, z: 0 }), translation);
+    assert.throws(() => Mat4.lookAt({ x: -MAX, y: MAX, z: 0 }, { x: MAX, y: -MAX, z: 0 }, { x: 0, y: 0, z: 1 }), translation);
 });
 
 // ---- seeded comparison with the independent Gram–Schmidt reference ----
