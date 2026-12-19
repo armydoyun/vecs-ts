@@ -129,6 +129,24 @@ function invertInto(source, out) {
         }
     }
 }
+/** Largest |component| of a 3-component direction. */
+function maxAbs3(a, b, c) {
+    return Math.max(Math.abs(a), Math.abs(b), Math.abs(c));
+}
+/** Length of (a, b, c) / m for the finite positive m = maxAbs3(a, b, c): in [1, √3], so it cannot overflow or underflow. */
+function scaledLength(a, b, c, m) {
+    return Math.hypot(a / m, b / m, c / m);
+}
+/** −dot(b, e) taken directly; only when that overflows or is not finite is it recomputed with e divided by its largest component. */
+function negatedDot(bx, by, bz, ex, ey, ez) {
+    const direct = bx * ex + by * ey + bz * ez;
+    if (Number.isFinite(direct))
+        return -direct;
+    const m = maxAbs3(ex, ey, ez);
+    return -(bx * (ex / m) + by * (ey / m) + bz * (ez / m)) * m;
+}
+/** Largest |u × z| (the sine of the angle) at or below which `Mat4.lookAt` rejects `up` as parallel to the viewing direction. */
+const LOOK_AT_MIN_SINE = 1e-8;
 export default class Mat4 {
     constructor(a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p) {
         this.values = new Float64Array(16);
@@ -225,6 +243,71 @@ export default class Mat4 {
         const tx = translation.x, ty = translation.y, tz = translation.z;
         const sx = scale.x, sy = scale.y, sz = scale.z;
         return new Mat4(r[0] * sx, r[1] * sy, r[2] * sz, tx, r[3] * sx, r[4] * sy, r[5] * sz, ty, r[6] * sx, r[7] * sy, r[8] * sz, tz, 0, 0, 0, 1);
+    }
+    /**
+     * Right-handed camera view matrix (world → view) for a camera at `eye` looking at `target`; `up` picks the screen's up direction.
+     * Column vectors, row-major storage: `[x y z; ...]` rows are the camera axes in world space and the last column is `−dot(axis, eye)`.
+     * In view space +X is right, +Y is up and the viewing direction is −Z, so `eye` maps to the origin and `target` to `(0, 0, −|target − eye|)`.
+     * `up` need not be unit length or perpendicular to the view direction; it is projected onto the plane perpendicular to it.
+     * This is the inverse of the camera's pose matrix, not the pose; no projection or clip-space convention is implied.
+     *
+     * `eye − target` is subtracted directly (both halved only if that overflows); directions are normalized after dividing by their
+     * largest component. Throws `RangeError` for a non-finite component of any input, `eye` equal to `target`, a zero `up`, or an `up`
+     * whose sine of the angle to the viewing axis (`|up × back|` for unit vectors) is at most 1e-8 (parallel or antiparallel within roughly
+     * 1e-8 rad); no fallback `up` is substituted. It also throws if a translation entry is not representable as a finite number.
+     * Every entry of a returned matrix is finite and the last row is exactly `[0, 0, 0, 1]`. Reads the x, y and z of each input once;
+     * inputs are not modified. Rounding near the rejection boundary or for extreme magnitudes is not guaranteed to be exact.
+     */
+    static lookAt(eye, target, up) {
+        const ex = eye.x, ey = eye.y, ez = eye.z;
+        const tx = target.x, ty = target.y, tz = target.z;
+        const ux = up.x, uy = up.y, uz = up.z;
+        if (!Number.isFinite(ex) || !Number.isFinite(ey) || !Number.isFinite(ez)
+            || !Number.isFinite(tx) || !Number.isFinite(ty) || !Number.isFinite(tz)
+            || !Number.isFinite(ux) || !Number.isFinite(uy) || !Number.isFinite(uz)) {
+            throw new RangeError("Mat4.lookAt requires finite eye, target and up components.");
+        }
+        // Back axis z = normalize(eye − target). If a finite subtraction overflowed, halve both operands: only the direction matters.
+        let dx = ex - tx, dy = ey - ty, dz = ez - tz;
+        if (!Number.isFinite(dx) || !Number.isFinite(dy) || !Number.isFinite(dz)) {
+            dx = ex * 0.5 - tx * 0.5;
+            dy = ey * 0.5 - ty * 0.5;
+            dz = ez * 0.5 - tz * 0.5;
+        }
+        const dm = maxAbs3(dx, dy, dz);
+        if (dm === 0) {
+            throw new RangeError("Mat4.lookAt requires eye and target to differ.");
+        }
+        const dn = scaledLength(dx, dy, dz, dm);
+        const zx = dx / dm / dn, zy = dy / dm / dn, zz = dz / dm / dn;
+        // Unit up.
+        const um = maxAbs3(ux, uy, uz);
+        if (um === 0) {
+            throw new RangeError("Mat4.lookAt requires a nonzero up vector.");
+        }
+        const un = scaledLength(ux, uy, uz, um);
+        const nx = ux / um / un, ny = uy / um / un, nz = uz / um / un;
+        // Right candidate u0 × z; its length is the sine of the angle between up and the viewing axis.
+        const cx = ny * zz - nz * zy, cy = nz * zx - nx * zz, cz = nx * zy - ny * zx;
+        if (!(Math.hypot(cx, cy, cz) > LOOK_AT_MIN_SINE)) {
+            throw new RangeError("Mat4.lookAt requires up to be not parallel to the viewing direction (|up × back| must exceed 1e-8).");
+        }
+        const cm = maxAbs3(cx, cy, cz);
+        const cn = scaledLength(cx, cy, cz, cm);
+        const rx = cx / cm / cn, ry = cy / cm / cn, rz = cz / cm / cn;
+        // Corrected up y = normalize(z × right), then right x = y × z, so that x, y, z are orthonormal.
+        const px = zy * rz - zz * ry, py = zz * rx - zx * rz, pz = zx * ry - zy * rx;
+        const pm = maxAbs3(px, py, pz);
+        const pn = scaledLength(px, py, pz, pm);
+        const yx = px / pm / pn, yy = py / pm / pn, yz = pz / pm / pn;
+        const xx = yy * zz - yz * zy, xy = yz * zx - yx * zz, xz = yx * zy - yy * zx;
+        const tX = negatedDot(xx, xy, xz, ex, ey, ez);
+        const tY = negatedDot(yx, yy, yz, ex, ey, ez);
+        const tZ = negatedDot(zx, zy, zz, ex, ey, ez);
+        if (!Number.isFinite(tX) || !Number.isFinite(tY) || !Number.isFinite(tZ)) {
+            throw new RangeError("Mat4.lookAt translation is not representable with finite components.");
+        }
+        return new Mat4(xx, xy, xz, tX, yx, yy, yz, tY, zx, zy, zz, tZ, 0, 0, 0, 1);
     }
     static add(a, b) {
         return a.clone.add(b);
