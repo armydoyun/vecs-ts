@@ -1,6 +1,6 @@
 # EXPANSION-04A — 오른손 카메라 view 행렬 (lookAt)
 
-> 상태: 소유자가 2026-12-19 KST에 03D 보류, 04A 공개 API·좌표계 및 수치 정책 A안을 승인. 설계 PR #31 병합·main CI 성공 후 제품 구현.
+> 상태: 소유자가 2026-12-19 KST에 03D 보류, 04A 공개 API·좌표계 및 수치 정책 A안을 승인. 설계 PR #31 병합·main CI 성공 후 PR #32 구현·독립 검증 PASS·병합 완료.
 > 기준: main 7bae3bb84c8f3eac406b38d2daaa84f3cc7d5a1b (03C 구현 PR #30 병합, [main CI 성공](https://github.com/armydoyun/vecs-ts/actions/runs/50454809085)). 검증한 PR head와 병합본 파일 차이 없음.
 
 ## 1. 03D 필요성 판정과 진행 순서
@@ -107,9 +107,13 @@ L===0만 거부한다. 유한하고 L>0인 극소 각도도 가능한 한 수용
 
 ## 8. 구현 결과
 
-구현 PR #32(설계 PR #31 병합, 기준 main `0f276c5b68b584779adc0d64077cb30e5a2d43dd`의 [main CI 성공](https://github.com/armydoyun/vecs-ts/actions/runs/50455794868) 확인 후 시작). 독립 검증 전이며 병합하지 않았다.
+구현 PR #32(설계 PR #31 병합, 기준 main `0f276c5b68b584779adc0d64077cb30e5a2d43dd`의 [main CI 성공](https://github.com/armydoyun/vecs-ts/actions/runs/50455794868) 확인 후 시작). 독립 검증 PASS(관련 회귀 252/252 직접 실행, 일반·극단 6,054개 입력 및 근특이 5,000건·독립 수치 assertion 277,188개 불일치 0) 후 PR #32 병합(main `23d198d`, [Node.js 22/24 main CI 성공](https://github.com/armydoyun/vecs-ts/actions/runs/50457284592)).
 
 - 범위: `src/mat4.ts`에 `Mat4.lookAt` 1개와 파일 내부 순수 스칼라 helper 3개(`maxAbs3`, `scaledLength`, `negatedDot`)와 상수 `LOOK_AT_MIN_SINE = 1e-8`. 임시 행렬·벡터 객체, 공유 가변 상태, 새 모듈·의존성·공개 타입 없음. 기존 API·수치 정책 불변.
 - 알고리즘: §3·§4와 동일(직접 뺄셈 → 유한 차이 사용, 오버플로 시에만 전 성분 `0.5` 배; 최대 성분으로 나눈 뒤 `Math.hypot` 단위화; `L = hypot(u0 × z) ≤ 1e−8` 거부; `y = normalize(z × x0)`, `x = y × z`; 직접 점곱, 비유한일 때만 `eye`를 최대 성분으로 나눠 재계산; 이동 성분 비유한 시 `RangeError`). 거부는 메시지로 구분한다(비유한/`eye = target`/영 `up`/평행/이동 표현 불가).
 - 테스트: [mat4-lookat](../tests/mat4-lookat.test.mjs) 19건(손 계산 3예제, 축 정렬·일반 방향·up 스케일/부호, eye→0·target→−Z·기저·pose 양방향 곱, 구조적 입력·읽기 횟수·불변, 거부 경로, 1e−8 경계(δ = 0, 0.5e−8, 1e−8 거부 / 2e−8 허용, 반대 방향·스케일 변화), 근특이 200개 무작위 방향, `Number.MIN_VALUE`/`MAX_VALUE`/1e±300, 큰 공통 위치+작은 차이, 뺄셈·점곱 오버플로 fallback, 이동 표현 범위 초과, 고정 시드 600개(전부 분리 기준 통과) 입력의 독립 Gram–Schmidt 비교). 소비자 타입(`@ts-expect-error` 포함)과 README 예제는 `verify`의 설치 tarball 검사에 포함했다.
 - 결함 변형 19건(target−eye 부호, cross 순서, basis 전치, 이동 부호·원점 위치, 마지막 1→0, up 보정 생략, 입력 유한·`eye = target`·영 `up` 검증 삭제, A안 기준 삭제·1e−9·`>=` 변경, 뺄셈·점곱 fallback 삭제, 이동 유한성 검사 삭제, 스케일링 제거, getter 중복·`w` 읽기)은 모두 검출한 뒤 원복했다. 검증 삭제 변형은 NaN 전파로 같은 `RangeError`가 되므로 거부 메시지까지 비교해서 검출한다.
+
+## 9. 조율자 독립 검증 및 다음 단계
+
+독립 검증 PASS(관련 회귀 252/252 직접 실행, 일반·극단 6,054개 입력 및 근특이 5,000건·독립 수치 assertion 277,188개 불일치 0) 후 PR #32 병합(main `23d198d`, [Node.js 22/24 main CI 성공](https://github.com/armydoyun/vecs-ts/actions/runs/50457284592)). 대상 HEAD `075ef4f425a0e4cda829a11bccbf7610b04ca96c`, 병합본 파일 차이 없음. Node.js 24.24.0에서 tracked dist 및 관련 테스트 252/252 직접 실행. 별도 LCG 고정 시드와 2의 거듭제곱 스케일, 시선 직교 평면의 안정 기저에 up을 사영하는 독립 참조: 일반 3,000 + 극단 지수 3,000 + 뺄셈 overflow 6 + 점곱 상쇄 overflow 48 = 6,054개 입력; 근특이 5,000건(2,000 거부, 3,000 성공); 수치 assertion 277,188개 불일치 0. MAX 공통 위치에서 MIN 차이 보존 6건 성공. 회전 최대 절대 오차 1.56e−15, 스케일 기준 이동 최대 3.78e−15, subnormal 이동 최대 1 MIN_VALUE 차이, 스케일 기준 점·방향 최대 2.67e−15, 직교성·det 최대 오차 7.78e−16. 근특이 성공 표본 roll 성분 최대 1.21e−8(정확성 보장 아님). CI에서 전체 771/771·검증기 36/36·known sentinel·패키지 검증 성공; 변형 19/19는 구현자 보고(독립 재주입하지 않음), 벤치마크 미실행. 추가 발견 제품/병합 차단 결함 없음. [PR 독립 검증](https://github.com/armydoyun/vecs-ts/pull/32#issuecomment-7862729864). 다음은 [04B 투영 행렬 설계](EXPANSION-04B.md) 및 소유자 승인 대기. 03D 보류 유지.
