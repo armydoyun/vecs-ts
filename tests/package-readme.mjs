@@ -75,6 +75,17 @@ const fm = Mat3.mul(Mat3.fromTranslation2D({ x: 1, y: 0 }), Mat3.fromRotationZ(M
 near(fm.transformPoint({ x: 1, y: 0 }).toArray(), [1, 1]);
 near(Mat2.fromRotation(Math.PI / 2).multiplyVector({ x: 1, y: 0 }).toArray(), [0, 1]);
 
+// The 03B rotation factories README example.
+const diagonal = Mat3.fromAxisAngle({ x: 1, y: 1, z: 1 }, (2 * Math.PI) / 3);
+near(diagonal.multiplyVector({ x: 1, y: 0, z: 0 }).toArray(), [0, 1, 0]);
+near(diagonal.multiplyVector({ x: 0, y: 0, z: 1 }).toArray(), [1, 0, 0]);
+near(Mat3.fromEuler(Math.PI / 2, Math.PI / 2, 0).multiplyVector({ x: 0, y: 1, z: 0 }).toArray(), [1, 0, 0]);
+near(Mat3.fromEuler(Math.PI / 2, Math.PI / 2, 0, RotationPriority.YXZ).multiplyVector({ x: 0, y: 1, z: 0 }).toArray(), [0, 0, 1]);
+const half = Math.SQRT1_2;
+near(Mat4.fromQuat({ x: 0, y: 0, z: 10 * half, w: 10 * half }).transformDirection({ x: 1, y: 0, z: 0 }).toArray(), [0, 1, 0]);
+assert.throws(() => Mat3.fromAxisAngle({ x: 0, y: 0, z: 0 }, 0), RangeError);
+assert.throws(() => Mat4.fromQuat({ x: 0, y: 0, z: 0, w: 0 }), RangeError);
+
 const quat = new Quat(1, 2, 3, 4);
 assert.deepEqual([...quat.conjugated], [-1, -2, -3, 4]);
 assert.deepEqual([...quat.clone.conjugate()], [-1, -2, -3, 4]);
