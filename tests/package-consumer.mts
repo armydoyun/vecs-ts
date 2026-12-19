@@ -282,6 +282,32 @@ Mat2.fromTRS2D({ x: 0, y: 0 }, 0, { x: 1, y: 1 });
 Mat3.fromTRS({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0, w: 1 }, { x: 1, y: 1, z: 1 });
 // @ts-expect-error Mat4 has no 2D TRS factory
 Mat4.fromTRS2D({ x: 0, y: 0 }, 0, { x: 1, y: 1 });
+// EXPANSION-04A: Mat4.lookAt(eye, target, up) returns a new Mat4; the inputs are structural 3D vectors and all three are required.
+const view1: Mat4 = Mat4.lookAt(new Vec3(0, 0, 5), new Vec3(0, 0, 0), new Vec3(0, 1, 0));
+const view2: Mat4 = BarrelMat4.lookAt(new Vec4(1, 2, 3, 4), new IntVec3(0, 0, 0), { x: 0, y: 1, z: 0 });
+const view3: DeepMat4 = DeepMat4.lookAt({ x: 0, y: 0, z: 1 }, { x: 0, y: 0, z: 0 }, new IntVec4(0, 1, 0, 0));
+export const lookAtResults = [view1, view2, view3, Mat4.mul(view1, view2)];
+// @ts-expect-error the up vector is required
+Mat4.lookAt({ x: 0, y: 0, z: 5 }, { x: 0, y: 0, z: 0 });
+// @ts-expect-error array vectors are not supported
+Mat4.lookAt([0, 0, 5], { x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 });
+// @ts-expect-error a Vec2 lacks z
+Mat4.lookAt(new Vec2(0, 5), { x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 });
+// @ts-expect-error the target needs z
+Mat4.lookAt({ x: 0, y: 0, z: 5 }, { x: 0, y: 0 }, { x: 0, y: 1, z: 0 });
+// @ts-expect-error up must be a vector, not a number
+Mat4.lookAt({ x: 0, y: 0, z: 5 }, { x: 0, y: 0, z: 0 }, 1);
+// @ts-expect-error a fourth argument is not accepted
+Mat4.lookAt({ x: 0, y: 0, z: 5 }, { x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, 1);
+// @ts-expect-error the result is a Mat4, not a Mat3
+const viewAsMat3: Mat3 = Mat4.lookAt({ x: 0, y: 0, z: 5 }, { x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 });
+// @ts-expect-error there is no instance form
+view1.lookAt({ x: 0, y: 0, z: 5 }, { x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 });
+// @ts-expect-error Mat3 has no lookAt
+Mat3.lookAt({ x: 0, y: 0, z: 5 }, { x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 });
+// @ts-expect-error Mat2 has no lookAt
+Mat2.lookAt({ x: 0, y: 0, z: 5 }, { x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 });
+export { viewAsMat3 };
 // @ts-expect-error there is no instance form
 r3a.fromQuat({ x: 0, y: 0, z: 0, w: 1 });
 // @ts-expect-error Mat2 has no 3D rotation factory
