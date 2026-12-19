@@ -8,6 +8,16 @@ export default class Mat4 {
     static get zero(): Mat4;
     static get one(): Mat4;
     static scalar(scalar: number): Mat4;
+    /** 3D homogeneous translation; the translation is the last column. Reads `translation.x`, `.y` and `.z` once each. */
+    static fromTranslation(translation: Vec3Like): Mat4;
+    /** 3D homogeneous scale diag(x, y, z, 1). Reads `scale.x`, `scale.y` and `scale.z` once each. */
+    static fromScale(scale: Vec3Like): Mat4;
+    /** Active right-handed rotation about the X axis; +Y maps to +Z at π/2. Uses one `Math.sin` and one `Math.cos`. */
+    static fromRotationX(radians: number): Mat4;
+    /** Active right-handed rotation about the Y axis; +X maps to -Z at π/2. Uses one `Math.sin` and one `Math.cos`. */
+    static fromRotationY(radians: number): Mat4;
+    /** Active right-handed rotation about the Z axis; +X maps to +Y at π/2. Uses one `Math.sin` and one `Math.cos`. */
+    static fromRotationZ(radians: number): Mat4;
     static add(a: Mat4, b: Mat4): Mat4;
     static sub(a: Mat4, b: Mat4): Mat4;
     static mul(a: Mat4, b: Mat4): Mat4;

@@ -63,6 +63,18 @@ assert.deepEqual(Mat3.transformPoint(tm, { x: 2, y: 3 }).toArray(), [2, 0]);
 assert.deepEqual(new Mat4(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 1, 1).transformPoint({ x: 2, y: 4, z: 1 }).toArray(), [1, 2, 0.5]);
 assert.deepEqual(new Mat4(2, 0, 0, 0, 0, 3, 0, 0, 0, 0, 4, 0, 0, 0, 0, 1).transformDirection({ x: 1, y: 1, z: 1 }).toArray(), [2, 3, 4]);
 
+// The transform factories README example.
+const near = (actual, expected) => actual.forEach((value, i) => assert.ok(Math.abs(value - expected[i]) < 1e-12, `${value} vs ${expected[i]}`));
+const ft = Mat4.fromTranslation({ x: 10, y: 20, z: 30 });
+const fr = Mat4.fromRotationZ(Math.PI / 2);
+const fs = Mat4.fromScale({ x: 2, y: 3, z: 4 });
+const trs = Mat4.mul(ft, Mat4.mul(fr, fs));
+near(trs.transformPoint({ x: 1, y: 1, z: 1 }).toArray(), [7, 22, 34]);
+near(trs.transformDirection({ x: 1, y: 1, z: 1 }).toArray(), [-3, 2, 4]);
+const fm = Mat3.mul(Mat3.fromTranslation2D({ x: 1, y: 0 }), Mat3.fromRotationZ(Math.PI / 2));
+near(fm.transformPoint({ x: 1, y: 0 }).toArray(), [1, 1]);
+near(Mat2.fromRotation(Math.PI / 2).multiplyVector({ x: 1, y: 0 }).toArray(), [0, 1]);
+
 const quat = new Quat(1, 2, 3, 4);
 assert.deepEqual([...quat.conjugated], [-1, -2, -3, 4]);
 assert.deepEqual([...quat.clone.conjugate()], [-1, -2, -3, 4]);
