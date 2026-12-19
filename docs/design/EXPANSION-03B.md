@@ -114,7 +114,7 @@ axis 및 quaternion은 유한 단위 값만 지원. 호출자가 단위화하며
 
 ## 6. 후속 작업
 
-03B 검증·병합 및 신규 발견 결함 해결 후 [03C의 2D/3D TRS 팩토리와 적용 방식 설계](EXPANSION-03C.md)(API·A안 승인, 설계 PR #29 병합 대기). 03D 회전 추출/분해는 필요성, 반사·shear·음수/영 스케일, 쿼터니언 부호 등 별도 수치 계약을 검토한다. view/camera/projection/normal은 04에서 설계한다.
+03B 검증·병합 및 신규 발견 결함 해결 후 [03C의 2D/3D TRS 팩토리와 적용 방식 설계](EXPANSION-03C.md)(API·A안 승인, 설계 PR #29 병합, 구현 PR #30 Draft). 03D 회전 추출/분해는 필요성, 반사·shear·음수/영 스케일, 쿼터니언 부호 등 별도 수치 계약을 검토한다. view/camera/projection/normal은 04에서 설계한다.
 
 ## 7. 승인 기록
 

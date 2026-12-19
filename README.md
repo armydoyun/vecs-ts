@@ -344,6 +344,42 @@ console.log(q.transformDirection({ x: 1, y: 0, z: 0 }).toArray()); // 약 [0, 1,
 
 [설계](https://github.com/armydoyun/vecs-ts/blob/main/docs/design/EXPANSION-03B.md)
 
+#### 2D/3D TRS 합성 (이동·회전·스케일)
+
+```typescript
+import { Mat3, Mat4 } from 'vecs-ts';
+
+// 3D: 스케일 → 회전 → 이동 순서(T·R·S). 회전은 scalar-last 쿼터니언 (x, y, z, w)
+const world = Mat4.fromTRS(
+    { x: 10, y: 20, z: 30 },                                // translation
+    { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },        // rotation: Z축 π/2
+    { x: 2, y: 3, z: 4 },                                   // scale
+);
+console.log(world.transformPoint({ x: 1, y: 1, z: 1 }).toArray());     // 약 [7, 22, 34]
+console.log(world.transformDirection({ x: 1, y: 1, z: 1 }).toArray()); // 약 [-3, 2, 4] (이동은 무시)
+
+// 2D 동차: 라디안 각도 하나
+const m = Mat3.fromTRS2D({ x: 10, y: 20 }, Math.PI / 2, { x: 2, y: -3 });
+console.log(m.transformPoint({ x: 1, y: 1 }).toArray());     // 약 [13, 22]
+console.log(m.transformDirection({ x: 1, y: 1 }).toArray()); // 약 [3, 2]
+
+// 계층: parent가 마지막에 적용됩니다(local → parent/world). 정적 mul은 입력을 바꾸지 않습니다
+const child = Mat4.mul(world, Mat4.fromTRS({ x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: 0, w: 1 }, { x: 1, y: 1, z: 1 }));
+```
+
+`Mat3.fromTRS2D(translation: Vec2Like, radians: number, scale: Vec2Like)`와 `Mat4.fromTRS(translation: Vec3Like, rotation: Vec4Like, scale: Vec3Like)`
+정적 팩토리 2개입니다. 열벡터 `M = T·R·S = [R·diag(s) t; 0 1]`이며 점은 `R·diag(s)·p + t`로 변환됩니다. **스케일은 회전 행렬의 각 열**에 곱해지고
+이동은 마지막 열에 그대로 저장됩니다(마지막 행은 정확한 상수). 원점 기준이며 pivot·shear는 지원하지 않습니다.
+
+- 0·음수·비균일 스케일은 허용됩니다(차원 붕괴·반사). 역행렬이 있는지는 보장하지 않으며 `world → local`은 `M.inversed`가 성공할 때만 가능합니다.
+- 이동·스케일·2D 각도는 기존 03A와 같은 IEEE 산술입니다(새 검증·epsilon 없음). 쿼터니언은 03B와 같아서 유한 비영이면 크기와 무관하게 순수 회전이고
+  영·비유한 쿼터니언은 `RangeError`입니다(모든 스케일이 0이어도 마찬가지). 비유한 각도는 `Mat3`의 좌상단 2×2 전체를 `NaN`으로 만듭니다.
+- 직접식으로 계산하므로 일반 행렬 곱(`mul`)과 달리 비유한 값의 전파 범위와 부호 있는 0이 다를 수 있습니다. 예를 들어 `tx = Infinity`는 마지막 열에 그대로 남지만
+  조밀 곱은 `0 × Infinity`로 `NaN`을 선형부에 퍼뜨릴 수 있습니다. 유한 일반 입력에서는 `mul(T, mul(R, S))`와 수치 오차 범위에서 같습니다.
+- 필수 성분만 역할별로 한 번씩 읽고(상위 차원·정수 벡터·`Quat` 허용, 배열·회전 행렬 입력은 타입 오류) 입력을 바꾸지 않습니다. 회전 추출·TRS 분해는 제공하지 않습니다.
+
+[설계](https://github.com/armydoyun/vecs-ts/blob/main/docs/design/EXPANSION-03C.md)
+
 ---
 
 ## 📖 API 문서 (API Documentation)
