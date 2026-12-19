@@ -1,6 +1,6 @@
 # EXPANSION-03B — 3D 회전 행렬 생성
 
-> 상태: 소유자가 2026-12-19 KST에 6개 API 이름·서명 및 A안을 승인. 설계 PR #27 병합 대기. 설계 PR 병합 및 main CI 성공 후 구현한다.
+> 상태: 소유자가 2026-12-19 KST에 6개 API 이름·서명 및 A안을 승인. 설계 PR #27 병합 및 main CI(Node.js 22/24) 성공 후 구현 PR #28(Draft)에서 구현했다. 조율자의 독립 검증 대기. 구현 결과는 §8.
 > 기준: main ea534a7cc70a5637c1d7bdabc2cf7ee65ce2f7d6 (03A 구현 PR #26 병합, [main CI 성공](https://github.com/armydoyun/vecs-ts/actions/runs/50450693034)). 검증된 PR head와 병합본 사이 파일 차이 없음.
 
 ## 1. 목표와 범위
@@ -121,3 +121,14 @@ axis 및 quaternion은 유한 단위 값만 지원. 호출자가 단위화하며
 2026-12-19 KST 소유자: “너의 추천대로 진행할게” (6개 API의 이름·서명과 A안 승인 요청에 대한 답변).
 
 Mat3/Mat4 각각의 fromAxisAngle, fromEuler, fromQuat 및 §3 A안(유한 비영 축/q 크기 무관 지원, 영·비유한 축/q의 RangeError, 각도 IEEE 정책)을 확정한다. B안은 미채택. 기존 API의 계약·호환성 변경은 승인 범위 밖이다. 설계 PR #27 병합 및 main CI 성공 전 제품 구현 금지.
+
+## 8. 구현 결과 (PR #28, Draft)
+
+호환 추가. 패키지 버전 1.6.0, 라이선스, 배포, `exports`, 기존 Vec/Quat/Mat 메서드와 수치 정책은 변경하지 않았다. 새 공개 타입·barrel export·런타임 의존성은 없다. 구현 기준 main `9c53033`(설계 PR #27 병합, 당시 main CI Node.js 22/24 성공).
+
+- 변경: 내부 모듈 `src/rotation-matrix.ts`(새 파일, barrel 미노출), `src/mat3.ts`·`src/mat4.ts`(정적 메서드 각 3개), 재빌드된 `dist/`(`rotation-matrix.js/.d.ts` 추가, `mat3/mat4` 갱신). `axisAngleBlock`은 입력 성분을 한 번씩 읽어 `max(|x|,|y|,|z|)`로 **직접 나눈 뒤** `Math.hypot`으로 단위화하고 `Math.sin`/`Math.cos` 한 번씩으로 Rodrigues 9성분을 반환한다. `quatBlock`은 성분을 한 번씩 읽고 검증한 뒤 `scaledQuatBlock`(최대 성분으로 나눈 뒤 `k = 2 / Σ(스케일된 성분)²`)을 호출한다. `eulerBlock`은 기존 `Quat.fromEuler`를 호출하고 같은 `scaledQuatBlock`을 검증 없이 적용하므로 비유한 각도는 예외 없이 3×3 전체 NaN이다. 반환은 길이 9의 새 튜플이며 공유 scratch는 없다. `Mat3`는 9성분을, `Mat4`는 같은 9성분을 좌상단에 두고 나머지를 상수 `0 0 0 / 0 0 0 / 0 0 0 1`로 생성자에 전달한다. 원래 크기의 제곱합·길이·역수는 계산하지 않는다.
+- 테스트: `tests/rotation-factories.test.mjs`(16건, `npm test`와 `verify` 양쪽에 등록), `tests/package-consumer.mts`(NodeNext/Bundler 소비자 타입: 구조적·정수·상위 차원 입력 허용, Vec2 축·배열·문자열 각도·Vec3 쿼터니언·배열 Euler·잘못된 priority·인스턴스 형태·`Mat2` 부재 거부), `tests/package-readme.mjs`(README 예제를 실제 tarball에서 실행), `tests/module-initialization.test.mjs`(`rotation-matrix.js` 단독 최초 로드). 기대값은 손 계산 상수, 독립 Rodrigues 벡터 공식, 명시적 Hamilton 곱 `q(v,0)q*`, 축별 행렬 곱, 순차 고정축 벡터 회전이다. `Quat.fromEuler`·`Vec3.rotationFromEuler`·`Quat.rotateVec3`·03A 팩토리는 보조 비교에만 쓴다. 제품 구현 함수를 참값 생성에 호출하지 않는다.
+- 확인한 항목(§5): 시그니처·구조적 입력(Vec4/IntVec3/IntVec4/Quat/동결 객체/상위 차원 축), 필수 성분 1회 읽기(검증 실패 시에도)·추가 성분(`w`) 미읽기·입력 불변, 새 행렬 독립, Mat4 마지막 행/열 exact와 Mat3 상단 일치, 점/방향/동차 `w` 보존; 항등·±π/2·π·`(1,1,1)` 2π/3(X→Y→Z→X)·`q=(0,0,√½,√½)`·`q=(1,0,0,0)`; 여섯 순서·기본 XYZ·0각 하나/둘·비가환 세 축·잘못된 priority(`-1`, `6`, `NaN`, `0.5`, `Infinity` → 기존 `Error`); 축/쿼터니언 `MIN_VALUE`·`1e±300`·`MAX_VALUE`·`(MAX,MAX,0)`·`(MIN,MIN,0)`·`q=(MAX,0,0,MAX)`/`(MIN,0,0,MIN)`·±0 혼합·극단 혼합 크기, 영/±0/`NaN`/`±Infinity` 및 혼합의 `RangeError`(각도 0·`NaN` 포함); 큰 유한·부호 있는 0·비유한 각도(전 3×3 NaN, Mat4 상수 유지); 고정 시드 400(축)+400(쿼터니언)+300×6(Euler) 입력에서 독립 참조 비교(절대+상대 1e−12), `RᵀR=I`·`det=+1`·길이·역회전·합성·`q/−q`·양의 배수.
+- 변형 검증(제품 코드에 주입 후 새 테스트 실패 확인, 임시 사본에서 수행): Rodrigues 부호 2종, 축 정규화 제거, 원래 크기로 단위화, 축 영/비유한 검사 제거 각 1건, 축 `w` 추가 읽기, 쿼터니언 `xy/zw` 부호, `w` 위치 변경, 비단위 처리 삭제, 스케일링 삭제, 영 검사 삭제, Euler 기본 순서 오류, Euler `x/z` 교환, Euler 두 순서 교환, Mat4 동차 `1→0`, Mat4 이동 슬롯 비영, Mat4/Mat3 전치. 19/19 검출.
+- 기존 테스트 갱신: `tests/transform-factories.test.mjs`의 "정확히 13개 정적 팩토리" 가드는 03B의 `from*` 3개를 허용하도록 바꿨다(03A의 13개는 정확한 목록 그대로 요구하고, 03B 3개가 Mat3/Mat4에 있고 Mat2에는 없음을 추가 확인). 의도된 API 확장에 따른 갱신이며 03A 계약은 약해지지 않았다.
+- 알려진 한계·비주장: 로컬 검증은 Node.js v22.23.5 한 환경이며 Node.js 24는 CI로 확인한다. 성능 주장은 하지 않으며 벤치마크는 실행하지 않았다. `fromEuler`는 쿼터니언 경로이므로 `π/2` 같은 각도에서 같은 회전을 `fromAxisAngle`로 만든 행렬과 마지막 비트가 다를 수 있다(예: `fromEuler(π/2,0,0)`의 `[1][1]`은 정확히 0일 수 있고 `fromRotationX(π/2)`는 `6.1e-17`). 설계 §2.2/§3이 허용하는 수치 오차 범위이며 임의 보정은 없다.

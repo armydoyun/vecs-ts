@@ -220,6 +220,38 @@ const deepF4: DeepMat4 = DeepMat4.fromTranslation({ x: 0, y: 0, z: 0 });
 const deepF3: DeepMat3 = DeepMat3.fromScale3D({ x: 1, y: 1, z: 1 });
 const composed: Mat4 = Mat4.mul(f4a, Mat4.mul(f4e, f4b));
 export const factoryResults = [f2a, f2b, f3a, f3b, f3c, f3d, f3e, f3f, f4a, f4b, f4c, f4d, f4e, barrelF4, deepF4, deepF3, composed];
+// EXPANSION-03B: axis-angle, Euler and quaternion rotation factories return a new matrix of the same class.
+const r3a: Mat3 = Mat3.fromAxisAngle(new Vec4(0, 0, 1, 9), 1);
+const r3b: Mat3 = Mat3.fromEuler(1, 2, 3);
+const r3c: Mat3 = Mat3.fromEuler(1, 2, 3, RotationPriority.ZYX);
+const r3d: Mat3 = Mat3.fromQuat(new Quat(0, 0, 0, 1));
+const r4a: Mat4 = Mat4.fromAxisAngle(new IntVec3(1, 0, 0), 1);
+const r4b: Mat4 = Mat4.fromEuler(1, 2, 3, DeepRotationPriority.XZY);
+const r4c: Mat4 = Mat4.fromQuat(new IntVec4(0, 0, 0, 1));
+const r4d: Mat4 = Mat4.fromQuat(new Vec4(0, 0, 0, 1));
+const r4e: Mat4 = BarrelMat4.fromQuat({ x: 0, y: 0, z: 0, w: 1 });
+const r3e: Mat3 = DeepMat3.fromAxisAngle({ x: 0, y: 1, z: 0 }, Math.PI);
+export const rotationFactoryResults = [r3a, r3b, r3c, r3d, r4a, r4b, r4c, r4d, r4e, r3e];
+// @ts-expect-error a Vec2 is not a Vec3Like axis
+Mat3.fromAxisAngle(new Vec2(1, 0), 1);
+// @ts-expect-error array axis is not supported
+Mat4.fromAxisAngle([0, 0, 1], 1);
+// @ts-expect-error the angle must be a number
+Mat3.fromAxisAngle({ x: 0, y: 0, z: 1 }, '1');
+// @ts-expect-error a Vec3 lacks the scalar part w
+Mat3.fromQuat(new Vec3(0, 0, 1));
+// @ts-expect-error array quaternion is not supported
+Mat4.fromQuat([0, 0, 0, 1]);
+// @ts-expect-error array/vector Euler overloads do not exist
+Mat3.fromEuler(new Vec3(1, 2, 3));
+// @ts-expect-error priority must be a RotationPriority
+Mat4.fromEuler(1, 2, 3, 'XYZ');
+// @ts-expect-error Euler angles must be numbers
+Mat4.fromEuler(1, 2, '3');
+// @ts-expect-error there is no instance form
+r3a.fromQuat({ x: 0, y: 0, z: 0, w: 1 });
+// @ts-expect-error Mat2 has no 3D rotation factory
+Mat2.fromAxisAngle({ x: 0, y: 0, z: 1 }, 1);
 // @ts-expect-error Vec2Like needs y
 Mat2.fromScale({ x: 1 });
 // @ts-expect-error array input is not supported

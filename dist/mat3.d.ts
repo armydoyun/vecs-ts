@@ -1,6 +1,7 @@
 import Vec2 from "./vec2.js";
 import Vec3 from "./vec3.js";
-import type { Vec2Like, Vec3Like } from "./vec.js";
+import type { Vec2Like, Vec3Like, Vec4Like } from "./vec.js";
+import type { RotationPriority } from "./rotation-priority.js";
 export default class Mat3 {
     private readonly values;
     constructor(a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number);
@@ -20,6 +21,23 @@ export default class Mat3 {
     static fromRotationY(radians: number): Mat3;
     /** Active right-handed rotation about the Z axis; +X maps to +Y at π/2. Also the 2D homogeneous rotation. Uses one `Math.sin` and one `Math.cos`. */
     static fromRotationZ(radians: number): Mat3;
+    /**
+     * 3D linear rotation. Active right-handed rotation by `radians` about `axis`. The axis may have any finite nonzero magnitude and
+     * is unitized by largest-component scaling; a zero or non-finite axis throws `RangeError` even for angle 0.
+     * Reads `axis.x`, `.y` and `.z` once each. A non-finite angle gives NaN in every rotation entry.
+     */
+    static fromAxisAngle(axis: Vec3Like, radians: number): Mat3;
+    /**
+     * 3D linear rotation. Fixed-axis Euler rotation from `Quat.fromEuler` (x, y, z are per-axis angles in radians; XYZ applies X, then Y,
+     * then Z). An invalid `priority` throws `Error`; non-finite angles give NaN in every rotation entry.
+     */
+    static fromEuler(x: number, y: number, z: number, priority?: RotationPriority): Mat3;
+    /**
+     * 3D linear rotation. Pure rotation of the quaternion (x, y, z, w), w being the scalar part. Any finite nonzero magnitude is
+     * accepted and only the direction is used (q and any nonzero multiple give the same rotation). A zero or non-finite
+     * component set throws `RangeError`. Reads `x`, `y`, `z` and `w` once each.
+     */
+    static fromQuat(quaternion: Vec4Like): Mat3;
     static add(a: Mat3, b: Mat3): Mat3;
     static sub(a: Mat3, b: Mat3): Mat3;
     static mul(a: Mat3, b: Mat3): Mat3;
