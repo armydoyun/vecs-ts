@@ -248,6 +248,40 @@ Mat3.fromEuler(new Vec3(1, 2, 3));
 Mat4.fromEuler(1, 2, 3, 'XYZ');
 // @ts-expect-error Euler angles must be numbers
 Mat4.fromEuler(1, 2, '3');
+// EXPANSION-03C: TRS factories return a new matrix of the same class; vector and quaternion inputs are structural.
+const trs3a: Mat3 = Mat3.fromTRS2D(new Vec3(1, 2, 99), Math.PI / 2, new IntVec2(2, -3));
+const trs3b: Mat3 = DeepMat3.fromTRS2D({ x: 0, y: 0 }, 0, { x: 1, y: 1 });
+const trs4a: Mat4 = Mat4.fromTRS(new Vec4(1, 2, 3, 4), new Quat(0, 0, 0, 1), new IntVec3(1, 2, 3));
+const trs4b: Mat4 = BarrelMat4.fromTRS({ x: 0, y: 0, z: 0 }, new IntVec4(0, 0, 0, 1), { x: 1, y: 1, z: 1 });
+const trs4c: DeepMat4 = DeepMat4.fromTRS(new Vec3(0, 0, 0), new Vec4(0, 0, 0, 1), new Vec3(1, 1, 1));
+const trsWorld: Mat4 = Mat4.mul(trs4a, trs4b);
+export const trsFactoryResults = [trs3a, trs3b, trs4a, trs4b, trs4c, trsWorld];
+// @ts-expect-error array translation is not supported
+Mat3.fromTRS2D([1, 2], 0, { x: 1, y: 1 });
+// @ts-expect-error the 2D angle must be a number
+Mat3.fromTRS2D({ x: 1, y: 2 }, '0', { x: 1, y: 1 });
+// @ts-expect-error scale must be a vector, not a number
+Mat3.fromTRS2D({ x: 1, y: 2 }, 0, 2);
+// @ts-expect-error a 3D vector translation is required for Mat4
+Mat4.fromTRS(new Vec2(1, 2), { x: 0, y: 0, z: 0, w: 1 }, { x: 1, y: 1, z: 1 });
+// @ts-expect-error a Vec3 lacks the scalar part w
+Mat4.fromTRS({ x: 0, y: 0, z: 0 }, new Vec3(0, 0, 1), { x: 1, y: 1, z: 1 });
+// @ts-expect-error array quaternion is not supported
+Mat4.fromTRS({ x: 0, y: 0, z: 0 }, [0, 0, 0, 1], { x: 1, y: 1, z: 1 });
+// @ts-expect-error a rotation matrix is not a quaternion
+Mat4.fromTRS({ x: 0, y: 0, z: 0 }, Mat4.scalar(1), { x: 1, y: 1, z: 1 });
+// @ts-expect-error scale cannot be a bare number
+Mat4.fromTRS({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0, w: 1 }, 2);
+// @ts-expect-error Vec3Like scale needs z
+Mat4.fromTRS({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0, w: 1 }, { x: 1, y: 1 });
+// @ts-expect-error there is no instance form
+trs4a.fromTRS({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0, w: 1 }, { x: 1, y: 1, z: 1 });
+// @ts-expect-error Mat2 has no TRS factory
+Mat2.fromTRS2D({ x: 0, y: 0 }, 0, { x: 1, y: 1 });
+// @ts-expect-error Mat3 has no 3D TRS factory
+Mat3.fromTRS({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0, w: 1 }, { x: 1, y: 1, z: 1 });
+// @ts-expect-error Mat4 has no 2D TRS factory
+Mat4.fromTRS2D({ x: 0, y: 0 }, 0, { x: 1, y: 1 });
 // @ts-expect-error there is no instance form
 r3a.fromQuat({ x: 0, y: 0, z: 0, w: 1 });
 // @ts-expect-error Mat2 has no 3D rotation factory

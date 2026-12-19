@@ -97,3 +97,14 @@ R은 03B fromQuat과 같은 순수 회전 3×3 블록. r_ij는 0부터 시작하
 2026-12-19 KST 소유자: “승인할게” (두 API 이름·서명과 A안 수치 정책에 대한 승인 요청에 대한 답변).
 
 fromTRS2D/fromTRS 두 API 이름·서명(3D rotation은 Vec4Like) 및 §3 A안을 확정한다. 기존 03A/03B 수치 계약을 구성요소별로 재사용하며 직접식의 부호 있는 0 및 비유한 값 전파는 조밀 mul과 다를 수 있다. B안은 미채택. 기존 API의 호환성 변경은 승인 범위 밖이다. PR #29 병합 및 main CI 성공 후 제품 구현.
+
+## 8. 구현 결과 (PR #30, Draft)
+
+호환 추가. 패키지 버전 1.6.0, 라이선스, 배포, `exports`, 기존 Vec/Quat/Mat 메서드와 수치 정책은 변경하지 않았다. 새 공개 타입·barrel export·모듈·런타임 의존성은 없다. 구현 기준 main `08110a7`(설계 PR #29 병합, main CI 성공 확인 후 시작).
+
+- 변경: `src/mat3.ts`(`fromTRS2D`), `src/mat4.ts`(`fromTRS`), 재빌드된 `dist/mat3,mat4.js/.d.ts`. `fromTRS2D`는 `cos`/`sin`을 한 번씩 계산해 `c·sx, −s·sy, tx / s·sx, c·sy, ty / 0, 0, 1`을 생성자에 직접 전달한다. `fromTRS`는 기존 `quatBlock`(검증·최대 성분 정규화·회전 9성분)을 재사용해 `r_ij·s_j`와 이동을 고정 생성자에 직접 전달한다. 임시 벡터·행렬, `mul` 체인은 없다.
+- 테스트: `tests/trs-factories.test.mjs`(22건, `npm test`와 `verify` 양쪽 등록), `tests/package-consumer.mts`(NodeNext/Bundler 소비자 타입: 구조적·정수·상위 차원 입력 허용, 배열·숫자 스케일·Vec3 쿼터니언·회전 행렬·인스턴스 형태·Mat2/교차 클래스 거부), `tests/package-readme.mjs`(실제 tarball README 예제).
+- 확인한 항목(§6): 시그니처와 반환 클래스, 구조적 입력, 같은 객체의 여러 역할별 필수 성분 1회 읽기와 추가 성분 미읽기, 입력 불변·새 행렬 독립, 손 계산 예제(2D `(13,22)`/`(3,2)`, 3D `(7,22,34)`/`(−3,2,4)`), T·R·S 비가환 순서, 0·음수·비균일 스케일, 정확한 마지막 행과 이동 열, 점·방향·원시 동차 `w`(0/1/임의 유한), 계층 합성(parent 마지막, 입력 불변), 역변환 round-trip과 0 스케일 실패, q/−q/유한 비영 배율/`MIN_VALUE`·`MAX_VALUE` 크기, 영·비유한 q `RangeError`(스케일 0 포함)와 `Quat.fromEuler` 비유한 결과 거부, 2D 각도(0, ±π/2, ±π, 큰 유한), 비유한 각도의 좌상단 NaN, 스케일·이동 성분 위치별 IEEE 전파(`0×Infinity`, 설계 §3 예제), 직접식과 조밀 `mul`의 차이(`tx = Infinity`, `Infinity` 스케일, 부호 있는 0), `Math.sin`/`cos` 호출 횟수, 고정 시드 500회 2D·500회 3D 입력(독립 nested T·R·S, Hamilton 벡터 회전, 순차 적용, 허용오차 1e−12). 기존 `fromQuat`/03A 팩토리와 `mul`은 보조 비교로만 쓴다.
+- 변형 검증(제품 코드에 주입 후 새 테스트 실패 확인, 매번 원복): 열/행 스케일 교환 2, 회전 부호, 이동에 스케일 적용 2D·3D, 이동의 마지막 행 배치, 동차 1→0 2D·3D, q 검증 제거, 0 스케일 거부, 음수 스케일 거부, 쿼터니언 크기의 스케일 혼입, 조밀 `mul` 대체 2D·3D, 필수 getter 중복 읽기, 추가 성분 읽기, `sin`/`cos` 중복 호출, 비유한 이동 보호, 부호 있는 0 정규화, 조밀식의 `0×tx` 항 추가, 모두 21건 검출.
+- 기존 테스트 갱신: `tests/transform-factories.test.mjs`의 API 표면 가드는 `Mat3.fromTRS2D`/`Mat4.fromTRS` 2개만 추가 허용하고 존재를 확인한다(03A 13개 정확한 목록과 03B 3개 가드는 그대로, 필터 완화 없음). 새 파일이 이름 전체 표면(`Mat2` 2, `Mat3` 10, `Mat4` 9개 `from*`)을 정확히 다시 고정한다.
+- 알려진 한계·비주장: 로컬 검증은 Node.js 22 한 환경이며 Node.js 24는 CI로 확인한다. 성능 주장은 하지 않으며 벤치마크는 실행하지 않았다. 극단 유한 값의 overflow·underflow, 역변환 성공, 각 표현 사이 비트 동등은 보장하지 않는다. ISS-09/10/12/17 해결을 주장하지 않는다. 03D는 시작하지 않았다.
