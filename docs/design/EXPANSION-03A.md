@@ -10,7 +10,7 @@
 | 단위 | 기능 | 상태 |
 | --- | --- | --- |
 | 03A | 이동, 스케일, 2D 및 좌표축 회전 행렬 팩토리 | 이 문서에서 설계, 구현 PR 하나 |
-| 03B | 임의 축 회전, Euler, Quat → Mat3/Mat4 등 3D 회전 생성 | [03B 별도 설계](EXPANSION-03B.md), 소유자 승인 대기 |
+| 03B | 임의 축 회전, Euler, Quat → Mat3/Mat4 등 3D 회전 생성 | [03B 별도 설계](EXPANSION-03B.md), API·A안 승인, PR #27 병합 대기 |
 | 03C | 2D/3D TRS 합성 및 좌표계 적용 | 03B 병합 후 설계. 곱 순서 및 입력·반환 타입 결정 |
 | 03D 후보 | 회전 추출, TRS 분해 | 필요성 및 음수/영 스케일, shear, 비직교 행렬, 쿼터니언 부호 정책 별도 검토. 무조건 구현하지 않음 |
 | 04 | view/camera, lookAt, projection 및 필요 시 법선 변환 | handedness, clip-space, depth range, 역전치 등에 대한 별도 계약 |
