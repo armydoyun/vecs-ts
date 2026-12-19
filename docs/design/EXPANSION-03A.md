@@ -1,7 +1,7 @@
 # EXPANSION-03A — 기본 공간 변환 행렬 생성
 
-> 상태: 소유자가 제안 API 명명 및 수치 경계 A안을 명시적으로 승인(2026-12-19 KST). 설계 PR #25 병합 대기.
-> 기준: main f846ae99c3f16310c2d3136ed82194387419c5aa (EXPANSION-02C PR #24 병합, [main CI 성공](https://github.com/armydoyun/vecs-ts/actions/runs/50078538187)).
+> 상태: 소유자가 제안 API 명명 및 수치 경계 A안을 명시적으로 승인(2026-12-19 KST). 설계 PR #25 병합 완료. 구현은 PR #26(Draft, 조율자 독립 검증 대기). 결과는 §8.
+> 설계 기준: main f846ae99c3f16310c2d3136ed82194387419c5aa (EXPANSION-02C PR #24 병합, [main CI 성공](https://github.com/armydoyun/vecs-ts/actions/runs/50078538187)). 구현 기준: main a8ff792(PR #25 병합, main CI Node.js 22/24 성공).
 
 ## 1. 목표와 순서
 
@@ -101,4 +101,14 @@ Mat4.fromRotationX/Y/Z(θ) = [R 0; 0 1] (좌상단 3×3은 위 식)
 
 2026-12-19 KST 소유자: “제안한 API 명명과 A안의 수치 정책을 승인할게.”
 
-제안된 13개 정적 API 이름 및 §4 A안이 확정됐다. 설계 PR #25 병합 전 제품 구현을 시작하지 않는다.
+제안된 13개 정적 API 이름 및 §4 A안이 확정됐다. 설계 PR #25 병합 후 구현을 시작했다.
+
+## 8. 구현 결과 (PR #26)
+
+호환 추가. 패키지 버전 1.6.0, 라이선스, 배포, `exports`는 변경하지 않았다. 기존 메서드의 의미와 `dist/` 선언의 기존 항목은 바뀌지 않았다(정적 메서드 13개 추가만).
+
+- 변경: `src/mat2.ts`(2), `src/mat3.ts`(6), `src/mat4.ts`(5), 재빌드된 `dist/mat2|3|4.js/.d.ts`. 각 팩토리는 고정 차원 생성자를 직접 호출하고 입력 성분을 지역 변수로 한 번씩 읽으며 회전은 `Math.sin`/`Math.cos`를 한 번씩 계산한다. 임시 배열·행렬·벡터와 새 import는 없다.
+- 테스트: `tests/transform-factories.test.mjs`(30건, `npm test`와 `verify` 양쪽에 등록), `tests/package-consumer.mts`(NodeNext/Bundler 소비자 타입: 구조적 입력 허용, 누락 성분·배열·잘못된 각도 타입·잘못된 반환 대입·부재 API 거부), `tests/package-readme.mjs`(README 예제를 실제 tarball에서 실행). 기대값은 손 계산 상수, `cos(π/2)`·`sin(π)`의 손으로 쓴 이진 상수, 중첩 배열 기준 공식이며 `Vec2.rotate`/`Vec3.rotateX/Y/Z`는 보조 비교에만 쓴다.
+- 확인한 항목: 13개 성분 표(각도 14종, 스케일·이동 14종×4종 조합의 부호 있는 0·비유한), 성분 1회 읽기와 추가 성분 미읽기(읽으면 던지는 getter), 동결 입력, 반환 독립성, 기저 방향, 점/방향 이동 차이, `Mat2`↔`Mat3` 2D 회전 일치, `Mat3`↔`Mat4` 상단 3×3 일치, 2D `transformPoint`/`transformDirection`과 3D `multiplyVector`로의 `Mat3.fromRotationZ` 적용, T·R·S 적용 순서(S 먼저)와 역순 불일치, 고정 시드 200회 합성·길이·내적·역회전·행렬식, `Math.sin/cos` 호출 횟수, API 표면(정확히 13개).
+- 변형 검증(제품 코드에 주입 후 새 테스트 실패 확인, 모두 원복): Ry/Rx/Rz/2D 부호 반전, 이동의 마지막 행 배치(Mat3·Mat4), Mat4 동차 1→0, Mat3 `fromScale2D` 모서리, 입력 중복 읽기, `x`/`y` 교환, `cos(π/2)` 보정, 삼각함수 중복 호출, `fromScale3D`의 z 누락, 각도 부호 반전. 14/14 검출.
+- 알려진 한계: 로컬 검증은 Node.js v22.23.5 한 환경이며 Node.js 24는 CI로 확인한다. 성능 주장은 하지 않으며 벤치마크는 실행하지 않았다.
