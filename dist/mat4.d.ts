@@ -45,6 +45,21 @@ export default class Mat4 {
      * differ from a dense product in non-finite propagation and signed zeros.
      */
     static fromTRS(translation: Vec3Like, rotation: Vec4Like, scale: Vec3Like): Mat4;
+    /**
+     * Right-handed camera view matrix (world → view) for a camera at `eye` looking at `target`; `up` picks the screen's up direction.
+     * Column vectors, row-major storage: `[x y z; ...]` rows are the camera axes in world space and the last column is `−dot(axis, eye)`.
+     * In view space +X is right, +Y is up and the viewing direction is −Z, so `eye` maps to the origin and `target` to `(0, 0, −|target − eye|)`.
+     * `up` need not be unit length or perpendicular to the view direction; it is projected onto the plane perpendicular to it.
+     * This is the inverse of the camera's pose matrix, not the pose; no projection or clip-space convention is implied.
+     *
+     * `eye − target` is subtracted directly (both halved only if that overflows); directions are normalized after dividing by their
+     * largest component. Throws `RangeError` for a non-finite component of any input, `eye` equal to `target`, a zero `up`, or an `up`
+     * whose sine of the angle to the viewing axis (`|up × back|` for unit vectors) is at most 1e-8 (parallel or antiparallel within roughly
+     * 1e-8 rad); no fallback `up` is substituted. It also throws if a translation entry is not representable as a finite number.
+     * Every entry of a returned matrix is finite and the last row is exactly `[0, 0, 0, 1]`. Reads the x, y and z of each input once;
+     * inputs are not modified. Rounding near the rejection boundary or for extreme magnitudes is not guaranteed to be exact.
+     */
+    static lookAt(eye: Vec3Like, target: Vec3Like, up: Vec3Like): Mat4;
     static add(a: Mat4, b: Mat4): Mat4;
     static sub(a: Mat4, b: Mat4): Mat4;
     static mul(a: Mat4, b: Mat4): Mat4;
