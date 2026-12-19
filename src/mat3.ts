@@ -252,6 +252,24 @@ export default class Mat3 {
         );
     }
 
+    /**
+     * 2D homogeneous translation·rotation·scale `T·R·S` (scale first, then the active counter-clockwise rotation by `radians`,
+     * then translation): `[c·sx −s·sy tx; s·sx c·sy ty; 0 0 1]` with `c = cos θ`, `s = sin θ`. Each rotation column is multiplied by its
+     * scale component. Reads `translation.x/.y` and `scale.x/.y` once each and uses one `Math.sin` and one `Math.cos`. Zero and
+     * negative scales are allowed. Plain IEEE arithmetic: a non-finite angle makes the upper-left 2×2 block `NaN`; translation and the
+     * last row are stored exactly. The direct formula can differ from a dense product in non-finite propagation and signed zeros.
+     */
+    public static fromTRS2D(translation: Vec2Like, radians: number, scale: Vec2Like): Mat3 {
+        const tx = translation.x, ty = translation.y;
+        const sx = scale.x, sy = scale.y;
+        const c = Math.cos(radians), s = Math.sin(radians);
+        return new Mat3(
+            c * sx, -s * sy, tx,
+            s * sx, c * sy, ty,
+            0, 0, 1,
+        );
+    }
+
     public static add(a: Mat3, b: Mat3): Mat3 {
         return new Mat3(
             a.values[0] + b.values[0], a.values[1] + b.values[1], a.values[2] + b.values[2],

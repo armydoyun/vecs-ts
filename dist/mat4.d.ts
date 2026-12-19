@@ -36,6 +36,15 @@ export default class Mat4 {
      * component set throws `RangeError`. Reads `x`, `y`, `z` and `w` once each.
      */
     static fromQuat(quaternion: Vec4Like): Mat4;
+    /**
+     * 3D homogeneous translation·rotation·scale `T·R·S` (scale first, then rotation, then translation): `[R·diag(s) t; 0 0 0 1]`.
+     * Each column of the pure rotation block is multiplied by its scale component. The quaternion (x, y, z, w; w scalar) follows
+     * `fromQuat`: any finite nonzero magnitude gives a pure rotation, zero or non-finite components throw `RangeError` even with
+     * zero scale. Reads each required component of `translation`, `rotation` and `scale` once. Zero and negative scales are allowed;
+     * translation and scale follow plain IEEE arithmetic and translation and the last row are stored exactly. The direct formula can
+     * differ from a dense product in non-finite propagation and signed zeros.
+     */
+    static fromTRS(translation: Vec3Like, rotation: Vec4Like, scale: Vec3Like): Mat4;
     static add(a: Mat4, b: Mat4): Mat4;
     static sub(a: Mat4, b: Mat4): Mat4;
     static mul(a: Mat4, b: Mat4): Mat4;

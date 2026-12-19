@@ -38,6 +38,14 @@ export default class Mat3 {
      * component set throws `RangeError`. Reads `x`, `y`, `z` and `w` once each.
      */
     static fromQuat(quaternion: Vec4Like): Mat3;
+    /**
+     * 2D homogeneous translation·rotation·scale `T·R·S` (scale first, then the active counter-clockwise rotation by `radians`,
+     * then translation): `[c·sx −s·sy tx; s·sx c·sy ty; 0 0 1]` with `c = cos θ`, `s = sin θ`. Each rotation column is multiplied by its
+     * scale component. Reads `translation.x/.y` and `scale.x/.y` once each and uses one `Math.sin` and one `Math.cos`. Zero and
+     * negative scales are allowed. Plain IEEE arithmetic: a non-finite angle makes the upper-left 2×2 block `NaN`; translation and the
+     * last row are stored exactly. The direct formula can differ from a dense product in non-finite propagation and signed zeros.
+     */
+    static fromTRS2D(translation: Vec2Like, radians: number, scale: Vec2Like): Mat3;
     static add(a: Mat3, b: Mat3): Mat3;
     static sub(a: Mat3, b: Mat3): Mat3;
     static mul(a: Mat3, b: Mat3): Mat3;

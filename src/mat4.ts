@@ -291,6 +291,26 @@ export default class Mat4 {
         );
     }
 
+    /**
+     * 3D homogeneous translation·rotation·scale `T·R·S` (scale first, then rotation, then translation): `[R·diag(s) t; 0 0 0 1]`.
+     * Each column of the pure rotation block is multiplied by its scale component. The quaternion (x, y, z, w; w scalar) follows
+     * `fromQuat`: any finite nonzero magnitude gives a pure rotation, zero or non-finite components throw `RangeError` even with
+     * zero scale. Reads each required component of `translation`, `rotation` and `scale` once. Zero and negative scales are allowed;
+     * translation and scale follow plain IEEE arithmetic and translation and the last row are stored exactly. The direct formula can
+     * differ from a dense product in non-finite propagation and signed zeros.
+     */
+    public static fromTRS(translation: Vec3Like, rotation: Vec4Like, scale: Vec3Like): Mat4 {
+        const r = quatBlock(rotation);
+        const tx = translation.x, ty = translation.y, tz = translation.z;
+        const sx = scale.x, sy = scale.y, sz = scale.z;
+        return new Mat4(
+            r[0] * sx, r[1] * sy, r[2] * sz, tx,
+            r[3] * sx, r[4] * sy, r[5] * sz, ty,
+            r[6] * sx, r[7] * sy, r[8] * sz, tz,
+            0, 0, 0, 1,
+        );
+    }
+
     public static add(a: Mat4, b: Mat4): Mat4 {
         return a.clone.add(b);
     }
