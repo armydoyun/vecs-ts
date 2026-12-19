@@ -252,7 +252,10 @@ test('API surface: exactly the thirteen static factories, no aliases or instance
         // EXPANSION-03B adds exactly fromAxisAngle/fromEuler/fromQuat to Mat3 and Mat4 (checked in rotation-factories.test.mjs);
         // the 03A surface itself must stay exactly these thirteen.
         const added03b = name === 'Mat2' ? [] : ['fromAxisAngle', 'fromEuler', 'fromQuat'];
-        const statics = Object.getOwnPropertyNames(Mat).filter(key => key.startsWith('from') && !added03b.includes(key)).sort();
+        // EXPANSION-03C adds exactly Mat3.fromTRS2D and Mat4.fromTRS (checked in trs-factories.test.mjs).
+        const added03c = { Mat2: [], Mat3: ['fromTRS2D'], Mat4: ['fromTRS'] }[name];
+        const statics = Object.getOwnPropertyNames(Mat).filter(key => key.startsWith('from') && !added03b.includes(key) && !added03c.includes(key)).sort();
+        assert.deepEqual(Object.getOwnPropertyNames(Mat).filter(key => added03c.includes(key)), added03c, `${name} 03C factories`);
         assert.deepEqual(statics, [...expected[name]].sort(), name);
         const present03b = Object.getOwnPropertyNames(Mat).filter(key => added03b.includes(key)).sort();
         assert.deepEqual(present03b, [...added03b].sort(), `${name} 03B factories`);

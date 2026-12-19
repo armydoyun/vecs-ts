@@ -86,6 +86,16 @@ near(Mat4.fromQuat({ x: 0, y: 0, z: 10 * half, w: 10 * half }).transformDirectio
 assert.throws(() => Mat3.fromAxisAngle({ x: 0, y: 0, z: 0 }, 0), RangeError);
 assert.throws(() => Mat4.fromQuat({ x: 0, y: 0, z: 0, w: 0 }), RangeError);
 
+// The 03C TRS factories README example.
+const world3 = Mat4.fromTRS({ x: 10, y: 20, z: 30 }, { x: 0, y: 0, z: half, w: half }, { x: 2, y: 3, z: 4 });
+near(world3.transformPoint({ x: 1, y: 1, z: 1 }).toArray(), [7, 22, 34]);
+near(world3.transformDirection({ x: 1, y: 1, z: 1 }).toArray(), [-3, 2, 4]);
+const world2 = Mat3.fromTRS2D({ x: 10, y: 20 }, Math.PI / 2, { x: 2, y: -3 });
+near(world2.transformPoint({ x: 1, y: 1 }).toArray(), [13, 22]);
+near(world2.transformDirection({ x: 1, y: 1 }).toArray(), [3, 2]);
+near(Mat4.mul(world3, Mat4.fromTRS({ x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: 0, w: 1 }, { x: 1, y: 1, z: 1 })).transformPoint({ x: 0, y: 0, z: 0 }).toArray(), [10, 22, 30]);
+assert.throws(() => Mat4.fromTRS({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0, w: 0 }, { x: 1, y: 1, z: 1 }), RangeError);
+
 const quat = new Quat(1, 2, 3, 4);
 assert.deepEqual([...quat.conjugated], [-1, -2, -3, 4]);
 assert.deepEqual([...quat.clone.conjugate()], [-1, -2, -3, 4]);

@@ -72,6 +72,7 @@ try {
         'matrix-transform.test.mjs',
         'transform-factories.test.mjs',
         'rotation-factories.test.mjs',
+        'trs-factories.test.mjs',
         'module-initialization.test.mjs',
         'performance-contracts.test.mjs',
         'benchmark-cases.test.mjs',
