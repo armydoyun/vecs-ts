@@ -1,9 +1,9 @@
 # EXPANSION-03C — 2D·3D TRS 합성 및 좌표계 적용
 
-> 상태: 제안. 소유자 API 이름·서명과 수치 정책 승인 대기. 설계 PR 병합 및 main CI 성공 후 구현.
+> 상태: 소유자가 2026-12-19 KST에 두 API 이름·서명 및 A안을 승인. 설계 PR #29 병합 및 main CI 성공 후 구현.
 > 기준: main 379a6866f0e9eb49d9c6b315fe25c03018d67963 (03B 구현 PR #28 병합, [main CI 성공](https://github.com/armydoyun/vecs-ts/actions/runs/50453003559)). 이전 검증 HEAD와 최종 문서 보완 이후 병합본의 제품 코드 동일.
 
-## 1. 범위 및 공개 API 제안
+## 1. 범위 및 승인된 공개 API
 
 03A 기본 이동·스케일·좌표축 회전, 03B 3D 회전 생성, 02B 점·방향 변환을 조합해 객체의 지역 좌표(local)를 부모/world 좌표로 변환할 행렬을 간단히 생성한다. 기존 수학 규약(행 우선, 열벡터, 오른손 능동 회전, 라디안, A·B는 B 먼저 적용)을 유지한다.
 
@@ -12,7 +12,7 @@
 | Mat3 | fromTRS2D(translation: Vec2Like, radians: number, scale: Vec2Like): Mat3 | 2D 동차 이동·회전·스케일 |
 | Mat4 | fromTRS(translation: Vec3Like, rotation: Vec4Like, scale: Vec3Like): Mat4 | 3D 동차 이동·쿼터니언 회전·스케일 |
 
-총 2개. Mat3는 2D 동차와 3D 선형의 역할을 이름으로 구분하므로 03A의 fromTranslation2D/fromScale2D와 같은 규칙으로 fromTRS2D를 권장한다. Mat4는 3D 동차 역할만 갖고 fromTranslation/fromScale과 일관되게 fromTRS를 권장한다. 인수 순서는 이름 TRS에 대응하는 translation, rotation, scale. 2D는 라디안 수치 하나, 3D는 scalar-last x,y,z,w 쿼터니언(03B fromQuat과 같은 구조적 Vec4Like)을 사용한다. Mat2나 Mat3의 3D 선형용에는 이동을 표현할 수 없으므로 추가하지 않는다.
+총 2개. Mat3는 2D 동차와 3D 선형의 역할을 이름으로 구분하므로 03A의 fromTranslation2D/fromScale2D와 같은 규칙으로 fromTRS2D로 확정한다. Mat4는 3D 동차 역할만 갖고 fromTranslation/fromScale과 일관되게 fromTRS로 확정한다. 인수 순서는 이름 TRS에 대응하는 translation, rotation, scale. 2D는 라디안 수치 하나, 3D는 scalar-last x,y,z,w 쿼터니언(03B fromQuat과 같은 구조적 Vec4Like)을 사용한다. Mat2나 Mat3의 3D 선형용에는 이동을 표현할 수 없으므로 추가하지 않는다.
 
 3D Euler·임의 축 버전의 TRS 오버로드, fromTRSEuler/compose 등 별칭, options 객체, 기본값·균일 스케일 숫자 오버로드, 인스턴스 형태, matrix rotation 입력은 이번 범위에서 제외한다. 기존 Quat.fromEuler 등으로 유효한 쿼터니언을 만들거나 별도로 기존 T·R·S 행렬을 합성할 수 있다. Euler의 비유한 각도 또는 비단위 축에 대한 Quat의 기존 계약을 fromTRS가 변경하지 않는다는 점에 유의한다.
 
@@ -53,9 +53,9 @@ R은 03B fromQuat과 같은 순수 회전 3×3 블록. r_ij는 0부터 시작하
 
 예: t=(10,20,30), q=(0,0,√(1/2),√(1/2)), s=(2,3,4), p=(1,1,1) → (7,22,34), 방향 적용은 (−3,2,4). 비단위 q의 배율이 스케일에 추가로 섞이지 않는다. 0·음수/비균일 스케일은 차원 붕괴·반사를 포함한 유효한 변환이고 역행렬의 존재는 보장하지 않는다.
 
-## 3. 수치 정책 선택 — 소유자 승인 필요
+## 3. 확정된 수치 정책
 
-### A — 구성 요소별 기존 정책 및 직접 계산 (권장)
+### A — 구성 요소별 기존 정책 및 직접 계산 (승인·확정)
 
 - translation/scale은 03A와 동일한 IEEE 수치 정책: 유한·비유한·부호 있는 0을 허용, 이동 성분은 그대로 마지막 열에 저장, 스케일은 각 회전 열에 정해진 곱을 직접 적용한다. 음수·0 허용, 새 최소값/클리핑/epsilon 없음. 2D 각도는 IEEE 산술, sin/cos 한 번씩, 각도 크기 제한·mod·스냅 없음. NaN/±Infinity 각도라면 좌상단 2×2가 모두 NaN(스케일이 0이어도), 이동 열·마지막 행은 그대로다.
 - 3D quaternion은 03B A안 그대로: 모든 필수 성분이 유한하고 하나 이상 비영인 q만 허용, 최대 성분 스케일링을 재사용해 크기와 무관하게 순수 회전으로 바꾼다. 영/비유한 q는 기존 fromQuat과 같은 RangeError이며 모든 스케일이 0이어도 예외다. 3D에 별도의 angle 검증은 없다. Quat.fromEuler의 비유한 각도 결과를 rotation으로 전달하면 비유한 q이므로 RangeError다(03B의 직접 Mat4.fromEuler 경로와 다름).
@@ -63,11 +63,11 @@ R은 03B fromQuat과 같은 순수 회전 3×3 블록. r_ij는 0부터 시작하
 - 유한 일반 입력에서 기존 mul(T,mul(R,S)) 및 순차 S→R→T와 수치 오차 범위에서 동등. 그러나 **일반 조밀 행렬 곱과 비유한 입력·부호 있는 0·반올림 비트까지 동일하다고 보장하지 않는다.** 조밀 곱은 구조상 0×Infinity 등 불필요한 항을 계산해 NaN이 다른 열/행까지 전파될 수 있다. 이 차이는 신규 팩토리의 명세이며 기존 mul 동작은 바꾸지 않는다. 예를 들어 이동 tx=Infinity인 T와 유한 R/S의 조밀 곱은 고정 0항과 곱해 다른 항에 NaN을 만들 수 있으나 새 fromTRS 계열은 tx를 그대로 저장한다.
 - 실제 점/방향에 적용하는 기존 02B 메서드는 그대로다. 입력 점·방향 자체가 비유한 경우의 결과 또는 유한 극단 값에서 계산 overflow/underflow·역행렬 성공, 극소 각의 상대 정밀도, 각 표현 사이 비트 동등을 보장하지 않는다. 부동소수점에서 일반 회전 블록 항의 미세 오차 및 곱에 따른 표현 범위를 넘는 값은 IEEE 그대로다.
 
-### B — 이동/스케일/2D 각도도 유한 값으로 제한 (대안)
+### B — 이동/스케일/2D 각도도 유한 값으로 제한 (미채택 대안, 구현하지 않음)
 
 3D quaternion은 A와 동일. 두 팩토리의 translation/scale 및 2D radians에 NaN/±Infinity가 있으면 RangeError. 0·음수 스케일은 허용, 유한 값은 같은 직접식. 비유한 입력을 조기에 진단할 수 있으나 03A 및 03B 각도의 IEEE 정책과 조합 API만 달라지고 별도 검사 비용이 생긴다.
 
-신규 TRS는 기존 팩토리의 조합이라는 인식이 자연스럽다. 따라서 A안을 권장한다. A/B 중 하나만 승인하며, 03A/03B 및 현재 mul/transform/invert 동작을 변경하는 결정은 아니다.
+신규 TRS는 기존 팩토리의 조합이라는 인식이 자연스럽다. 따라서 소유자가 A안을 승인했다. B안은 미채택이며, 03A/03B 및 현재 mul/transform/invert 동작을 변경하는 결정은 아니다.
 
 ## 4. 좌표계 적용 — 기존 연산 재사용
 
@@ -81,17 +81,19 @@ R은 03B fromQuat과 같은 순수 회전 3×3 블록. r_ij는 0부터 시작하
 - Mat4.fromTRS: 내부 모듈의 기존 `quatBlock(rotation)` 재사용하여 검증·정규화·회전 9성분 계산을 공유한다. t/s의 x/y/z 성분을 각각 한 번 읽고 회전 열에 각각 대응 성분을 곱해 고정 생성자 직접 호출. 기존 작은 9성분 튜플 허용, 중간 Mat3/Mat4 또는 임시 Vec/Quat 추가 생성 금지. 일반 mul 및 fromTranslation/fromScale/fromQuat의 연쇄 호출은 사용하지 않는다. 검증 실패 시 입력 불변, getter 호출 순서/전체 읽기 횟수는 실패 경로에서 보장하지 않되 q는 기존 검증 정책을 지킨다.
 - 기존 03A/03B 코드·rotation-matrix.ts의 공개 의미·기존 Vec/Quat, mul/transform/invert, 타입·exports는 바꾸지 않는다. 새로운 모듈/추상화/런타임 외부 의존성 불필요. 성능 주장은 측정 후에만. 변경은 호환 추가이며 version/license/publish 금지. ISS-09/10/12/17 해결을 주장하지 않는다.
 
-## 6. 수용 기준 (선택한 A/B로 확정)
+## 6. 수용 기준 (A안 확정)
 
 1. 공개 API 각 1개, 반환 클래스 및 2D/3D 형태, 구조 객체/동결 객체/정수·상위 차원/Quat/Vec4/IntVec4, 타입 누락·배열·잘못된 회전/스케일/각도/반환 타입/인스턴스 형태 거부. 같은 객체가 여러 역할을 맡아도 각 역할별 필수 성분 한 번만 읽기, 추가 성분 미사용, 입력 불변 및 새 행렬 독립. 기존 03A/03B 표면 테스트가 정확한 **기존 목록을 유지하며** 새 API 2개만 허용하도록 업데이트; 단순 필터 완화 금지.
 2. 손 계산 예제(§2), 항등·순수 이동·순수 회전·순수 스케일, 음수/비균일/0 스케일, 비가환 순서 T·R·S, 마지막 행 exact, 이동 마지막 열, 점과 방향(translation 무시), raw homogeneous w=0/1/임의 유한 w 차이 및 w 보존(통상 유한 값). 좌표계 계층에서 parent·local 순서와 정적 mul의 입력 불변, 역변환 성공 가능한 일반 조건의 round-trip. 0 스케일 예제의 역행렬 실패는 기존 정책에 맞춰 확인(모든 수치 특이성 판정 보장 아님).
-3. 3D 비단위 q·q/−q·유한 비영 배율(방향이 유지되는 입력), Number.MIN_VALUE·MAX_VALUE의 균일/혼합 크기, 영·비유한 q RangeError(스케일 0에서도), fromQuat 교차 비교, signed zero. 2D 0/±π/2/π/일반·큰 유한 각도. 새 A안 채택 시 NaN/±Infinity 각도 및 translation/scale 성분 위치별 전파, 0×Infinity=NaN, direct TRS와 generic mul 차이, 마지막 행/이동 정확성, 비유한 q 거부와 IEEE t/s 허용의 구분까지 Object.is/Number.isNaN으로 독립 확인. B 선택 시 비유한 t/s/2D angle RangeError·입력 불변.
+3. 3D 비단위 q·q/−q·유한 비영 배율(방향이 유지되는 입력), Number.MIN_VALUE·MAX_VALUE의 균일/혼합 크기, 영·비유한 q RangeError(스케일 0에서도), fromQuat 교차 비교, signed zero. 2D 0/±π/2/π/일반·큰 유한 각도. A안에 따라 NaN/±Infinity 각도 및 translation/scale 성분 위치별 전파, 0×Infinity=NaN, direct TRS와 generic mul 차이, 마지막 행/이동 정확성, 비유한 q 거부와 IEEE t/s 허용의 구분까지 Object.is/Number.isNaN으로 독립 확인.
 4. 고정 시드 최소 수백 회 일반 입력(다양한 방향, 유한 0·음수·비균일 스케일)에서 성분별 스케일 → 2D 회전/독립 정규화한 q 외적 또는 Hamilton 벡터 회전 → 이동을 순차 적용한 독립 참조와 비교. 2D/3D 전체 행렬은 nested-array T·R·S 독립 곱으로 비교, 기존 팩토리+mul은 보조 비교. 점·방향·원시 동차 적용 및 계층 합성 예제 포함. 유한 일반 값에서 절대+상대 1e−12(제품 epsilon 아님); 극단 값의 IEEE 정책은 직접 성분 검증. q는 원래 크기 제곱을 참조에 사용해 overflow하지 않도록 독립 정규화.
-5. 주입 변형: 행/열 스케일 교환, 회전 부호, T·R·S 순서 변경, translation의 회전/스케일 적용, 이동 마지막 행, 동차 1→0, q 정규화/검증 누락, scale 0 또는 음수 거부, A에서 조밀 mul의 NaN 전파 또는 translation 값 대체, 필수 getter 중복/초과 성분 읽기. 해당 정책을 검출하도록 테스트하고 원복한다.
+5. 주입 변형: 행/열 스케일 교환, 회전 부호, T·R·S 순서 변경, translation의 회전/스케일 적용, 이동 마지막 행, 동차 1→0, q 정규화/검증 누락, scale 0 또는 음수 거부, 조밀 mul의 NaN 전파 또는 translation 값 대체, 필수 getter 중복/초과 성분 읽기. 해당 정책을 검출하도록 테스트하고 원복한다.
 6. 신규 테스트 npm test/verify 양쪽 등록, 소비자 NodeNext/Bundler 타입, deep/barrel import 및 실제 tarball README 예제, dist JS·선언 재현성, 기존 모듈 초기화. 구현 최초 커밋 및 Draft PR 생성 이후 npm ci, npm run typecheck, npm test, npm run verify, npm run test:known 및 Node.js 22/24 CI. 제품/테스트/문서 커밋 분리, 결과·발견 결함 DEVELOPMENT §7로 보고. README/CONTRACTS/CURRENT/HANDOFF/ROADMAP/설계 결과 갱신, 특히 03A/03B 항목의 TRS 미제공 문구가 새 기능과 충돌하지 않게 갱신하며 공식의 좌변 차원·수치 예외를 정확히 기술. 버전/라이선스/배포 변경 금지. 독립 검증 및 병합 전 03D/04 구현 금지.
 
 ## 7. 다음 단계와 승인
 
 03C 병합 후 03D(회전 추출/TRS 분해)의 필요성과 범위를 검토한다. 음수·영 스케일, shear, 회전/스케일 비유일성 및 쿼터니언 부호는 별도 계약이다. 분해를 무조건 구현하지 않는다. 카메라/view/투영/법선은 04에서 별도 설계.
 
-승인 대기: fromTRS2D/fromTRS 두 API 이름·서명(3D rotation은 Vec4Like), §3 A/B 수치 정책 선택. 기존 API의 호환성 변경은 제안하지 않는다.
+2026-12-19 KST 소유자: “승인할게” (두 API 이름·서명과 A안 수치 정책에 대한 승인 요청에 대한 답변).
+
+fromTRS2D/fromTRS 두 API 이름·서명(3D rotation은 Vec4Like) 및 §3 A안을 확정한다. 기존 03A/03B 수치 계약을 구성요소별로 재사용하며 직접식의 부호 있는 0 및 비유한 값 전파는 조밀 mul과 다를 수 있다. B안은 미채택. 기존 API의 호환성 변경은 승인 범위 밖이다. PR #29 병합 및 main CI 성공 후 제품 구현.
